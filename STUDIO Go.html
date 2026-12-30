@@ -1,0 +1,3088 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+<meta name="theme-color" content="#EEF2F8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="STUDIO Go">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23EEF2F8'/%3E%3Cpolygon points='32 10 52 21.5 52 42.5 32 54 12 42.5 12 21.5 32 10' fill='none' stroke='%234C8BF5' stroke-width='4.5' stroke-linejoin='miter'/%3E%3Cpolyline points='32 54 32 32 52 21.5' fill='none' stroke='%234C8BF5' stroke-width='4.5'/%3E%3Cline x1='12' y1='21.5' x2='32' y2='32' stroke='%234C8BF5' stroke-width='4.5'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23EEF2F8'/%3E%3Cpolygon points='90 32 142 62 142 118 90 148 38 118 38 62 90 32' fill='none' stroke='%234C8BF5' stroke-width='11'/%3E%3Cpolyline points='90 148 90 90 142 62' fill='none' stroke='%234C8BF5' stroke-width='11'/%3E%3Cline x1='38' y1='62' x2='90' y2='90' stroke='%234C8BF5' stroke-width='11'/%3E%3C/svg%3E">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22STUDIO%20Go%22%2C%22short_name%22%3A%22STUDIO%20Go%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23EEF2F8%22%2C%22theme_color%22%3A%22%23EEF2F8%22%2C%22description%22%3A%22Lightweight%20mobile%20capture%20%26%20handoff%20companion%20for%20STUDIO%22%7D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>STUDIO Go</title>
+<style>
+  :root {
+    --bg: #050506;
+    --surface: #121316;
+    --surface-2: #1A1C21;
+    --surface-3: #22252C;
+    --border: rgba(255, 255, 255, 0.065);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #F2F4F8;
+    --text-muted: #9BA3B0;
+    --text-dim: #6C7482;
+    --accent: #4C8BF5;
+    --accent-bright: #60A5FA;
+    --accent-soft: rgba(76, 139, 245, 0.15);
+    --accent-border: rgba(96, 165, 250, 0.4);
+    --amber: #F6C945;
+    --amber-bright: #FACC15;
+    --amber-soft: rgba(246, 201, 69, 0.15);
+    --amber-border: rgba(246, 201, 69, 0.4);
+    --cyan: #60A5FA;
+    --mono: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    background-image: radial-gradient(ellipse 90% 45% at 50% -10%, rgba(76, 139, 245, 0.12), transparent 65%);
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .hidden { display: none !important; }
+
+  .app {
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+  }
+
+  .brand-title span {
+    color: var(--accent-bright);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    margin-left: 4px;
+  }
+
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sync-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 4px 9px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .sync-status-pill:hover { border-color: var(--border-strong); color: var(--text-muted); }
+  .sync-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .sync-status-pill.is-synced .sync-dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .sync-status-pill.is-synced { color: var(--accent-bright); border-color: var(--accent-border); }
+  .sync-status-pill.is-syncing .sync-dot { background: var(--amber); animation: pulseDot 1s infinite ease-in-out; }
+  .sync-status-pill.is-syncing { color: var(--amber-bright); border-color: var(--amber-border); }
+  .sync-status-pill.is-error .sync-dot { background: #f43f5e; }
+  .sync-status-pill.is-error { color: #fb7185; border-color: rgba(244, 63, 94, 0.4); }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 0.4; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+  .drive-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .drive-box-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+  .drive-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    outline: none;
+  }
+  .drive-input:focus { border-color: var(--accent-border); }
+  .drive-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .drive-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+  }
+  .drive-btn:active { transform: scale(0.96); }
+  .drive-btn.connect {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #081221;
+  }
+  .drive-btn.connect:hover { background: var(--accent-bright); }
+  .drive-btn.quiet {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .drive-msg {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .drive-msg.is-error { color: #fb7185; }
+  .drive-msg.is-ok { color: var(--accent-bright); }
+  .sync-steps-ol {
+    margin: 0;
+    padding-left: 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .schema-pill {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 8px;
+  }
+
+  .icon-pill {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease, border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+  }
+
+  .icon-pill:hover, .icon-pill.is-open {
+    border-color: var(--accent-border);
+    color: var(--accent-bright);
+    background: var(--accent-soft);
+  }
+
+  .icon-pill:active { transform: scale(0.92); }
+
+  /* Single-field quick capture card */
+  .capture-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--accent);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  }
+
+  .capture-input {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 14px 15px;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .capture-input::placeholder { color: var(--text-dim); }
+  .capture-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(76, 139, 245, 0.18);
+  }
+
+  .capture-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .owner-toggle {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px;
+    flex: 1;
+    user-select: none;
+  }
+
+  .owner-slider {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 9px;
+    background: var(--amber-soft);
+    border: 1px solid var(--amber-border);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease;
+    pointer-events: none;
+  }
+
+  .owner-toggle[data-target="me"] .owner-slider {
+    transform: translateX(100%);
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+  }
+
+  .owner-opt {
+    position: relative;
+    z-index: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: color 0.16s ease;
+  }
+
+  .owner-toggle[data-target="assistant"] .owner-opt[data-owner="assistant"] { color: var(--amber-bright); }
+  .owner-toggle[data-target="me"] .owner-opt[data-owner="me"] { color: var(--accent-bright); }
+
+  .btn-add {
+    border: none;
+    background: var(--accent);
+    color: #081221;
+    font-size: 14.5px;
+    font-weight: 800;
+    padding: 12px 22px;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(76, 139, 245, 0.28);
+    transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.14s ease, box-shadow 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .btn-add:hover { background: var(--accent-bright); box-shadow: 0 8px 22px rgba(76, 139, 245, 0.38); }
+  .btn-add:active { transform: scale(0.95); }
+
+  /* Collapsible Sync & Setup Sheet */
+  .sync-sheet {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .sync-sheet-toggle {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease;
+  }
+
+  .sync-sheet-toggle:hover {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+  }
+
+  .sync-sheet-body {
+    border-top: 1px solid var(--border);
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    animation: panelIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .sync-step {
+    background: var(--bg);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    line-height: 1.48;
+    color: var(--text-muted);
+  }
+
+  .sync-step strong {
+    color: var(--text);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+  }
+
+  .sync-step code {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent-bright);
+    background: var(--accent-soft);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .drive-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    text-decoration: none;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent-bright);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 9px 12px;
+    border-radius: 10px;
+    transition: background 0.14s ease, transform 0.12s ease;
+  }
+
+  .drive-link-btn:hover { background: rgba(76, 139, 245, 0.22); }
+  .drive-link-btn:active { transform: scale(0.98); }
+
+  /* Optional goals preview strip */
+  .goals-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .goal-chip {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+
+  /* Mobile list tabs */
+  .list-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .tab-btn.active { background: var(--surface-3); color: var(--text); }
+  .tab-btn[data-tab="assistant"].active .count-pill { background: var(--amber-soft); color: var(--amber-bright); border-color: var(--amber-border); }
+  .tab-btn[data-tab="me"].active .count-pill { background: var(--accent-soft); color: var(--accent-bright); border-color: var(--accent-border); }
+
+  .count-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+  }
+
+  /* Lists container */
+  .lists-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    flex: 1;
+  }
+
+  .list-panel { display: none; flex-direction: column; gap: 9px; }
+  .list-panel.active { display: flex; animation: panelIn 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  .panel-head {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+  }
+
+  .panel-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes itemIn {
+    from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .task-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    animation: itemIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: border-color 0.16s ease, opacity 0.18s ease, transform 0.18s ease;
+  }
+
+  .task-card.is-assistant { border-left-color: var(--amber); }
+  .task-card.is-review { border-left-color: var(--cyan); }
+  .task-card.is-done { opacity: 0.56; }
+
+  .task-card-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 12px 12px 13px;
+    background: var(--surface);
+    transition: transform 0.18s ease;
+    touch-action: pan-y;
+  }
+
+  .task-check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border-radius: 7px;
+    border: 1.8px solid var(--border-strong);
+    background: var(--bg);
+    margin: 1px 0 0;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+  }
+
+  .task-check:active { transform: scale(0.88); }
+  .task-check:checked { background: var(--accent); border-color: var(--accent); }
+  .task-check:checked::after {
+    content: "";
+    width: 6px;
+    height: 11px;
+    border: solid #081221;
+    border-width: 0 2.4px 2.4px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-text { font-size: 14.5px; line-height: 1.38; color: var(--text); word-break: break-word; }
+  .task-card.is-done .task-text { text-decoration: line-through; color: var(--text-dim); }
+
+  .task-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+
+  .status-badge {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .status-badge.queued { color: var(--amber-bright); border-color: var(--amber-border); background: var(--amber-soft); }
+  .status-badge.in_progress { color: #60a5fa; border-color: rgba(59, 130, 246, 0.4); background: rgba(59, 130, 246, 0.14); }
+  .status-badge.ready_for_review { color: #22d3ee; border-color: rgba(6, 182, 212, 0.42); background: rgba(6, 182, 212, 0.14); }
+  .status-badge.needs_revision { color: #fb7185; border-color: rgba(244, 63, 94, 0.42); background: rgba(244, 63, 94, 0.14); }
+  .status-badge.done { color: var(--accent-bright); border-color: var(--accent-border); background: var(--accent-soft); }
+
+  .task-output-preview {
+    margin-top: 7px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+    max-height: 88px;
+    overflow-y: auto;
+  }
+
+  .task-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+  .mini-icon-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-dim);
+    border-radius: 8px;
+    padding: 5px 7px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+  }
+
+  .mini-icon-btn:hover { background: var(--surface-3); border-color: var(--border); color: var(--text); }
+  .mini-icon-btn.del:hover { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.35); color: #fb7185; }
+  .mini-icon-btn:active { transform: scale(0.92); }
+
+  .empty-state {
+    border: 1px dashed var(--border);
+    border-radius: 13px;
+    padding: 24px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-dim);
+    background: rgba(255, 255, 255, 0.015);
+  }
+
+  .panel-foot { display: flex; justify-content: flex-end; margin-top: 2px; }
+
+  .btn-quiet {
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .btn-quiet:hover { color: var(--text-muted); background: rgba(255, 255, 255, 0.04); }
+
+  /* Sticky handoff bar */
+  .handoff-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    background: rgba(5, 5, 6, 0.9);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+  }
+
+  .handoff-inner {
+    max-width: 780px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .handoff-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 11px 12px;
+    border-radius: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .handoff-btn:active { transform: scale(0.96); }
+  .handoff-btn.primary { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber-bright); }
+  .handoff-btn.primary:hover { background: rgba(245, 158, 11, 0.22); }
+  .handoff-btn.export:hover { border-color: var(--accent-border); color: var(--accent-bright); }
+  .handoff-btn.import { font-family: var(--mono); font-size: 12px; color: var(--text-muted); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(12px);
+    background: #1A1C21;
+    border: 1px solid var(--accent-border);
+    color: var(--text);
+    padding: 9px 15px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 120;
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (min-width: 700px) {
+    .app { padding-top: 24px; }
+    .list-tabs { display: none; }
+    .lists-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .list-panel { display: flex; }
+    .panel-head { display: flex; }
+  }
+
+
+  /* ════════════════════════════════════════════════════════════════
+     STUDIO Go — Light, Airy, Cloudy Translucent Theme (Unified)
+     Concentric Radii: 28px outer · 20px cards · 999px capsules · 50% circles
+     Zero dark clashes · Delicate cool misty slate-blue micro-dot textures
+     ════════════════════════════════════════════════════════════════ */
+  :root {
+    --bg: #EEF2F8;
+    --surface: rgba(255, 255, 255, 0.72);
+    --surface-2: rgba(255, 255, 255, 0.84);
+    --surface-3: #FFFFFF;
+    --well: rgba(218, 228, 244, 0.50);
+    --border: rgba(255, 255, 255, 0.88);
+    --border-subtle: rgba(42, 62, 98, 0.08);
+    --border-strong: rgba(42, 62, 98, 0.14);
+    --text: #182235;
+    --text-muted: #5A677E;
+    --text-dim: #8A96AB;
+    --accent: #3B7BF2;
+    --accent-bright: #2F6FE4;
+    --accent-soft: rgba(59, 123, 242, 0.11);
+    --accent-border: rgba(59, 123, 242, 0.32);
+    --amber: #F6C945;
+    --amber-ink: #B97D00;
+    --amber-ink-strong: #C48600;
+    --amber-soft: rgba(246, 201, 69, 0.20);
+    --amber-border: rgba(232, 166, 0, 0.42);
+    --cyan: #3B7BF2;
+    --shadow-cloud: 0 8px 28px rgba(34, 54, 92, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    --shadow-soft: 0 4px 16px rgba(34, 54, 92, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --shadow-well: inset 0 2px 6px rgba(42, 62, 98, 0.08), 0 1px 0 rgba(255, 255, 255, 0.82);
+  }
+
+  /* Soft Light Scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(90, 103, 126, 0.26) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(90, 103, 126, 0.24);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(90, 103, 126, 0.38);
+  }
+
+  /* ── 1. Airy Cloudy Canvas (preserving delicate 18px micro-dot texture) ── */
+  html, body {
+    background-color: #EEF2F8 !important;
+    background-image:
+      radial-gradient(rgba(42, 66, 108, 0.032) 1px, transparent 1px),
+      radial-gradient(circle at 16% 6%, rgba(76, 139, 245, 0.12), transparent 44%),
+      radial-gradient(circle at 86% 12%, rgba(246, 201, 69, 0.10), transparent 42%),
+      radial-gradient(ellipse 75% 48% at 50% 100%, rgba(76, 139, 245, 0.07), transparent 70%),
+      linear-gradient(135deg, #F4F7FC 0%, #E9EFF8 100%) !important;
+    background-size: 18px 18px, auto, auto, auto, 100% 100% !important;
+    background-blend-mode: multiply, normal, normal, normal, normal !important;
+    background-attachment: fixed !important;
+    color: #182235 !important;
+  }
+  body::before {
+    display: none !important;
+  }
+
+  /* ── 2. Header & Dynamic Sun / Moon Logo Mark ── */
+  .brand-title {
+    color: #182235 !important;
+    letter-spacing: -0.02em !important;
+  }
+  .brand-title span {
+    color: #3B7BF2 !important;
+  }
+  .brand-sub {
+    color: #5A677E !important;
+  }
+  .brand-mark {
+    border-radius: 50% !important;
+    backdrop-filter: blur(20px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+    transition: background-color 0.28s ease, border-color 0.28s ease, color 0.28s ease, box-shadow 0.28s ease !important;
+  }
+  .brand-mark.is-day {
+    background-color: rgba(255, 248, 224, 0.84) !important;
+    border: 1px solid rgba(232, 166, 0, 0.42) !important;
+    color: #E8A600 !important;
+    box-shadow: 0 6px 18px rgba(232, 166, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+  }
+  .brand-mark.is-night {
+    background-color: rgba(234, 242, 255, 0.84) !important;
+    border: 1px solid rgba(59, 123, 242, 0.36) !important;
+    color: #3B7BF2 !important;
+    box-shadow: 0 6px 18px rgba(59, 123, 242, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+  }
+
+  /* Header Status Pill (Capsule) & ? Button (Circle) */
+  .sync-status-pill {
+    border-radius: 999px !important;
+    background-color: rgba(255, 255, 255, 0.48) !important;
+    backdrop-filter: blur(20px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.88) !important;
+    color: #182235 !important;
+    box-shadow: var(--shadow-soft) !important;
+  }
+  .icon-pill {
+    border-radius: 50% !important;
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background-color: rgba(255, 255, 255, 0.50) !important;
+    backdrop-filter: blur(20px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(135%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.90) !important;
+    color: #5A677E !important;
+    box-shadow: var(--shadow-soft) !important;
+  }
+  .sync-status-pill:hover,
+  .icon-pill:hover,
+  .icon-pill.is-open {
+    background-color: rgba(255, 255, 255, 0.90) !important;
+    border-color: rgba(59, 123, 242, 0.34) !important;
+    color: #182235 !important;
+    box-shadow: 0 8px 22px rgba(34, 54, 92, 0.11), inset 0 1px 0 #FFFFFF !important;
+  }
+  .sync-dot {
+    background: #8A96AB !important;
+  }
+  .sync-status-pill.is-synced .sync-dot {
+    background: #3B7BF2 !important;
+    box-shadow: 0 0 8px rgba(59, 123, 242, 0.55) !important;
+  }
+  .sync-status-pill.is-syncing .sync-dot {
+    background: #E8A600 !important;
+  }
+  .sync-status-pill.is-error .sync-dot {
+    background: #DC2626 !important;
+  }
+
+  /* ── 3. Sleek Single-Row Capture Bar (Capsule w/ Inline Circle Toggle) ── */
+  .capture-card {
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+  }
+  .capture-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .capture-input-wrap {
+    position: relative !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    border-radius: 999px !important;
+  }
+  .capture-input-wrap .capture-input {
+    width: 100% !important;
+    height: 50px !important;
+    padding: 0 18px 0 54px !important;
+    border-radius: 999px !important;
+    font-size: 14.5px !important;
+    background-color: rgba(255, 255, 255, 0.46) !important;
+    background-image: radial-gradient(rgba(38, 62, 104, 0.088) 0.95px, transparent 0.95px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: multiply !important;
+    backdrop-filter: blur(22px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+    color: #182235 !important;
+    border: 1px solid rgba(255, 255, 255, 0.90) !important;
+    box-shadow: var(--shadow-cloud) !important;
+    transition: background-color 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease !important;
+  }
+  .capture-input-wrap .capture-input::placeholder {
+    color: #8A96AB !important;
+  }
+  .capture-input-wrap[data-target="assistant"] .capture-input {
+    border-color: rgba(59, 123, 242, 0.34) !important;
+    box-shadow: 0 0 0 3px rgba(59, 123, 242, 0.08), 0 8px 26px rgba(59, 123, 242, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  }
+  .capture-input-wrap[data-target="assistant"]:focus-within .capture-input {
+    background-color: rgba(255, 255, 255, 0.64) !important;
+    border-color: rgba(59, 123, 242, 0.58) !important;
+    box-shadow: 0 0 0 4px rgba(59, 123, 242, 0.14), 0 10px 30px rgba(59, 123, 242, 0.16), inset 0 1px 0 #FFFFFF !important;
+  }
+  .capture-input-wrap[data-target="me"] .capture-input {
+    border-color: rgba(232, 166, 0, 0.42) !important;
+    box-shadow: 0 0 0 3px rgba(246, 201, 69, 0.14), 0 8px 26px rgba(232, 166, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  }
+  .capture-input-wrap[data-target="me"]:focus-within .capture-input {
+    background-color: rgba(255, 255, 255, 0.64) !important;
+    border-color: rgba(232, 166, 0, 0.68) !important;
+    box-shadow: 0 0 0 4px rgba(246, 201, 69, 0.20), 0 10px 30px rgba(232, 166, 0, 0.16), inset 0 1px 0 #FFFFFF !important;
+  }
+
+  /* Inline Robot / Smiley Toggle (Perfect Circle) */
+  .owner-icon-btn {
+    position: absolute !important;
+    left: 7px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    background-color: #FFFFFF !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    z-index: 2 !important;
+    padding: 0 !important;
+    box-shadow: 0 3px 10px rgba(34, 54, 92, 0.10), inset 0 1px 0 #FFFFFF !important;
+    transition: color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  }
+  .owner-icon-btn svg {
+    width: 18px !important;
+    height: 18px !important;
+    display: block !important;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  }
+  .owner-icon-btn[data-target="assistant"] {
+    color: #3B7BF2 !important;
+    border-color: rgba(59, 123, 242, 0.32) !important;
+    box-shadow: 0 3px 12px rgba(59, 123, 242, 0.18), inset 0 1px 0 #FFFFFF !important;
+  }
+  .owner-icon-btn[data-target="assistant"] svg {
+    filter: drop-shadow(0 0 4px rgba(59, 123, 242, 0.28)) !important;
+  }
+  .owner-icon-btn[data-target="me"] {
+    color: #E8A600 !important;
+    border-color: rgba(232, 166, 0, 0.42) !important;
+    box-shadow: 0 3px 12px rgba(232, 166, 0, 0.18), inset 0 1px 0 #FFFFFF !important;
+  }
+  .owner-icon-btn[data-target="me"] svg {
+    filter: drop-shadow(0 0 4px rgba(246, 201, 69, 0.34)) !important;
+  }
+  .owner-icon-btn:active {
+    transform: translateY(-50%) scale(0.90) !important;
+  }
+  .owner-icon-btn.is-popping svg {
+    transform: scale(1.16) rotate(14deg) !important;
+  }
+
+  /* Add Button (Full Capsule) */
+  .capture-card .btn-add {
+    height: 50px !important;
+    padding: 0 22px !important;
+    flex-shrink: 0 !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+    border: 1px solid transparent !important;
+    transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease, transform 0.14s ease !important;
+  }
+  .capture-card[data-target="assistant"] .btn-add {
+    background-color: rgba(76, 139, 245, 0.16) !important;
+    backdrop-filter: blur(18px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+    color: #1E5FD4 !important;
+    border: 1px solid rgba(76, 139, 245, 0.36) !important;
+    box-shadow: 0 6px 20px rgba(76, 139, 245, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+  }
+  .capture-card[data-target="assistant"] .btn-add:hover {
+    background-color: rgba(76, 139, 245, 0.23) !important;
+    border-color: rgba(76, 139, 245, 0.48) !important;
+    box-shadow: 0 8px 24px rgba(76, 139, 245, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.82) !important;
+  }
+  .capture-card[data-target="assistant"] .btn-add:active {
+    transform: scale(0.96) !important;
+    background-color: rgba(76, 139, 245, 0.28) !important;
+  }
+  .capture-card[data-target="me"] .btn-add {
+    background-color: rgba(246, 201, 69, 0.20) !important;
+    backdrop-filter: blur(18px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+    color: #9E6B00 !important;
+    border: 1px solid rgba(229, 173, 12, 0.38) !important;
+    box-shadow: 0 6px 20px rgba(229, 173, 12, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+  }
+  .capture-card[data-target="me"] .btn-add:hover {
+    background-color: rgba(246, 201, 69, 0.28) !important;
+    border-color: rgba(229, 173, 12, 0.50) !important;
+    box-shadow: 0 8px 24px rgba(229, 173, 12, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+  }
+  .capture-card[data-target="me"] .btn-add:active {
+    transform: scale(0.96) !important;
+    background-color: rgba(246, 201, 69, 0.34) !important;
+  }
+
+  /* ── 4. Apple-Style Sliding Capsule Pill Switch (STUDIO / My Tasks) ── */
+  .list-tabs {
+    position: relative !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    padding: 4px !important;
+    border-radius: 999px !important;
+    background-color: rgba(255, 255, 255, 0.36) !important;
+    background-image: radial-gradient(rgba(38, 62, 104, 0.08) 0.9px, transparent 0.9px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: multiply !important;
+    backdrop-filter: blur(22px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: var(--shadow-well) !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+  }
+  .tabs-slider {
+    position: absolute !important;
+    top: 4px !important;
+    left: 4px !important;
+    width: calc(50% - 4px) !important;
+    height: calc(100% - 8px) !important;
+    border-radius: 999px !important;
+    background: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.96) !important;
+    box-shadow: 0 4px 14px rgba(34, 54, 92, 0.11), 0 1px 3px rgba(34, 54, 92, 0.06) !important;
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1) !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+  }
+  .list-tabs[data-active-tab="me"] .tabs-slider {
+    transform: translateX(100%) !important;
+  }
+  .tab-btn {
+    position: relative !important;
+    z-index: 1 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 10px 14px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: #5A677E !important;
+    text-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    cursor: pointer !important;
+    transition: color 0.24s ease, text-shadow 0.24s ease, transform 0.12s ease !important;
+  }
+  .tab-btn:active {
+    transform: scale(0.97) !important;
+  }
+  .list-tabs[data-active-tab="assistant"] .tab-btn[data-tab="assistant"],
+  .tab-btn[data-tab="assistant"].active {
+    color: #2F6FE4 !important;
+    text-shadow: 0 0 14px rgba(59, 123, 242, 0.28) !important;
+  }
+  .list-tabs[data-active-tab="me"] .tab-btn[data-tab="me"],
+  .tab-btn[data-tab="me"].active {
+    color: #B97D00 !important;
+    text-shadow: 0 0 14px rgba(246, 201, 69, 0.42) !important;
+  }
+  .count-pill {
+    border-radius: 999px !important;
+    background-color: rgba(42, 62, 98, 0.08) !important;
+    color: #5A677E !important;
+    font-weight: 700 !important;
+    padding: 2px 8px !important;
+  }
+  .tab-btn[data-tab="assistant"].active .count-pill {
+    background-color: rgba(59, 123, 242, 0.12) !important;
+    color: #2F6FE4 !important;
+  }
+  .tab-btn[data-tab="me"].active .count-pill {
+    background-color: rgba(246, 201, 69, 0.24) !important;
+    color: #B97D00 !important;
+  }
+  @media (min-width: 760px) {
+    .list-tabs {
+      display: none !important;
+    }
+  }
+
+  /* ── 5. Outer List Containers (28px Concentric Cloud Glass) ── */
+  .list-panel {
+    background-color: rgba(255, 255, 255, 0.38) !important;
+    background-image: radial-gradient(rgba(38, 62, 104, 0.10) 0.95px, transparent 0.95px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: multiply !important;
+    backdrop-filter: blur(22px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.88) !important;
+    border-radius: 28px !important;
+    padding: 14px !important;
+    box-shadow: var(--shadow-cloud) !important;
+  }
+  .panel-title {
+    color: #182235 !important;
+    font-weight: 800 !important;
+  }
+  .panel-foot {
+    color: #5A677E !important;
+  }
+
+  /* ── 6. Inner Task Cards (20px Concentric Frost) ── */
+  .task-card {
+    border-radius: 20px !important;
+    overflow: hidden !important;
+    background-color: rgba(255, 255, 255, 0.54) !important;
+    background-image: radial-gradient(rgba(38, 62, 104, 0.085) 0.9px, transparent 0.9px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: multiply !important;
+    backdrop-filter: blur(22px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 6px 20px rgba(34, 54, 92, 0.07), inset 0 1px 0 #FFFFFF !important;
+  }
+  .task-card-inner {
+    background: transparent !important;
+    border-radius: 20px !important;
+  }
+  .task-card.is-assistant {
+    border-left: 3.5px solid #3B7BF2 !important;
+  }
+  .task-card:not(.is-assistant) {
+    border-left: 3.5px solid #F6C945 !important;
+  }
+  .task-card.is-done {
+    opacity: 0.62 !important;
+  }
+  .task-text {
+    color: #182235 !important;
+  }
+  .task-card.is-done .task-text {
+    color: #8A96AB !important;
+  }
+  .task-meta {
+    color: #5A677E !important;
+  }
+  .task-output-preview {
+    background-color: rgba(218, 228, 244, 0.46) !important;
+    border: 1px solid rgba(255, 255, 255, 0.75) !important;
+    border-radius: 14px !important;
+    color: #5A677E !important;
+  }
+  .empty-state {
+    background-color: rgba(218, 228, 244, 0.34) !important;
+    border: 1px dashed rgba(90, 103, 126, 0.24) !important;
+    border-radius: 20px !important;
+    color: #5A677E !important;
+  }
+
+  /* ── 7. Checkboxes (Smooth Circles), Action Buttons (Circles), Badges (Capsules) ── */
+  .task-check {
+    border-radius: 50% !important;
+    background-color: rgba(255, 255, 255, 0.90) !important;
+    border: 1.5px solid rgba(90, 103, 126, 0.34) !important;
+    box-shadow: inset 0 1px 3px rgba(34, 54, 92, 0.08) !important;
+  }
+  .task-check:checked {
+    background-color: #F6C945 !important;
+    border-color: #E8A600 !important;
+    box-shadow: 0 3px 10px rgba(232, 166, 0, 0.28) !important;
+  }
+  .task-check:checked::after {
+    border-color: #1E2430 !important;
+  }
+  .mini-icon-btn {
+    border-radius: 50% !important;
+    min-width: 30px !important;
+    height: 30px !important;
+    padding: 0 8px !important;
+    background-color: rgba(255, 255, 255, 0.80) !important;
+    border: 1px solid rgba(42, 62, 98, 0.09) !important;
+    color: #5A677E !important;
+    box-shadow: 0 2px 8px rgba(34, 54, 92, 0.06) !important;
+  }
+  .mini-icon-btn:not(.del) {
+    border-radius: 999px !important;
+  }
+  .mini-icon-btn.del {
+    width: 30px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+  }
+  .mini-icon-btn:hover {
+    background-color: #FFFFFF !important;
+    color: #182235 !important;
+    border-color: rgba(59, 123, 242, 0.32) !important;
+  }
+  .mini-icon-btn.del:hover {
+    background-color: rgba(239, 68, 68, 0.10) !important;
+    color: #B91C1C !important;
+    border-color: rgba(239, 68, 68, 0.28) !important;
+  }
+  .btn-quiet {
+    border-radius: 999px !important;
+    background-color: rgba(255, 255, 255, 0.68) !important;
+    border: 1px solid rgba(42, 62, 98, 0.11) !important;
+    color: #5A677E !important;
+    padding: 6px 12px !important;
+    box-shadow: 0 2px 8px rgba(34, 54, 92, 0.05) !important;
+  }
+  .btn-quiet:hover {
+    background-color: #FFFFFF !important;
+    color: #182235 !important;
+  }
+  .goal-chip {
+    border-radius: 999px !important;
+    background-color: rgba(59, 123, 242, 0.10) !important;
+    border: 1px solid rgba(59, 123, 242, 0.22) !important;
+    color: #2F6FE4 !important;
+  }
+  .status-badge {
+    border-radius: 999px !important;
+    padding: 3px 9px !important;
+    font-weight: 700 !important;
+  }
+  .status-badge.queued {
+    background-color: rgba(90, 103, 126, 0.10) !important;
+    color: #4B576E !important;
+    border: 1px solid rgba(90, 103, 126, 0.18) !important;
+  }
+  .status-badge.in_progress {
+    background-color: rgba(59, 123, 242, 0.11) !important;
+    color: #245CC9 !important;
+    border: 1px solid rgba(59, 123, 242, 0.24) !important;
+  }
+  .status-badge.ready_for_review {
+    background-color: rgba(246, 201, 69, 0.24) !important;
+    color: #B97D00 !important;
+    border: 1px solid rgba(232, 166, 0, 0.36) !important;
+  }
+  .status-badge.needs_revision {
+    background-color: rgba(239, 68, 68, 0.10) !important;
+    color: #B91C1C !important;
+    border: 1px solid rgba(239, 68, 68, 0.24) !important;
+  }
+  .status-badge.done {
+    background-color: rgba(16, 185, 129, 0.11) !important;
+    color: #047857 !important;
+    border: 1px solid rgba(16, 185, 129, 0.24) !important;
+  }
+
+  /* ── 8. Centered ? Sync Modal (28px Frost Card + Misty Backdrop) ── */
+  .sync-modal-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 120 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 20px !important;
+    background-color: rgba(220, 230, 245, 0.55) !important;
+    backdrop-filter: blur(12px) saturate(125%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(125%) !important;
+    transition: opacity 0.2s ease !important;
+  }
+  .sync-modal-backdrop.hidden {
+    display: none !important;
+  }
+  .sync-modal-card {
+    width: 100% !important;
+    max-width: 400px !important;
+    border-radius: 28px !important;
+    padding: 18px 20px 20px !important;
+    background-color: rgba(255, 255, 255, 0.74) !important;
+    background-image: radial-gradient(rgba(38, 62, 104, 0.09) 0.95px, transparent 0.95px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: multiply !important;
+    backdrop-filter: blur(24px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.94) !important;
+    box-shadow: 0 20px 56px rgba(34, 54, 92, 0.14), inset 0 1px 0 #FFFFFF !important;
+  }
+  .sync-modal-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    margin-bottom: 14px !important;
+  }
+  .sync-modal-title {
+    font-size: 15.5px !important;
+    font-weight: 800 !important;
+    color: #182235 !important;
+    letter-spacing: -0.015em !important;
+  }
+  .sync-modal-close {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    border: 1px solid rgba(42, 62, 98, 0.10) !important;
+    background-color: rgba(255, 255, 255, 0.82) !important;
+    color: #5A677E !important;
+    font-size: 18px !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 2px 8px rgba(34, 54, 92, 0.06) !important;
+    transition: background-color 0.16s ease, color 0.16s ease !important;
+  }
+  .sync-modal-close:hover {
+    background-color: #FFFFFF !important;
+    color: #182235 !important;
+  }
+  .drive-box {
+    border-radius: 20px !important;
+    background-color: rgba(218, 228, 244, 0.45) !important;
+    border: 1px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: var(--shadow-well) !important;
+    padding: 12px 14px !important;
+  }
+  .drive-box-label {
+    color: #5A677E !important;
+  }
+  .drive-input {
+    border-radius: 999px !important;
+    padding: 10px 14px !important;
+    background-color: rgba(255, 255, 255, 0.90) !important;
+    border: 1px solid rgba(42, 62, 98, 0.12) !important;
+    color: #182235 !important;
+    box-shadow: inset 0 1px 3px rgba(34, 54, 92, 0.05) !important;
+  }
+  .drive-input::placeholder {
+    color: #8A96AB !important;
+  }
+  .drive-input:focus {
+    outline: none !important;
+    border-color: rgba(59, 123, 242, 0.56) !important;
+    box-shadow: 0 0 0 3px rgba(59, 123, 242, 0.14) !important;
+  }
+  .drive-btn {
+    border-radius: 999px !important;
+    padding: 9px 16px !important;
+    font-weight: 700 !important;
+  }
+  .drive-btn.connect {
+    background-color: #3B7BF2 !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(59, 123, 242, 0.85) !important;
+    box-shadow: 0 6px 18px rgba(59, 123, 242, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+  }
+  .drive-btn.connect:hover {
+    background-color: #2F6FE4 !important;
+  }
+  .drive-btn.quiet {
+    background-color: rgba(255, 255, 255, 0.86) !important;
+    border: 1px solid rgba(42, 62, 98, 0.11) !important;
+    color: #182235 !important;
+    box-shadow: 0 2px 8px rgba(34, 54, 92, 0.06) !important;
+  }
+  .drive-link-btn {
+    border-radius: 999px !important;
+    padding: 6px 12px !important;
+    color: #2F6FE4 !important;
+    background-color: rgba(59, 123, 242, 0.10) !important;
+    border: 1px solid rgba(59, 123, 242, 0.24) !important;
+  }
+  .drive-msg {
+    color: #5A677E !important;
+  }
+  .drive-msg.is-ok {
+    color: #047857 !important;
+  }
+  .drive-msg.is-error {
+    color: #B91C1C !important;
+  }
+
+  /* ── 9. Toast (Capsule Frost Cloud) ── */
+  .toast {
+    border-radius: 999px !important;
+    background-color: rgba(255, 255, 255, 0.90) !important;
+    backdrop-filter: blur(20px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.98) !important;
+    color: #182235 !important;
+    box-shadow: 0 12px 32px rgba(34, 54, 92, 0.14), inset 0 1px 0 #FFFFFF !important;
+  }
+
+
+  /* ── Clickable Sun / Moon Theme Toggle Button ── */
+  button.brand-mark {
+    cursor: pointer !important;
+    font: inherit !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    outline: none !important;
+    padding: 0 !important;
+  }
+  button.brand-mark:hover {
+    transform: translateY(-1px) scale(1.05) !important;
+  }
+  button.brand-mark:active {
+    transform: translateY(0) scale(0.95) !important;
+  }
+  button.brand-mark:focus-visible {
+    outline: 2px solid #5B9BFF !important;
+    outline-offset: 2px !important;
+  }
+  button.brand-mark.is-day:focus-visible {
+    outline-color: #E8A600 !important;
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     Night Theme — Pure AMOLED Black (#000000) + Neon Outline Controls
+     ════════════════════════════════════════════════════════════════ */
+  html[data-theme="night"],
+  html[data-theme="night"] body {
+    --bg: #000000;
+    --surface: rgba(8, 10, 14, 0.72);
+    --surface-2: rgba(14, 17, 24, 0.86);
+    --surface-3: #1C2029;
+    --well: rgba(8, 10, 14, 0.88);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #F2F5FA;
+    --text-muted: #7E8899;
+    --text-dim: #5F6878;
+    --accent: #5B9BFF;
+    --accent-bright: #7CB0FF;
+    --accent-soft: rgba(91, 155, 255, 0.14);
+    --accent-border: rgba(91, 155, 255, 0.48);
+    --amber: #F6C945;
+    --amber-ink: #FFE066;
+    --amber-ink-strong: #FFE066;
+    --amber-soft: rgba(246, 201, 69, 0.14);
+    --amber-border: rgba(255, 224, 102, 0.48);
+    background-color: #000000 !important;
+    background-image: none !important;
+    color: #F2F5FA !important;
+  }
+  html[data-theme="night"] * {
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+  html[data-theme="night"] *::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  html[data-theme="night"] *::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  /* Header & Brand */
+  html[data-theme="night"] .brand-title {
+    color: #F2F5FA !important;
+  }
+  html[data-theme="night"] .brand-title span {
+    color: #5B9BFF !important;
+  }
+  html[data-theme="night"] .brand-sub {
+    color: #7E8899 !important;
+  }
+  html[data-theme="night"] .brand-mark.is-night {
+    background-color: rgba(8, 12, 22, 0.90) !important;
+    border: 1.5px solid rgba(91, 155, 255, 0.60) !important;
+    color: #5B9BFF !important;
+    box-shadow: 0 0 14px rgba(91, 155, 255, 0.28), inset 0 0 8px rgba(91, 155, 255, 0.12) !important;
+  }
+  html[data-theme="night"] .brand-mark.is-day {
+    background-color: rgba(20, 16, 8, 0.90) !important;
+    border: 1.5px solid rgba(255, 224, 102, 0.60) !important;
+    color: #FFE066 !important;
+    box-shadow: 0 0 14px rgba(246, 201, 69, 0.28), inset 0 0 8px rgba(246, 201, 69, 0.12) !important;
+  }
+
+  html[data-theme="night"] .sync-status-pill,
+  html[data-theme="night"] .icon-pill {
+    background-color: rgba(8, 10, 14, 0.84) !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    color: #D9E0EC !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+  html[data-theme="night"] .sync-status-pill:hover,
+  html[data-theme="night"] .icon-pill:hover,
+  html[data-theme="night"] .icon-pill.is-open {
+    background-color: rgba(18, 22, 30, 0.94) !important;
+    border-color: rgba(91, 155, 255, 0.44) !important;
+    color: #F2F5FA !important;
+  }
+  html[data-theme="night"] .sync-dot {
+    background: #5F6878 !important;
+  }
+  html[data-theme="night"] .sync-status-pill.is-synced .sync-dot {
+    background: #5B9BFF !important;
+    box-shadow: 0 0 8px rgba(91, 155, 255, 0.72) !important;
+  }
+
+  /* Capture Bar (AMOLED Translucent + Neon Ambient Glow) */
+  html[data-theme="night"] .capture-input-wrap .capture-input {
+    background-color: rgba(8, 10, 14, 0.78) !important;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.04) 0.9px, transparent 0.9px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: normal !important;
+    color: #F2F5FA !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72), 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+  }
+  html[data-theme="night"] .capture-input-wrap .capture-input::placeholder {
+    color: #5F6878 !important;
+  }
+  html[data-theme="night"] .capture-input-wrap[data-target="assistant"] .capture-input {
+    border-color: rgba(91, 155, 255, 0.42) !important;
+    box-shadow: 0 0 0 2px rgba(91, 155, 255, 0.08), 0 0 18px rgba(91, 155, 255, 0.16), inset 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+  }
+  html[data-theme="night"] .capture-input-wrap[data-target="assistant"]:focus-within .capture-input {
+    background-color: rgba(10, 14, 22, 0.90) !important;
+    border-color: rgba(91, 155, 255, 0.72) !important;
+    box-shadow: 0 0 0 3px rgba(91, 155, 255, 0.14), 0 0 24px rgba(91, 155, 255, 0.24), inset 0 2px 6px rgba(0, 0, 0, 0.6) !important;
+  }
+  html[data-theme="night"] .capture-input-wrap[data-target="me"] .capture-input {
+    border-color: rgba(255, 224, 102, 0.40) !important;
+    box-shadow: 0 0 0 2px rgba(246, 201, 69, 0.08), 0 0 18px rgba(246, 201, 69, 0.14), inset 0 2px 6px rgba(0, 0, 0, 0.65) !important;
+  }
+  html[data-theme="night"] .capture-input-wrap[data-target="me"]:focus-within .capture-input {
+    background-color: rgba(16, 14, 8, 0.90) !important;
+    border-color: rgba(255, 224, 102, 0.70) !important;
+    box-shadow: 0 0 0 3px rgba(246, 201, 69, 0.14), 0 0 24px rgba(246, 201, 69, 0.22), inset 0 2px 6px rgba(0, 0, 0, 0.6) !important;
+  }
+
+  html[data-theme="night"] .owner-icon-btn {
+    background-color: #11151E !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="night"] .owner-icon-btn[data-target="assistant"] {
+    color: #5B9BFF !important;
+    border-color: rgba(91, 155, 255, 0.50) !important;
+    box-shadow: 0 0 12px rgba(91, 155, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="night"] .owner-icon-btn[data-target="assistant"] svg {
+    filter: drop-shadow(0 0 5px rgba(91, 155, 255, 0.65)) !important;
+  }
+  html[data-theme="night"] .owner-icon-btn[data-target="me"] {
+    color: #FFE066 !important;
+    border-color: rgba(255, 224, 102, 0.50) !important;
+    box-shadow: 0 0 12px rgba(246, 201, 69, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="night"] .owner-icon-btn[data-target="me"] svg {
+    filter: drop-shadow(0 0 5px rgba(246, 201, 69, 0.6)) !important;
+  }
+
+  /* ── NEON OUTLINE PRIMARY BUTTONS (Night Mode) ── */
+  html[data-theme="night"] .capture-card[data-target="assistant"] .btn-add,
+  html[data-theme="night"] .drive-btn.connect {
+    background-color: rgba(0, 0, 0, 0.78) !important;
+    color: #5B9BFF !important;
+    border: 1.75px solid #5B9BFF !important;
+    text-shadow: 0 0 10px rgba(91, 155, 255, 0.55) !important;
+    box-shadow: 0 0 14px rgba(91, 155, 255, 0.34), inset 0 0 10px rgba(91, 155, 255, 0.14) !important;
+  }
+  html[data-theme="night"] .capture-card[data-target="assistant"] .btn-add:hover,
+  html[data-theme="night"] .drive-btn.connect:hover {
+    background-color: rgba(91, 155, 255, 0.12) !important;
+    color: #82B5FF !important;
+    border-color: #7CB0FF !important;
+    box-shadow: 0 0 20px rgba(91, 155, 255, 0.48), inset 0 0 12px rgba(91, 155, 255, 0.20) !important;
+  }
+  html[data-theme="night"] .capture-card[data-target="me"] .btn-add {
+    background-color: rgba(0, 0, 0, 0.78) !important;
+    color: #FFE066 !important;
+    border: 1.75px solid #FFE066 !important;
+    text-shadow: 0 0 10px rgba(246, 201, 69, 0.55) !important;
+    box-shadow: 0 0 14px rgba(246, 201, 69, 0.32), inset 0 0 10px rgba(246, 201, 69, 0.13) !important;
+  }
+  html[data-theme="night"] .capture-card[data-target="me"] .btn-add:hover {
+    background-color: rgba(246, 201, 69, 0.12) !important;
+    color: #FFF0A6 !important;
+    border-color: #FFF0A6 !important;
+    box-shadow: 0 0 20px rgba(246, 201, 69, 0.46), inset 0 0 12px rgba(246, 201, 69, 0.18) !important;
+  }
+
+  /* Sliding Capsule Pill Switch (Dark AMOLED Track + Neutral Matte Thumb) */
+  html[data-theme="night"] .list-tabs {
+    background-color: rgba(8, 10, 14, 0.88) !important;
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  }
+  html[data-theme="night"] .tabs-slider {
+    background: #1C2029 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+  }
+  html[data-theme="night"] .tab-btn {
+    color: #7E8899 !important;
+    text-shadow: none !important;
+  }
+  html[data-theme="night"] .list-tabs[data-active-tab="assistant"] .tab-btn[data-tab="assistant"],
+  html[data-theme="night"] .tab-btn[data-tab="assistant"].active {
+    color: #5B9BFF !important;
+    text-shadow: 0 0 12px rgba(91, 155, 255, 0.55) !important;
+  }
+  html[data-theme="night"] .list-tabs[data-active-tab="me"] .tab-btn[data-tab="me"],
+  html[data-theme="night"] .tab-btn[data-tab="me"].active {
+    color: #FFE066 !important;
+    text-shadow: 0 0 12px rgba(246, 201, 69, 0.52) !important;
+  }
+  html[data-theme="night"] .count-pill {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #7E8899 !important;
+  }
+  html[data-theme="night"] .tab-btn[data-tab="assistant"].active .count-pill {
+    background-color: rgba(91, 155, 255, 0.16) !important;
+    color: #7CB0FF !important;
+  }
+  html[data-theme="night"] .tab-btn[data-tab="me"].active .count-pill {
+    background-color: rgba(246, 201, 69, 0.16) !important;
+    color: #FFE066 !important;
+  }
+
+  /* Outer List Panels & Inner Task Cards */
+  html[data-theme="night"] .list-panel {
+    background-color: rgba(8, 10, 14, 0.72) !important;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.042) 0.9px, transparent 0.9px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: normal !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+  html[data-theme="night"] .panel-title {
+    color: #F2F5FA !important;
+  }
+  html[data-theme="night"] .panel-foot,
+  html[data-theme="night"] .empty-state {
+    color: #7E8899 !important;
+  }
+  html[data-theme="night"] .empty-state {
+    background-color: rgba(8, 10, 14, 0.56) !important;
+    border-color: rgba(255, 255, 255, 0.10) !important;
+  }
+  html[data-theme="night"] .task-card {
+    background-color: rgba(12, 15, 22, 0.86) !important;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.032) 0.85px, transparent 0.85px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: normal !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+  html[data-theme="night"] .task-card.is-assistant {
+    border-left: 3.5px solid #5B9BFF !important;
+  }
+  html[data-theme="night"] .task-card:not(.is-assistant) {
+    border-left: 3.5px solid #F6C945 !important;
+  }
+  html[data-theme="night"] .task-text {
+    color: #F2F5FA !important;
+  }
+  html[data-theme="night"] .task-card.is-done .task-text {
+    color: #5F6878 !important;
+  }
+  html[data-theme="night"] .task-meta {
+    color: #7E8899 !important;
+  }
+  html[data-theme="night"] .task-output-preview {
+    background-color: rgba(0, 0, 0, 0.60) !important;
+    border: 1px solid rgba(255, 255, 255, 0.07) !important;
+    color: #B4BDD0 !important;
+  }
+
+  /* Checkboxes, Actions, Badges */
+  html[data-theme="night"] .task-check {
+    background-color: #080A0E !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.24) !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8) !important;
+  }
+  html[data-theme="night"] .task-check:checked {
+    background-color: #F6C945 !important;
+    border-color: #FFE066 !important;
+    box-shadow: 0 0 10px rgba(246, 201, 69, 0.4) !important;
+  }
+  html[data-theme="night"] .task-check:checked::after {
+    border-color: #0A0C10 !important;
+  }
+  html[data-theme="night"] .mini-icon-btn {
+    background-color: rgba(20, 24, 32, 0.88) !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    color: #9AA4B5 !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="night"] .mini-icon-btn:hover {
+    background-color: rgba(30, 36, 48, 0.96) !important;
+    color: #F2F5FA !important;
+    border-color: rgba(91, 155, 255, 0.45) !important;
+  }
+  html[data-theme="night"] .mini-icon-btn.del:hover {
+    background-color: rgba(239, 68, 68, 0.16) !important;
+    color: #F87171 !important;
+    border-color: rgba(248, 113, 113, 0.42) !important;
+  }
+  html[data-theme="night"] .btn-quiet {
+    background-color: rgba(14, 18, 26, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    color: #9AA4B5 !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="night"] .btn-quiet:hover {
+    background-color: rgba(26, 31, 42, 0.95) !important;
+    color: #F2F5FA !important;
+  }
+  html[data-theme="night"] .goal-chip {
+    background-color: rgba(91, 155, 255, 0.14) !important;
+    border: 1px solid rgba(91, 155, 255, 0.30) !important;
+    color: #7CB0FF !important;
+  }
+  html[data-theme="night"] .status-badge.queued {
+    background-color: rgba(255, 255, 255, 0.07) !important;
+    color: #9AA4B5 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+  }
+  html[data-theme="night"] .status-badge.in_progress {
+    background-color: rgba(91, 155, 255, 0.15) !important;
+    color: #7CB0FF !important;
+    border-color: rgba(91, 155, 255, 0.36) !important;
+  }
+  html[data-theme="night"] .status-badge.ready_for_review {
+    background-color: rgba(246, 201, 69, 0.15) !important;
+    color: #FFE066 !important;
+    border-color: rgba(255, 224, 102, 0.36) !important;
+  }
+  html[data-theme="night"] .status-badge.needs_revision {
+    background-color: rgba(248, 113, 113, 0.14) !important;
+    color: #FCA5A5 !important;
+    border-color: rgba(248, 113, 113, 0.34) !important;
+  }
+  html[data-theme="night"] .status-badge.done {
+    background-color: rgba(52, 211, 153, 0.14) !important;
+    color: #6EE7B7 !important;
+    border-color: rgba(52, 211, 153, 0.34) !important;
+  }
+
+  /* Sync Modal & Toast (AMOLED) */
+  html[data-theme="night"] .sync-modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.72) !important;
+  }
+  html[data-theme="night"] .sync-modal-card {
+    background-color: rgba(8, 10, 14, 0.92) !important;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.04) 0.9px, transparent 0.9px) !important;
+    background-size: 14px 14px !important;
+    background-blend-mode: normal !important;
+    border: 1px solid rgba(255, 255, 255, 0.10) !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="night"] .sync-modal-title {
+    color: #F2F5FA !important;
+  }
+  html[data-theme="night"] .sync-modal-close {
+    background-color: rgba(20, 24, 32, 0.9) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #9AA4B5 !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="night"] .sync-modal-close:hover {
+    background-color: rgba(32, 38, 50, 0.96) !important;
+    color: #F2F5FA !important;
+  }
+  html[data-theme="night"] .drive-box {
+    background-color: rgba(0, 0, 0, 0.65) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72) !important;
+  }
+  html[data-theme="night"] .drive-box-label,
+  html[data-theme="night"] .drive-msg {
+    color: #7E8899 !important;
+  }
+  html[data-theme="night"] .drive-msg.is-ok {
+    color: #6EE7B7 !important;
+  }
+  html[data-theme="night"] .drive-msg.is-error {
+    color: #FCA5A5 !important;
+  }
+  html[data-theme="night"] .drive-input {
+    background-color: #05070A !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #F2F5FA !important;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8) !important;
+  }
+  html[data-theme="night"] .drive-input::placeholder {
+    color: #5F6878 !important;
+  }
+  html[data-theme="night"] .drive-input:focus {
+    border-color: rgba(91, 155, 255, 0.62) !important;
+    box-shadow: 0 0 0 3px rgba(91, 155, 255, 0.16) !important;
+  }
+  html[data-theme="night"] .drive-btn.quiet {
+    background-color: rgba(16, 20, 28, 0.90) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #D9E0EC !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="night"] .drive-link-btn {
+    background-color: rgba(91, 155, 255, 0.12) !important;
+    border: 1px solid rgba(91, 155, 255, 0.34) !important;
+    color: #7CB0FF !important;
+  }
+  html[data-theme="night"] .toast {
+    background-color: rgba(12, 15, 22, 0.94) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #F2F5FA !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tabs-slider,
+    .tab-btn,
+    .brand-mark,
+    .sync-modal-backdrop,
+    .owner-icon-btn,
+    .owner-icon-btn svg,
+    .capture-input-wrap .capture-input,
+    .capture-card .btn-add,
+    .sync-modal-close {
+      transition: none !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <button type="button" class="brand-mark" id="brandDayNightMark" title="Day (auto) · Click to switch" aria-label="Day (auto) · Click to switch"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+        <div>
+          <div class="brand-title">STUDIO<span>Go</span></div>
+          <div class="brand-sub">Mobile capture &amp; handoff</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="sync-status-pill" id="syncStatusPill" title="Google Drive sync status">
+          <span class="sync-dot"></span><span id="syncStatusText">Offline</span>
+        </button>
+        <span class="schema-pill" id="schemaPill">v1</span>
+        <button type="button" class="icon-pill" id="btnToggleSetupTop" aria-label="Toggle Sync &amp; Setup" title="Sync &amp; Setup">?</button>
+      </div>
+    </header>
+
+    <!-- Single-row capture with inline icon toggle -->
+    <form class="capture-card" id="captureForm" data-target="assistant" autocomplete="off">
+      <div class="capture-input-wrap" id="captureInputWrap" data-target="assistant">
+        <button
+          type="button"
+          class="owner-icon-btn"
+          id="ownerToggleBtn"
+          data-target="assistant"
+          aria-label="STUDIO"
+          title="STUDIO"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="7" width="16" height="12" rx="3.5"></rect>
+            <path d="M12 3v4"></path>
+            <circle cx="9.2" cy="13" r="1.2" fill="currentColor" stroke="none"></circle>
+            <circle cx="14.8" cy="13" r="1.2" fill="currentColor" stroke="none"></circle>
+            <path d="M2 13h2M20 13h2"></path>
+          </svg>
+        </button>
+        <input
+          type="text"
+          id="captureInput"
+          class="capture-input"
+          placeholder="Task for STUDIO..."
+          maxlength="160"
+          enterkeyhint="done"
+          aria-label="Task for STUDIO"
+        >
+      </div>
+      <button type="submit" class="btn-add" id="btnAdd">Add</button>
+    </form>
+
+    <!-- Optional goals preview (controlled by STUDIO_CONFIG.features.goalsPreview) -->
+    <div class="goals-preview hidden" id="goalsPreview"></div>
+
+    <!-- Mobile tabs (Apple-style sliding pill switch) -->
+    <div class="list-tabs" id="listTabsSwitch" data-active-tab="assistant" role="tablist" aria-label="Task lists">
+      <div class="tabs-slider" aria-hidden="true"></div>
+      <button type="button" class="tab-btn active" data-tab="assistant" role="tab" aria-selected="true">
+        STUDIO <span class="count-pill" id="tabCountAssistant">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="me" role="tab" aria-selected="false">
+        My Tasks <span class="count-pill" id="tabCountMe">0</span>
+      </button>
+    </div>
+
+    <!-- Auto-separated task lists -->
+    <main class="lists-wrap">
+      <section class="list-panel active" id="panelAssistant" aria-label="STUDIO">
+        <div class="panel-head">
+          <span class="panel-title">STUDIO <span class="count-pill" id="headCountAssistant">0</span></span>
+        </div>
+        <ul class="task-list" id="listAssistant"></ul>
+        <div class="panel-foot">
+          <button type="button" class="btn-quiet" id="btnClearDoneAssistant">Clear completed</button>
+        </div>
+      </section>
+
+      <section class="list-panel" id="panelMe" aria-label="My Tasks">
+        <div class="panel-head">
+          <span class="panel-title">My Tasks <span class="count-pill" id="headCountMe">0</span></span>
+        </div>
+        <ul class="task-list" id="listMe"></ul>
+        <div class="panel-foot">
+          <button type="button" class="btn-quiet" id="btnClearDoneMe">Clear completed</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Centered Sync Popup Modal -->
+  <div class="sync-modal-backdrop hidden" id="syncModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="sync-modal-card" id="syncModalCard">
+      <div class="sync-modal-head">
+        <span class="sync-modal-title" id="syncModalTitle">Sync</span>
+        <button type="button" class="sync-modal-close" id="btnCloseSyncModal" aria-label="Close sync modal" title="Close">×</button>
+      </div>
+      <div class="drive-box" id="driveAutoSyncBox">
+        <input
+          type="text"
+          class="drive-input"
+          id="driveClientIdInput"
+          placeholder="Google OAuth Client ID"
+          autocomplete="off"
+          aria-label="Google OAuth Client ID"
+        >
+        <div class="drive-btn-row">
+          <button type="button" class="drive-btn connect" id="btnDriveConnect">Connect Drive</button>
+          <button type="button" class="drive-btn hidden" id="btnDriveSyncNow">Sync Now</button>
+          <button type="button" class="drive-btn quiet hidden" id="btnDriveDisconnect">Disconnect</button>
+          <a
+            class="drive-btn quiet"
+            id="driveFolderLink"
+            href="https://drive.google.com/drive/folders/1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="text-decoration:none; margin-left:auto;"
+          >Open STUDIO Sync ↗</a>
+        </div>
+        <div class="drive-msg" id="driveStatusMsg">Offline</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =====================================================================
+   * STUDIO_CONFIG — Single toggle point to scale features up or pare down
+   * Edit flags below without touching sync schema or saved localStorage.
+   * ===================================================================== */
+  const STUDIO_CONFIG = {
+    schemaVersion: 1,
+    storageKey: "studio_quick_v1",
+    syncMetaKey: "studio_quick_drive_meta_v1",
+    syncFolderUrl: "https://drive.google.com/drive/folders/1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
+    // Google Drive API Auto-Sync (optional; leave blank to use offline Export/Import)
+    googleClientId: "", // Paste your free Google Cloud Web OAuth Client ID here
+    driveFolderName: "STUDIO Sync",
+    driveFolderId: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
+    driveFileId: "1ckmcTCbZCOPHkBWq4UYaCTtL9SP_8n5u",
+    driveFileName: "prep.json",
+    autoPushDebounceMs: 1200,
+    features: {
+      autoSortByKeyword: false, // Optional: auto-route "email/draft/research" → Assistant
+      goalsPreview: false,      // Optional: show synced goal titles chip strip
+      driveSyncHelper: true,    // Show collapsible Sync & Setup sheet with Drive link
+      driveAutoSync: true,      // Optional: GIS + Drive v3 REST API auto-sync
+      chatCopy: true,           // Show "Copy for Chat" handoff button
+      swipeDelete: true         // Touch swipe-left to delete on phones
+    }
+  };
+
+  const STATUS_LABELS = {
+    queued: "Queued",
+    in_progress: "In Progress",
+    ready_for_review: "Ready for Review",
+    needs_revision: "Needs Revision",
+    done: "Done"
+  };
+
+  /* =====================================================================
+   * SyncCodec — Shared versioned prep.json schema (v1) + backward compat
+   * Canonical shape: { schemaVersion, updatedAt, assistantQueue, userTasks, goals, notes }
+   * ===================================================================== */
+  const SyncCodec = {
+    uid(prefix) {
+      return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+    },
+    normalizeStatus(raw) {
+      const s = String(raw || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+      if (s === "in_progress" || s === "working" || s === "active") return "in_progress";
+      if (s === "ready_for_review" || s === "ready" || s === "review") return "ready_for_review";
+      if (s === "needs_revision" || s === "revision" || s === "revise") return "needs_revision";
+      if (s === "done" || s === "approved" || s === "complete" || s === "completed") return "done";
+      return "queued";
+    },
+    normalizePriority(raw) {
+      const p = String(raw || "").trim().toLowerCase();
+      if (p === "high" || p === "urgent") return "high";
+      if (p === "low") return "low";
+      return "normal";
+    },
+    normalizeAssistantItem(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const title = String(raw.title || "").trim();
+      if (!title) return null;
+      const output = String(raw.output != null ? raw.output : (raw.content || raw.body || raw.draft || "")).trim();
+      const instructions = String(raw.instructions != null ? raw.instructions : (raw.notes || "")).trim();
+      const rawStatus = raw.status !== undefined ? raw.status : (raw.approved === true ? "done" : (output ? "ready_for_review" : "queued"));
+      return {
+        id: raw.id ? String(raw.id) : this.uid("prep"),
+        title,
+        category: String(raw.category || "Admin").trim() || "Admin",
+        priority: this.normalizePriority(raw.priority),
+        status: this.normalizeStatus(rawStatus),
+        instructions,
+        cue: String(raw.cue || raw.action || "").trim(),
+        output,
+        followUps: Array.isArray(raw.followUps) ? raw.followUps : (Array.isArray(raw.followups) ? raw.followups : []),
+        updatedAt: raw.updatedAt || raw.createdAt || new Date().toISOString()
+      };
+    },
+    normalizeUserTask(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const title = String(raw.title || raw.text || "").trim();
+      if (!title) return null;
+      return {
+        id: raw.id ? String(raw.id) : this.uid("me"),
+        title,
+        done: Boolean(raw.done),
+        updatedAt: raw.updatedAt || new Date().toISOString()
+      };
+    },
+    exportPayload(state) {
+      return {
+        schemaVersion: STUDIO_CONFIG.schemaVersion,
+        updatedAt: new Date().toISOString(),
+        assistantQueue: state.assistantQueue.map(i => this.normalizeAssistantItem(i)).filter(Boolean),
+        userTasks: state.userTasks.map(i => this.normalizeUserTask(i)).filter(Boolean),
+        goals: Array.isArray(state.goals) ? state.goals : [],
+        notes: typeof state.notes === "string" ? state.notes : ""
+      };
+    },
+    parseImport(parsed) {
+      // Accepts: (1) v1 canonical object, (2) desktop STUDIO backup object, or (3) legacy bare array
+      if (Array.isArray(parsed)) {
+        return {
+          assistantQueue: parsed.map(i => this.normalizeAssistantItem(i)).filter(Boolean),
+          userTasks: [],
+          goals: null,
+          notes: null
+        };
+      }
+      if (!parsed || typeof parsed !== "object") {
+        throw new Error("Invalid prep.json structure");
+      }
+      const rawAssistant = Array.isArray(parsed.assistantQueue)
+        ? parsed.assistantQueue
+        : (Array.isArray(parsed.prepQueue) ? parsed.prepQueue : []);
+      const rawUser = Array.isArray(parsed.userTasks)
+        ? parsed.userTasks
+        : (Array.isArray(parsed.me) ? parsed.me : []);
+      return {
+        assistantQueue: rawAssistant.map(i => this.normalizeAssistantItem(i)).filter(Boolean),
+        userTasks: rawUser.map(i => this.normalizeUserTask(i)).filter(Boolean),
+        goals: Array.isArray(parsed.goals) ? parsed.goals : null,
+        notes: typeof parsed.notes === "string" ? parsed.notes : null
+      };
+    }
+  };
+
+  /* =====================================================================
+   * Store — Isolated localStorage persistence & state mutations
+   * ===================================================================== */
+  const Store = {
+    makeDefault() {
+      const now = new Date().toISOString();
+      return {
+        schemaVersion: STUDIO_CONFIG.schemaVersion,
+        updatedAt: now,
+        assistantQueue: [
+          {
+            id: "prep-quick-sample",
+            title: "Draft quick reply copy for upcoming studio inquiry",
+            category: "Admin",
+            priority: "normal",
+            status: "queued",
+            instructions: "",
+            cue: "",
+            output: "",
+            followUps: [],
+            updatedAt: now
+          }
+        ],
+        userTasks: [
+          {
+            id: "me-quick-sample",
+            title: "Snap reference photo for tonight's layout",
+            done: false,
+            updatedAt: now
+          }
+        ],
+        goals: [],
+        notes: ""
+      };
+    },
+    load() {
+      try {
+        const raw = localStorage.getItem(STUDIO_CONFIG.storageKey);
+        if (!raw) return this.makeDefault();
+        const parsed = JSON.parse(raw);
+        // Migrate older v1 { assistant, me } shape transparently
+        const assistantRaw = Array.isArray(parsed.assistantQueue)
+          ? parsed.assistantQueue
+          : (Array.isArray(parsed.assistant) ? parsed.assistant : []);
+        const userRaw = Array.isArray(parsed.userTasks)
+          ? parsed.userTasks
+          : (Array.isArray(parsed.me) ? parsed.me : []);
+        return {
+          schemaVersion: STUDIO_CONFIG.schemaVersion,
+          updatedAt: parsed.updatedAt || new Date().toISOString(),
+          assistantQueue: assistantRaw.map(i => SyncCodec.normalizeAssistantItem(i)).filter(Boolean),
+          userTasks: userRaw.map(i => SyncCodec.normalizeUserTask(i)).filter(Boolean),
+          goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+          notes: typeof parsed.notes === "string" ? parsed.notes : ""
+        };
+      } catch (e) {
+        return this.makeDefault();
+      }
+    },
+    save(state) {
+      state.schemaVersion = STUDIO_CONFIG.schemaVersion;
+      state.updatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STUDIO_CONFIG.storageKey, JSON.stringify(state));
+      } catch (e) {
+        UI.toast("Storage unavailable");
+      }
+      if (typeof DriveSync !== "undefined") DriveSync.schedulePush();
+    }
+  };
+
+  /* =====================================================================
+   * UI — Pure rendering & event wiring driven by STUDIO_CONFIG
+   * ===================================================================== */
+  let state = Store.load();
+  let activeTarget = "assistant";
+  let activeTab = "assistant";
+  let syncSheetOpen = false;
+  let toastTimer = null;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    fallbackCopy(text);
+    return Promise.resolve();
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  const UI = {
+    toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    },
+    applyFeatureFlags() {
+      document.getElementById("schemaPill").textContent = "v" + STUDIO_CONFIG.schemaVersion;
+      document.getElementById("driveFolderLink").href = STUDIO_CONFIG.syncFolderUrl;
+      document.getElementById("btnToggleSetupTop").classList.toggle("hidden", !STUDIO_CONFIG.features.driveSyncHelper);
+
+      document.getElementById("goalsPreview").classList.toggle("hidden", !STUDIO_CONFIG.features.goalsPreview || state.goals.length === 0);
+    },
+    setSyncSheet(open) {
+      syncSheetOpen = Boolean(open);
+      const backdrop = document.getElementById("syncModalBackdrop");
+      if (backdrop) backdrop.classList.toggle("hidden", !syncSheetOpen);
+      const topBtn = document.getElementById("btnToggleSetupTop");
+      if (topBtn) {
+        topBtn.classList.toggle("is-open", syncSheetOpen);
+        topBtn.setAttribute("aria-expanded", String(syncSheetOpen));
+      }
+    },
+    render() {
+      const openA = state.assistantQueue.filter(t => t.status !== "done").length;
+      const openM = state.userTasks.filter(t => !t.done).length;
+
+      document.getElementById("tabCountAssistant").textContent = openA;
+      document.getElementById("headCountAssistant").textContent = openA;
+      document.getElementById("tabCountMe").textContent = openM;
+      document.getElementById("headCountMe").textContent = openM;
+
+      const tabsWrap = document.getElementById("listTabsSwitch");
+      if (tabsWrap) tabsWrap.dataset.activeTab = activeTab;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const isAct = btn.dataset.tab === activeTab;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", String(isAct));
+      });
+      document.getElementById("panelAssistant").classList.toggle("active", activeTab === "assistant");
+      document.getElementById("panelMe").classList.toggle("active", activeTab === "me");
+
+      if (STUDIO_CONFIG.features.goalsPreview && state.goals.length > 0) {
+        const gp = document.getElementById("goalsPreview");
+        gp.classList.remove("hidden");
+        gp.innerHTML = state.goals.slice(0, 6).map(g =>
+          `<span class="goal-chip">${escapeHtml(g.title || g.name || String(g))}</span>`
+        ).join("");
+      }
+
+      const listA = document.getElementById("listAssistant");
+      if (state.assistantQueue.length === 0) {
+        listA.innerHTML = `<li class="empty-state">No STUDIO tasks queued. Type above and tap Add.</li>`;
+      } else {
+        listA.innerHTML = state.assistantQueue.map(item => {
+          const isDone = item.status === "done";
+          const isReview = item.status === "ready_for_review";
+          const cls = ["task-card", "is-assistant", isReview ? "is-review" : "", isDone ? "is-done" : ""].filter(Boolean).join(" ");
+          const stLabel = STATUS_LABELS[item.status] || "Queued";
+          const outHtml = item.output ? `<div class="task-output-preview">${escapeHtml(item.output)}</div>` : "";
+          return `<li class="${cls}" data-list="assistant" data-id="${escapeHtml(item.id)}">
+            <div class="task-card-inner">
+              <input type="checkbox" class="task-check" ${isDone ? "checked" : ""} data-action="toggle" aria-label="Mark ${escapeHtml(item.title)} done">
+              <div class="task-body">
+                <div class="task-text">${escapeHtml(item.title)}</div>
+                <div class="task-meta">
+                  <span class="status-badge ${escapeHtml(item.status)}">${escapeHtml(stLabel)}</span>
+                </div>
+                ${outHtml}
+              </div>
+              <div class="task-actions">
+                <button type="button" class="mini-icon-btn" data-action="move" title="Move to My Tasks">→ Me</button>
+                <button type="button" class="mini-icon-btn del" data-action="delete" title="Delete" aria-label="Delete task">×</button>
+              </div>
+            </div>
+          </li>`;
+        }).join("");
+      }
+
+      const listM = document.getElementById("listMe");
+      if (state.userTasks.length === 0) {
+        listM.innerHTML = `<li class="empty-state">All clear. Capture a personal task above.</li>`;
+      } else {
+        listM.innerHTML = state.userTasks.map(item => {
+          const cls = ["task-card", item.done ? "is-done" : ""].filter(Boolean).join(" ");
+          return `<li class="${cls}" data-list="me" data-id="${escapeHtml(item.id)}">
+            <div class="task-card-inner">
+              <input type="checkbox" class="task-check" ${item.done ? "checked" : ""} data-action="toggle" aria-label="Mark ${escapeHtml(item.title)} done">
+              <div class="task-body">
+                <div class="task-text">${escapeHtml(item.title)}</div>
+              </div>
+              <div class="task-actions">
+                <button type="button" class="mini-icon-btn" data-action="move" title="Move to STUDIO">→ STUDIO</button>
+                <button type="button" class="mini-icon-btn del" data-action="delete" title="Delete" aria-label="Delete task">×</button>
+              </div>
+            </div>
+          </li>`;
+        }).join("");
+      }
+
+      document.getElementById("btnClearDoneAssistant").style.display = state.assistantQueue.some(t => t.status === "done") ? "inline-flex" : "none";
+      document.getElementById("btnClearDoneMe").style.display = state.userTasks.some(t => t.done) ? "inline-flex" : "none";
+    }
+  };
+
+  function detectTarget(title) {
+    if (!STUDIO_CONFIG.features.autoSortByKeyword) return activeTarget;
+    if (/\b(draft|email|research|summarize|pitch|copy|write|compare)\b/i.test(title)) return "assistant";
+    return activeTarget;
+  }
+
+  function addTask(rawTitle) {
+    const title = String(rawTitle || "").trim();
+    if (!title) return;
+    const target = detectTarget(title);
+    const now = new Date().toISOString();
+    if (target === "assistant") {
+      state.assistantQueue.unshift({
+        id: SyncCodec.uid("prep"),
+        title,
+        category: "Admin",
+        priority: "normal",
+        status: "queued",
+        instructions: "",
+        cue: "",
+        output: "",
+        followUps: [],
+        updatedAt: now
+      });
+      activeTab = "assistant";
+    } else {
+      state.userTasks.unshift({
+        id: SyncCodec.uid("me"),
+        title,
+        done: false,
+        updatedAt: now
+      });
+      activeTab = "me";
+    }
+    Store.save(state);
+    UI.render();
+    UI.toast(target === "assistant" ? "Added to Assistant Queue" : "Added to My Tasks");
+  }
+
+  function handleListAction(e) {
+    const card = e.target.closest(".task-card");
+    if (!card) return;
+    const listName = card.dataset.list;
+    const id = card.dataset.id;
+    const actionEl = e.target.closest("[data-action]");
+    if (!actionEl) return;
+    const action = actionEl.dataset.action;
+
+    if (action === "toggle") {
+      if (listName === "assistant") {
+        const item = state.assistantQueue.find(t => t.id === id);
+        if (item) {
+          item.status = item.status === "done" ? "queued" : "done";
+          item.updatedAt = new Date().toISOString();
+        }
+      } else {
+        const item = state.userTasks.find(t => t.id === id);
+        if (item) {
+          item.done = !item.done;
+          item.updatedAt = new Date().toISOString();
+        }
+      }
+      Store.save(state);
+      UI.render();
+    } else if (action === "delete") {
+      if (listName === "assistant") state.assistantQueue = state.assistantQueue.filter(t => t.id !== id);
+      else state.userTasks = state.userTasks.filter(t => t.id !== id);
+      Store.save(state);
+      UI.render();
+      UI.toast("Deleted");
+    } else if (action === "move") {
+      const now = new Date().toISOString();
+      if (listName === "assistant") {
+        const idx = state.assistantQueue.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          const [item] = state.assistantQueue.splice(idx, 1);
+          state.userTasks.unshift({ id: SyncCodec.uid("me"), title: item.title, done: item.status === "done", updatedAt: now });
+          UI.toast("Moved to My Tasks");
+        }
+      } else {
+        const idx = state.userTasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          const [item] = state.userTasks.splice(idx, 1);
+          state.assistantQueue.unshift({
+            id: SyncCodec.uid("prep"),
+            title: item.title,
+            category: "Admin",
+            priority: "normal",
+            status: item.done ? "done" : "queued",
+            instructions: "",
+            cue: "",
+            output: "",
+            followUps: [],
+            updatedAt: now
+          });
+          UI.toast("Moved to STUDIO");
+        }
+      }
+      Store.save(state);
+      UI.render();
+    }
+  }
+
+  function bindSwipeDelete(container) {
+    if (!STUDIO_CONFIG.features.swipeDelete) return;
+    let startX = 0, curX = 0, activeInner = null, activeCard = null;
+    container.addEventListener("touchstart", (e) => {
+      const card = e.target.closest(".task-card");
+      if (!card || e.target.closest("button, input")) return;
+      activeCard = card;
+      activeInner = card.querySelector(".task-card-inner");
+      startX = e.touches[0].clientX;
+      curX = startX;
+      activeInner.style.transition = "none";
+    }, { passive: true });
+    container.addEventListener("touchmove", (e) => {
+      if (!activeInner) return;
+      curX = e.touches[0].clientX;
+      const dx = Math.min(0, curX - startX);
+      if (dx < -10) activeInner.style.transform = `translateX(${dx}px)`;
+    }, { passive: true });
+    container.addEventListener("touchend", () => {
+      if (!activeInner || !activeCard) return;
+      const dx = curX - startX;
+      activeInner.style.transition = "transform 0.18s ease";
+      if (dx < -95) {
+        const listName = activeCard.dataset.list;
+        const id = activeCard.dataset.id;
+        activeInner.style.transform = "translateX(-110%)";
+        setTimeout(() => {
+          if (listName === "assistant") state.assistantQueue = state.assistantQueue.filter(t => t.id !== id);
+          else state.userTasks = state.userTasks.filter(t => t.id !== id);
+          Store.save(state);
+          UI.render();
+          UI.toast("Deleted");
+        }, 160);
+      } else {
+        activeInner.style.transform = "translateX(0)";
+      }
+      activeInner = null;
+      activeCard = null;
+    });
+  }
+
+  function exportPrepJson() {
+    const payload = SyncCodec.exportPayload(state);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "prep.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    UI.toast(`Exported prep.json (v${payload.schemaVersion})`);
+  }
+
+  function copyQueueForChat() {
+    const active = state.assistantQueue.filter(t => t.status === "queued" || t.status === "needs_revision" || t.status === "in_progress");
+    if (active.length === 0) {
+      UI.toast("No active STUDIO items");
+      return;
+    }
+    const nowStr = new Date().toLocaleString([], { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+    const lines = [
+      `STUDIO HANDOFF BRIEF (${nowStr})`,
+      `Please work through these ${active.length} active task(s) from my startup board and return a prep.json file (schemaVersion: ${STUDIO_CONFIG.schemaVersion}) using the exact IDs below (setting status to "ready_for_review", filling "output", and updating "updatedAt"):`,
+      ""
+    ];
+    active.forEach((item, idx) => {
+      const label = STATUS_LABELS[item.status] || item.status;
+      lines.push(`${idx + 1}. [${(item.priority || "normal").toUpperCase()} | ${item.category || "Admin"} | ${label}] ${item.title}`);
+      lines.push(`   ID: ${item.id}`);
+      if (item.instructions) lines.push(`   Instructions: ${item.instructions.replace(/\n/g, "\n   ")}`);
+      if (Array.isArray(item.followUps) && item.followUps.length > 0) {
+        const last = item.followUps[item.followUps.length - 1];
+        if (last && last.text) lines.push(`   Latest Follow-Up: ${last.text}`);
+      }
+      lines.push("");
+    });
+    copyText(lines.join("\n")).then(() => UI.toast(`Copied ${active.length} task(s) for chat`));
+  }
+
+  function importPrepJson(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const imported = SyncCodec.parseImport(parsed);
+        let added = 0, updated = 0;
+        imported.assistantQueue.forEach(item => {
+          const idx = state.assistantQueue.findIndex(t => t.id === item.id);
+          if (idx !== -1) { state.assistantQueue[idx] = item; updated++; }
+          else { state.assistantQueue.unshift(item); added++; }
+        });
+        imported.userTasks.forEach(item => {
+          const idx = state.userTasks.findIndex(t => t.id === item.id);
+          if (idx !== -1) { state.userTasks[idx] = item; }
+          else { state.userTasks.unshift(item); }
+        });
+        if (imported.goals) state.goals = imported.goals;
+        if (imported.notes !== null) state.notes = imported.notes;
+        activeTab = "assistant";
+        Store.save(state);
+        UI.render();
+        UI.toast(`Synced: ${added} new, ${updated} updated`);
+      } catch (err) {
+        UI.toast("Invalid prep.json file");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* =====================================================================
+   * DriveSync — Modular GIS + Drive v3 REST auto-sync (drive.file scope)
+   * Works lazily without blocking offline usage.
+   * ===================================================================== */
+  const DriveSync = {
+    accessToken: null,
+    tokenClient: null,
+    gisLoaded: false,
+    pushTimer: null,
+    busy: false,
+    meta: {
+      clientId: "",
+      fileId: "",
+      folderId: "",
+      fileUrl: "",
+      lastSyncedAt: ""
+    },
+    loadMeta() {
+      try {
+        const raw = localStorage.getItem(STUDIO_CONFIG.syncMetaKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          this.meta = { ...this.meta, ...parsed };
+        }
+      } catch (e) {}
+      if (!this.meta.clientId && STUDIO_CONFIG.googleClientId) {
+        this.meta.clientId = STUDIO_CONFIG.googleClientId;
+      }
+      if (!this.meta.fileId && STUDIO_CONFIG.driveFileId) {
+        this.meta.fileId = STUDIO_CONFIG.driveFileId;
+      }
+      if (!this.meta.folderId && STUDIO_CONFIG.driveFolderId) {
+        this.meta.folderId = STUDIO_CONFIG.driveFolderId;
+      }
+    },
+    saveMeta() {
+      try {
+        localStorage.setItem(STUDIO_CONFIG.syncMetaKey, JSON.stringify(this.meta));
+      } catch (e) {}
+    },
+    effectiveClientId() {
+      return (this.meta.clientId || STUDIO_CONFIG.googleClientId || "").trim();
+    },
+    isHttpsLike() {
+      const proto = window.location.protocol;
+      const host = window.location.hostname;
+      return proto === "https:" || host === "localhost" || host === "127.0.0.1";
+    },
+    setStatus(mode, label, detailMsg, msgTone) {
+      const pill = document.getElementById("syncStatusPill");
+      const txt = document.getElementById("syncStatusText");
+      if (pill && txt) {
+        pill.classList.remove("is-synced", "is-syncing", "is-error");
+        if (mode === "synced") pill.classList.add("is-synced");
+        else if (mode === "syncing") pill.classList.add("is-syncing");
+        else if (mode === "error") pill.classList.add("is-error");
+        txt.textContent = label;
+      }
+      const msgEl = document.getElementById("driveStatusMsg");
+      if (msgEl && detailMsg !== undefined) {
+        msgEl.textContent = detailMsg;
+        msgEl.classList.remove("is-error", "is-ok");
+        if (msgTone === "error") msgEl.classList.add("is-error");
+        if (msgTone === "ok") msgEl.classList.add("is-ok");
+      }
+      const connected = Boolean(this.accessToken);
+      const btnConnect = document.getElementById("btnDriveConnect");
+      const btnNow = document.getElementById("btnDriveSyncNow");
+      const btnDisc = document.getElementById("btnDriveDisconnect");
+      if (btnConnect) btnConnect.textContent = connected ? "Reconnect" : "Connect Drive";
+      if (btnNow) btnNow.classList.toggle("hidden", !connected);
+      if (btnDisc) btnDisc.classList.toggle("hidden", !connected);
+    },
+    loadGis() {
+      if (this.gisLoaded && window.google && window.google.accounts && window.google.accounts.oauth2) {
+        return Promise.resolve();
+      }
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-studio-gis="1"]');
+        if (existing) {
+          existing.addEventListener("load", () => { this.gisLoaded = true; resolve(); }, { once: true });
+          existing.addEventListener("error", () => reject(new Error("Could not load Google Sign-In script (offline?)")), { once: true });
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = "https://accounts.google.com/gsi/client";
+        s.async = true;
+        s.defer = true;
+        s.dataset.studioGis = "1";
+        s.onload = () => { this.gisLoaded = true; resolve(); };
+        s.onerror = () => reject(new Error("Could not load Google Sign-In script (offline?)"));
+        document.head.appendChild(s);
+      });
+    },
+    async connect() {
+      if (!STUDIO_CONFIG.features.driveAutoSync) return;
+      if (!this.isHttpsLike()) {
+        UI.setSyncSheet(true);
+        this.setStatus("error", "Needs HTTPS", "Google OAuth requires an https:// origin.", "error");
+        return;
+      }
+      const inp = document.getElementById("driveClientIdInput");
+      if (inp && inp.value.trim()) {
+        this.meta.clientId = inp.value.trim();
+        this.saveMeta();
+      }
+      const clientId = this.effectiveClientId();
+      if (!clientId) {
+        UI.setSyncSheet(true);
+        this.setStatus("error", "Client ID needed", "Paste your Client ID above.", "error");
+        if (inp) inp.focus();
+        return;
+      }
+      this.setStatus("syncing", "Connecting…", "Loading Google Sign-In…");
+      try {
+        await this.loadGis();
+      } catch (err) {
+        this.setStatus("error", "Offline", err.message, "error");
+        return;
+      }
+      this.tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: "https://www.googleapis.com/auth/drive.file",
+        callback: async (resp) => {
+          if (resp && resp.error) {
+            this.setStatus("error", "Sign in", `Sign-in cancelled or failed (${resp.error}).`, "error");
+            return;
+          }
+          this.accessToken = resp.access_token;
+          this.setStatus("syncing", "Syncing…", "Connected! Syncing with Drive…");
+          await this.syncNow();
+        }
+      });
+      this.tokenClient.requestAccessToken({ prompt: this.accessToken ? "" : "consent" });
+    },
+    disconnect() {
+      if (this.accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+        try { window.google.accounts.oauth2.revoke(this.accessToken, () => {}); } catch (e) {}
+      }
+      this.accessToken = null;
+      clearTimeout(this.pushTimer);
+      this.setStatus("offline", "Offline", "Disconnected. Tasks remain saved locally in this browser.");
+      UI.toast("Disconnected from Drive");
+    },
+    async driveFetch(url, opts = {}) {
+      const headers = { ...(opts.headers || {}), Authorization: `Bearer ${this.accessToken}` };
+      return fetch(url, { ...opts, headers });
+    },
+    async findOrCreateFolder() {
+      const q = encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and name='${STUDIO_CONFIG.driveFolderName.replace(/'/g, "\'")}' and trashed=false`);
+      const res = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=5`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.files && data.files[0]) return data.files[0].id;
+      }
+      const createRes = await this.driveFetch("https://www.googleapis.com/drive/v3/files", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: STUDIO_CONFIG.driveFolderName,
+          mimeType: "application/vnd.google-apps.folder"
+        })
+      });
+      if (!createRes.ok) throw new Error("Failed to create STUDIO Sync folder in Drive.");
+      const created = await createRes.json();
+      return created.id;
+    },
+    async createPrepFile(folderId, payload) {
+      const boundary = "-------studioQuickBoundary" + Date.now();
+      const metadata = {
+        name: STUDIO_CONFIG.driveFileName,
+        mimeType: "application/json",
+        parents: folderId ? [folderId] : undefined
+      };
+      const body =
+        `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+` +
+        JSON.stringify(metadata) +
+        `
+--${boundary}
+Content-Type: application/json
+
+` +
+        JSON.stringify(payload, null, 2) +
+        `
+--${boundary}--`;
+      const res = await this.driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink", {
+        method: "POST",
+        headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+        body
+      });
+      if (!res.ok) throw new Error("Failed to create prep.json in Drive.");
+      return res.json();
+    },
+    mergeItems(localArr, remoteArr, normalizeFn) {
+      const map = new Map();
+      remoteArr.map(i => normalizeFn(i)).filter(Boolean).forEach(item => map.set(item.id, item));
+      localArr.map(i => normalizeFn(i)).filter(Boolean).forEach(item => {
+        const prev = map.get(item.id);
+        if (!prev) {
+          map.set(item.id, item);
+        } else {
+          const lt = Date.parse(item.updatedAt || 0) || 0;
+          const rt = Date.parse(prev.updatedAt || 0) || 0;
+          if (lt >= rt) map.set(item.id, item);
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => (Date.parse(b.updatedAt || 0) || 0) - (Date.parse(a.updatedAt || 0) || 0));
+    },
+    async syncNow() {
+      if (!this.accessToken || this.busy) return;
+      this.busy = true;
+      this.setStatus("syncing", "Syncing…", "Pulling & merging prep.json…");
+      try {
+        let fileId = this.meta.fileId || STUDIO_CONFIG.driveFileId;
+        let remoteParsed = null;
+
+        if (fileId) {
+          const getRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+          if (getRes.ok) {
+            const text = await getRes.text();
+            if (text.trim()) remoteParsed = JSON.parse(text);
+          } else if (getRes.status === 403 || getRes.status === 404) {
+            // Expected under drive.file if the starter file was created outside this OAuth client
+            fileId = null;
+          } else if (getRes.status === 401) {
+            this.accessToken = null;
+            this.setStatus("error", "Sign in", "Session expired — tap Connect Drive to re-authorize.", "error");
+            return;
+          }
+        }
+
+        if (!fileId) {
+          // Search for an app-accessible prep.json first
+          const q = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
+          const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,webViewLink)&pageSize=5`);
+          if (findRes.ok) {
+            const findData = await findRes.json();
+            if (findData.files && findData.files[0]) {
+              fileId = findData.files[0].id;
+              this.meta.fileUrl = findData.files[0].webViewLink || this.meta.fileUrl;
+              const pullRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+              if (pullRes.ok) {
+                const txt = await pullRes.text();
+                if (txt.trim()) remoteParsed = JSON.parse(txt);
+              }
+            }
+          }
+        }
+
+        if (remoteParsed) {
+          const remote = SyncCodec.parseImport(remoteParsed);
+          state.assistantQueue = this.mergeItems(state.assistantQueue, remote.assistantQueue, i => SyncCodec.normalizeAssistantItem(i));
+          state.userTasks = this.mergeItems(state.userTasks, remote.userTasks, i => SyncCodec.normalizeUserTask(i));
+          if (remote.goals && remote.goals.length > 0 && state.goals.length === 0) state.goals = remote.goals;
+          if (remote.notes && !state.notes) state.notes = remote.notes;
+          try { localStorage.setItem(STUDIO_CONFIG.storageKey, JSON.stringify(state)); } catch (e) {}
+          UI.render();
+        }
+
+        const payload = SyncCodec.exportPayload(state);
+        if (!fileId) {
+          const folderId = await this.findOrCreateFolder();
+          const created = await this.createPrepFile(folderId, payload);
+          fileId = created.id;
+          this.meta.folderId = folderId;
+          this.meta.fileUrl = created.webViewLink || "";
+        } else {
+          const patchRes = await this.driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,webViewLink`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload, null, 2)
+          });
+          if (!patchRes.ok) throw new Error(`Upload failed (${patchRes.status})`);
+          const updated = await patchRes.json();
+          if (updated.webViewLink) this.meta.fileUrl = updated.webViewLink;
+        }
+
+        this.meta.fileId = fileId;
+        this.meta.lastSyncedAt = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        this.saveMeta();
+        if (this.meta.fileUrl) {
+          const link = document.getElementById("driveFolderLink");
+          if (link) link.href = this.meta.fileUrl;
+        }
+        this.setStatus("synced", "Synced", `Synced to ${STUDIO_CONFIG.driveFileName} at ${this.meta.lastSyncedAt}.`, "ok");
+      } catch (err) {
+        this.setStatus("error", "Sync err", err.message || "Could not sync with Drive.", "error");
+      } finally {
+        this.busy = false;
+      }
+    },
+    schedulePush() {
+      if (!STUDIO_CONFIG.features.driveAutoSync || !this.accessToken) return;
+      clearTimeout(this.pushTimer);
+      this.setStatus("syncing", "Syncing…");
+      this.pushTimer = setTimeout(() => { this.syncNow(); }, STUDIO_CONFIG.autoPushDebounceMs);
+    },
+    initUI() {
+      this.loadMeta();
+      const box = document.getElementById("driveAutoSyncBox");
+      if (box) box.classList.toggle("hidden", !STUDIO_CONFIG.features.driveAutoSync);
+      const pill = document.getElementById("syncStatusPill");
+      if (pill) pill.classList.toggle("hidden", !STUDIO_CONFIG.features.driveAutoSync);
+      const inp = document.getElementById("driveClientIdInput");
+      if (inp && this.meta.clientId) inp.value = this.meta.clientId;
+      if (inp) {
+        inp.addEventListener("change", () => {
+          this.meta.clientId = inp.value.trim();
+          this.saveMeta();
+        });
+      }
+      if (!this.isHttpsLike()) {
+        this.setStatus("offline", "Offline", "Offline — requires HTTPS origin.");
+      } else if (!this.effectiveClientId()) {
+        this.setStatus("offline", "Sign in", "Add Client ID to sync.");
+      } else {
+        this.setStatus("offline", "Sign in", "Ready to connect.");
+      }
+      const btnConnect = document.getElementById("btnDriveConnect");
+      const btnNow = document.getElementById("btnDriveSyncNow");
+      const btnDisc = document.getElementById("btnDriveDisconnect");
+      if (btnConnect) btnConnect.addEventListener("click", () => this.connect());
+      if (btnNow) btnNow.addEventListener("click", () => this.syncNow());
+      if (btnDisc) btnDisc.addEventListener("click", () => this.disconnect());
+      if (pill) {
+        pill.addEventListener("click", () => UI.setSyncSheet(true));
+      }
+    }
+  };
+
+  // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
+  const OWNER_ICONS = {
+    assistant: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3.5"></rect><path d="M12 3v4"></path><circle cx="9.2" cy="13" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="14.8" cy="13" r="1.2" fill="currentColor" stroke="none"></circle><path d="M2 13h2M20 13h2"></path></svg>`,
+    me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
+  };
+
+  function syncOwnerIconBtn(animate) {
+    const btn = document.getElementById("ownerToggleBtn");
+    const inp = document.getElementById("captureInput");
+    if (!btn) return;
+    const isAssistant = activeTarget === "assistant";
+    btn.dataset.target = activeTarget;
+    const wrap = document.getElementById("captureInputWrap");
+    if (wrap) wrap.dataset.target = activeTarget;
+    const form = document.getElementById("captureForm");
+    if (form) form.dataset.target = activeTarget;
+    btn.innerHTML = isAssistant ? OWNER_ICONS.assistant : OWNER_ICONS.me;
+    btn.setAttribute("aria-label", isAssistant ? "STUDIO" : "Assign to Me");
+    btn.setAttribute("title", isAssistant ? "STUDIO" : "Me");
+    if (inp) {
+      inp.placeholder = isAssistant ? "Task for STUDIO..." : "Task for me...";
+      inp.setAttribute("aria-label", isAssistant ? "Task for STUDIO" : "Task for me");
+    }
+    if (animate) {
+      btn.classList.remove("is-popping");
+      void btn.offsetWidth;
+      btn.classList.add("is-popping");
+      setTimeout(() => btn.classList.remove("is-popping"), 220);
+    }
+  }
+
+  // Event wiring
+  document.getElementById("ownerToggleBtn").addEventListener("click", () => {
+    activeTarget = activeTarget === "assistant" ? "me" : "assistant";
+    syncOwnerIconBtn(true);
+    document.getElementById("captureInput").focus();
+  });
+
+  document.getElementById("captureForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("captureInput");
+    if (!inp.value.trim()) { inp.focus(); return; }
+    addTask(inp.value);
+    inp.value = "";
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeTab = btn.dataset.tab;
+      UI.render();
+    });
+  });
+
+  const listA = document.getElementById("listAssistant");
+  const listM = document.getElementById("listMe");
+  listA.addEventListener("click", handleListAction);
+  listM.addEventListener("click", handleListAction);
+  bindSwipeDelete(listA);
+  bindSwipeDelete(listM);
+
+  document.getElementById("btnClearDoneAssistant").addEventListener("click", () => {
+    state.assistantQueue = state.assistantQueue.filter(t => t.status !== "done");
+    Store.save(state);
+    UI.render();
+    UI.toast("Cleared completed items");
+  });
+  document.getElementById("btnClearDoneMe").addEventListener("click", () => {
+    state.userTasks = state.userTasks.filter(t => !t.done);
+    Store.save(state);
+    UI.render();
+    UI.toast("Cleared completed items");
+  });
+
+
+
+  document.getElementById("btnToggleSetupTop").addEventListener("click", () => UI.setSyncSheet(!syncSheetOpen));
+  document.getElementById("btnCloseSyncModal").addEventListener("click", () => UI.setSyncSheet(false));
+  document.getElementById("syncModalBackdrop").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) UI.setSyncSheet(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && syncSheetOpen) UI.setSyncSheet(false);
+  });
+
+  const THEME_OVERRIDE_KEY = "studio_go_theme_override_v1";
+  let _lastThemeSignature = null;
+  let _themeToggleBound = false;
+
+  function getNaturalThemeMode() {
+    const hr = new Date().getHours();
+    return (hr >= 6 && hr < 19) ? "day" : "night";
+  }
+
+  function readThemeOverride() {
+    try {
+      const raw = localStorage.getItem(THEME_OVERRIDE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || (parsed.mode !== "day" && parsed.mode !== "night") || (parsed.naturalAtSet !== "day" && parsed.naturalAtSet !== "night")) {
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  function bindThemeToggleButton() {
+    if (_themeToggleBound) return;
+    const mark = document.getElementById("brandDayNightMark");
+    if (!mark) return;
+    _themeToggleBound = true;
+    mark.addEventListener("click", () => {
+      const natural = getNaturalThemeMode();
+      const current = document.documentElement.dataset.theme === "night" ? "night" : "day";
+      const nextMode = current === "day" ? "night" : "day";
+      try {
+        localStorage.setItem(THEME_OVERRIDE_KEY, JSON.stringify({
+          mode: nextMode,
+          naturalAtSet: natural
+        }));
+      } catch {}
+      updateDayNightMark(true);
+    });
+  }
+
+  function updateDayNightMark(force = false) {
+    bindThemeToggleButton();
+    const natural = getNaturalThemeMode();
+    let override = readThemeOverride();
+    if (override && override.naturalAtSet !== natural) {
+      override = null;
+      try { localStorage.removeItem(THEME_OVERRIDE_KEY); } catch {}
+    }
+    const mode = override ? override.mode : natural;
+    const isManual = Boolean(override);
+    const sig = `${mode}:${isManual ? "manual" : "auto"}`;
+    if (!force && _lastThemeSignature === sig) return;
+    _lastThemeSignature = sig;
+
+    const isDay = mode === "day";
+    document.documentElement.dataset.theme = mode;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute("content", isDay ? "#EEF2F8" : "#000000");
+
+    const mark = document.getElementById("brandDayNightMark");
+    if (!mark) return;
+    const label = `${isDay ? "Day" : "Night"} (${isManual ? "manual" : "auto"}) · Click to switch`;
+    mark.classList.toggle("is-day", isDay);
+    mark.classList.toggle("is-night", !isDay);
+    mark.title = label;
+    mark.setAttribute("aria-label", label);
+    mark.setAttribute("aria-pressed", isDay ? "false" : "true");
+    mark.innerHTML = isDay ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="4.9" y1="19.1" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.1" y2="4.9"></line></svg>` : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+  }
+  updateDayNightMark();
+  setInterval(updateDayNightMark, 30000);
+
+  UI.applyFeatureFlags();
+  DriveSync.initUI();
+  UI.render();
+})();
+</script>
+</body>
+</html>
