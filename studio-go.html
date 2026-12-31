@@ -2,7 +2,7 @@
 <html lang="en" data-theme="day">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, interactive-widget=overlays-content">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, interactive-widget=resizes-visual">
 <meta name="theme-color" content="#EEF2F8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4161,7 +4161,7 @@
     max-height: 100%;
     width: min(92vw, 396px);
     transform: translate3d(0, var(--wb-lift-y, 0px), 0);
-    transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   #whiteboardModalBackdrop:not(.hidden) .go-wb-modal-shell {
     will-change: transform;
@@ -4187,74 +4187,125 @@
     }
   }
 
-  /* Thin symmetrical Pull-to-Refresh bar directly below ticker: stretchy progressive resistance + rubber-band snap */
+  /* Thin symmetrical Pull-to-Refresh bar: inset 80% resting width so elastic overshoot is visibly bouncy */
   .go-ptr-bar-wrap {
     position: fixed;
     top: var(--ptr-top, 38px);
     left: 0;
     right: 0;
     z-index: 72;
-    height: 12px;
+    height: 14px;
     padding: 0 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     pointer-events: none;
     box-sizing: border-box;
+    overflow: visible;
   }
   .go-ptr-bar {
-    width: 100%;
+    width: 80%;
     height: 3.5px;
     border-radius: 999px;
     opacity: 0;
     /* Exact symmetrical mirror of desktop STUDIO progress bar gradient (#4C8BF5 -> #F6C945) */
     background: linear-gradient(90deg, #4C8BF5 0%, #F6C945 50%, #4C8BF5 100%);
     box-shadow: 0 0 8px rgba(76, 139, 245, 0.30);
-    /* Rubber-band cancel snap-back */
-    transition:
-      width 380ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      height 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
-      opacity 260ms ease,
-      background 180ms ease,
-      box-shadow 180ms ease;
-    will-change: width, height, opacity;
-  }
-  .go-ptr-bar.is-dragging {
+    transform: translate3d(0, 0px, 0) scaleY(1);
+    transform-origin: center center;
+    will-change: width, height, transform, opacity;
     transition: background 160ms ease, box-shadow 160ms ease;
   }
   .go-ptr-bar.is-ready {
     background: #F6C945;
-    box-shadow: 0 0 14px rgba(246, 201, 69, 0.72);
+    box-shadow: 0 0 14px rgba(246, 201, 69, 0.78);
   }
   html[data-theme="night"] .go-ptr-bar {
-    box-shadow: 0 0 10px rgba(76, 139, 245, 0.42);
+    box-shadow: 0 0 10px rgba(76, 139, 245, 0.44);
   }
   html[data-theme="night"] .go-ptr-bar.is-ready {
     background: #FFE066;
-    box-shadow: 0 0 16px rgba(255, 224, 102, 0.85);
+    box-shadow: 0 0 16px rgba(255, 224, 102, 0.88);
+  }
+  .go-ptr-bar.is-spring-cancel {
+    animation: goPtrSpringCancel 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   .go-ptr-bar.is-refreshing {
-    width: 100% !important;
-    height: 3.5px !important;
-    opacity: 1 !important;
     background: linear-gradient(90deg, #4C8BF5 0%, #F6C945 50%, #4C8BF5 100%);
-    box-shadow: 0 0 12px rgba(246, 201, 69, 0.48);
-    /* Rubber-band release snap-out to full width */
-    transition:
-      width 340ms cubic-bezier(0.22, 1.4, 0.36, 1),
-      height 260ms cubic-bezier(0.22, 1.4, 0.36, 1),
-      opacity 200ms ease,
-      box-shadow 200ms ease;
+    box-shadow: 0 0 12px rgba(246, 201, 69, 0.52);
+    opacity: 1 !important;
+    animation: goPtrSpringReady 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes goPtrSpringReady {
+    0% {
+      width: var(--ptr-from-w, 7px);
+      height: var(--ptr-from-h, 7px);
+      transform: translate3d(0, var(--ptr-from-y, 26px), 0) scaleY(1.25);
+      opacity: 1;
+    }
+    36% {
+      width: 96%;
+      height: 3px;
+      transform: translate3d(0, -3px, 0) scaleY(0.84);
+      opacity: 1;
+    }
+    58% {
+      width: 72%;
+      height: 4.2px;
+      transform: translate3d(0, 2.5px, 0) scaleY(1.12);
+      opacity: 1;
+    }
+    78% {
+      width: 84%;
+      height: 3.3px;
+      transform: translate3d(0, -1px, 0) scaleY(0.96);
+      opacity: 1;
+    }
+    100% {
+      width: 80%;
+      height: 3.5px;
+      transform: translate3d(0, 0px, 0) scaleY(1);
+      opacity: 1;
+    }
+  }
+  @keyframes goPtrSpringCancel {
+    0% {
+      width: var(--ptr-from-w, 40%);
+      height: var(--ptr-from-h, 5px);
+      transform: translate3d(0, var(--ptr-from-y, 12px), 0) scaleY(1.1);
+      opacity: var(--ptr-from-o, 0.8);
+    }
+    38% {
+      width: 92%;
+      height: 3px;
+      transform: translate3d(0, -2.5px, 0) scaleY(0.88);
+      opacity: 0.72;
+    }
+    62% {
+      width: 75%;
+      height: 4px;
+      transform: translate3d(0, 1.5px, 0) scaleY(1.06);
+      opacity: 0.35;
+    }
+    100% {
+      width: 80%;
+      height: 3.5px;
+      transform: translate3d(0, 0px, 0) scaleY(1);
+      opacity: 0;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
-    .go-ptr-bar {
+    .go-ptr-bar,
+    .go-ptr-bar.is-spring-cancel,
+    .go-ptr-bar.is-refreshing {
+      animation: none !important;
       transition: none !important;
     }
   }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=33">
   <script src="./studio-shared.js?v=34"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:26:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:37:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -8319,10 +8370,14 @@ Content-Type: application/json
 
   if (textarea) {
     textarea.addEventListener("focus", () => {
-      scheduleSettled();
+      schedule();
+      setTimeout(schedule, 100);
+      setTimeout(schedule, 280);
+      setTimeout(schedule, 450);
     });
     textarea.addEventListener("blur", () => {
-      setTimeout(scheduleSettled, 45);
+      setTimeout(scheduleSettled, 60);
+      setTimeout(schedule, 260);
     });
   }
 
@@ -8340,9 +8395,11 @@ Content-Type: application/json
   const ticker = document.getElementById("goFeedTicker");
   if (!wrap || !bar) return;
 
-  const READY_DY = 120;   // Deliberate raw finger pull required to hit ready dot
+  const READY_DY = 120;      // Deliberate finger pull required for ready state
   const SLOP = 8;
   const DOT_SIZE = 7;
+  const REST_RATIO = 0.80;   // Inset 80% resting width so elastic overshoot past 80% is visibly bouncy
+  const MAX_SAG = 26;        // Vertical sag in px pulling visibly off the bottom of the ticker
 
   let armed = false;
   let engaged = false;
@@ -8351,6 +8408,11 @@ Content-Type: application/json
   let startY = 0;
   let currentDy = 0;
   let currentProgress = 0;
+  let currentSag = 0;
+  let currentW = 0;
+  let currentH = 3.5;
+  let currentO = 0;
+  let cancelTimer = 0;
 
   function syncTopOffset() {
     if (!ticker) {
@@ -8395,48 +8457,84 @@ Content-Type: application/json
 
   function computeResistance(dy) {
     const raw = Math.min(1, Math.max(0, dy) / READY_DY);
-    // Strong progressive damping: early pull yields smoothly, final stretch feels taut like rubber
     return 1 - Math.pow(1 - raw, 2.35);
+  }
+
+  function getRestWidth() {
+    return Math.max(60, Math.round((wrap.clientWidth - 20) * REST_RATIO));
   }
 
   function setVisual(dy, ready, dragging) {
     const eased = computeResistance(dy);
-    currentProgress = eased;
-    const wrapW = Math.max(40, wrap.clientWidth - 20);
-    const barW = Math.max(DOT_SIZE, Math.round(wrapW - (eased * (wrapW - DOT_SIZE))));
-    // Subtle thickening as tension builds toward the dot (and tiny extra taut swell if over-pulled)
     const over = Math.max(0, dy - READY_DY);
-    const overSwell = over > 0 ? 1.5 * (1 - Math.exp(-over / 80)) : 0;
-    const barH = (ready ? DOT_SIZE : (3.5 + (eased * 3.5))) + overSwell;
-    const opacity = dy > 0 ? Math.min(1, 0.25 + eased * 0.9) : 0;
+    const overRatio = over > 0 ? (1 - Math.exp(-over / 85)) : 0;
 
+    const restW = getRestWidth();
+    const barW = Math.max(DOT_SIZE, Math.round(restW - (eased * (restW - DOT_SIZE))));
+    const sagY = Math.round(((eased * MAX_SAG) + (overRatio * 7)) * 10) / 10;
+    const barH = (ready ? DOT_SIZE : (3.5 + (eased * 3.5))) + (overRatio * 1.6);
+    const opacity = dy > 0 ? Math.min(1, 0.3 + eased * 0.85) : 0;
+
+    currentProgress = eased;
+    currentSag = sagY;
+    currentW = barW;
+    currentH = barH;
+    currentO = opacity;
+
+    bar.classList.remove("is-spring-cancel");
     bar.classList.toggle("is-dragging", Boolean(dragging));
     bar.classList.toggle("is-ready", Boolean(ready));
     bar.style.opacity = opacity.toFixed(3);
     bar.style.width = barW + "px";
     bar.style.height = barH.toFixed(2) + "px";
+    bar.style.transform = `translate3d(0, ${sagY}px, 0) scaleY(${(1 + eased * 0.25 + overRatio * 0.2).toFixed(3)})`;
   }
 
-  function reset() {
+  function seedSpringFromCurrent() {
+    bar.style.setProperty("--ptr-from-w", (currentW || DOT_SIZE) + "px");
+    bar.style.setProperty("--ptr-from-h", (currentH || 3.5).toFixed(2) + "px");
+    bar.style.setProperty("--ptr-from-y", currentSag.toFixed(1) + "px");
+    bar.style.setProperty("--ptr-from-o", Math.max(0.15, currentO).toFixed(3));
+  }
+
+  function snapCancel() {
+    const wasEngaged = engaged && currentDy > 0;
     armed = false;
     engaged = false;
+    bar.classList.remove("is-dragging", "is-ready");
+    if (refreshing) return;
+
+    if (wasEngaged) {
+      seedSpringFromCurrent();
+      bar.classList.remove("is-spring-cancel");
+      void bar.offsetWidth; // Force clean animation restart
+      bar.classList.add("is-spring-cancel");
+      if (cancelTimer) clearTimeout(cancelTimer);
+      cancelTimer = setTimeout(() => {
+        bar.classList.remove("is-spring-cancel");
+        bar.style.opacity = "0";
+        bar.style.width = (REST_RATIO * 100) + "%";
+        bar.style.height = "3.5px";
+        bar.style.transform = "translate3d(0, 0px, 0) scaleY(1)";
+      }, 540);
+    } else {
+      bar.style.opacity = "0";
+      bar.style.width = (REST_RATIO * 100) + "%";
+      bar.style.height = "3.5px";
+      bar.style.transform = "translate3d(0, 0px, 0) scaleY(1)";
+    }
     currentDy = 0;
     currentProgress = 0;
-    bar.classList.remove("is-dragging", "is-ready");
-    if (!refreshing) {
-      bar.style.opacity = "0";
-      bar.style.width = "100%";
-      bar.style.height = "3.5px";
-    }
+    currentSag = 0;
+    currentO = 0;
   }
 
   function triggerRefresh() {
     refreshing = true;
-    bar.classList.remove("is-dragging", "is-ready");
+    seedSpringFromCurrent();
+    bar.classList.remove("is-dragging", "is-ready", "is-spring-cancel");
+    void bar.offsetWidth;
     bar.classList.add("is-refreshing");
-    bar.style.opacity = "1";
-    bar.style.width = "100%";
-    bar.style.height = "3.5px";
     try {
       const guardKey = (window.StudioCore && window.StudioCore.UPDATE_GUARD_KEY) || "studio_reloaded_for_version_v1";
       sessionStorage.removeItem(guardKey);
@@ -8447,7 +8545,7 @@ Content-Type: application/json
       } else if (typeof location !== "undefined" && typeof location.reload === "function") {
         location.reload();
       }
-    }, 360);
+    }, 540);
   }
 
   document.addEventListener("touchstart", (e) => {
@@ -8456,11 +8554,13 @@ Content-Type: application/json
       armed = false;
       return;
     }
+    if (cancelTimer) { clearTimeout(cancelTimer); cancelTimer = 0; }
     syncTopOffset();
     armed = true;
     engaged = false;
     currentDy = 0;
     currentProgress = 0;
+    currentSag = 0;
     startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
   }, { passive: true });
@@ -8468,7 +8568,7 @@ Content-Type: application/json
   document.addEventListener("touchmove", (e) => {
     if (!armed || refreshing || !e.touches || e.touches.length !== 1) return;
     if (!isAtTop() && !engaged) {
-      reset();
+      snapCancel();
       return;
     }
     const dx = e.touches[0].clientX - startX;
@@ -8477,7 +8577,7 @@ Content-Type: application/json
     if (!engaged) {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
       if (dy <= 0 || dy <= Math.abs(dx) * 1.4) {
-        reset();
+        snapCancel();
         return;
       }
       engaged = true;
@@ -8495,24 +8595,28 @@ Content-Type: application/json
       engaged = false;
       triggerRefresh();
     } else {
-      reset();
+      snapCancel();
     }
   }
 
   document.addEventListener("touchend", finish, { passive: true });
-  document.addEventListener("touchcancel", reset, { passive: true });
+  document.addEventListener("touchcancel", snapCancel, { passive: true });
 
   window.__goPtrDebug = {
     isEngaged: () => engaged,
     isReady: () => bar.classList.contains("is-ready"),
     isRefreshing: () => refreshing,
-    getDy: () => currentDy,
-    getProgress: () => currentProgress,
+    getSag: () => currentSag,
     getBarWidth: () => bar.style.width,
     getBarHeight: () => bar.style.height,
-    getGradient: () => getComputedStyle(bar).backgroundImage,
-    getCancelTransition: () => getComputedStyle(bar).transition,
-    reset: () => { refreshing = false; bar.classList.remove("is-refreshing"); reset(); }
+    getTransform: () => bar.style.transform,
+    getAnimName: () => getComputedStyle(bar).animationName,
+    getRestWidth: () => getRestWidth(),
+    reset: () => {
+      refreshing = false;
+      bar.classList.remove("is-refreshing", "is-spring-cancel");
+      snapCancel();
+    }
   };
 })();
 </script>
