@@ -2252,6 +2252,86 @@
     color: #bfdbfe;
     box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.45);
   }
+  /* ── Header Brand Stack & Prominent Sprint Badge ── */
+  .brand-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-head-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-meta-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    padding-left: 2px;
+  }
+  #phaseBadge.phase-pill {
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    padding: 5px 13px !important;
+    letter-spacing: -0.01em !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(96, 165, 250, 0.42) !important;
+    background: rgba(59, 130, 246, 0.14) !important;
+    color: #DCEAFF !important;
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+    cursor: pointer !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease !important;
+  }
+  #phaseBadge.phase-pill:hover {
+    transform: translateY(-1px) !important;
+    border-color: rgba(147, 197, 253, 0.72) !important;
+    background: rgba(59, 130, 246, 0.24) !important;
+    box-shadow: 0 0 18px rgba(59, 130, 246, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  }
+  #phaseBadge.phase-pill:active {
+    transform: translateY(0) scale(0.97) !important;
+  }
+  #phaseBadge.phase-pill .phase-dot {
+    width: 7px !important;
+    height: 7px !important;
+    background: #60A5FA !important;
+    box-shadow: 0 0 8px rgba(96, 165, 250, 0.8) !important;
+  }
+  html[data-theme="day"] #phaseBadge.phase-pill {
+    border-color: rgba(76, 139, 245, 0.42) !important;
+    background: rgba(76, 139, 245, 0.16) !important;
+    color: #EBF3FF !important;
+    box-shadow: 0 2px 10px rgba(76, 139, 245, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  }
+  .sprint-active-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #6EE7B7;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.34);
+    white-space: nowrap;
+  }
+  .sprint-range-chip {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
   .sched-add-meta-row {
     display: flex;
     align-items: center;
@@ -3722,6 +3802,804 @@
     color: var(--text) !important;
   }
 
+  /* ── 3-Column Header: Left wordmark+sync+sprint · Center ring logo only · Right utilities ── */
+  header.topbar.topbar-logo-centered {
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr !important;
+    align-items: center !important;
+    gap: 16px !important;
+    width: 100% !important;
+  }
+  .header-left-stack {
+    justify-self: start !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    min-width: 0;
+  }
+  .header-brand-inline {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    flex-wrap: wrap !important;
+  }
+  .header-brand-inline .brand-title {
+    line-height: 1.05 !important;
+  }
+  .header-brand-inline .sync-status-pill {
+    white-space: nowrap !important;
+  }
+  .header-sprint-under {
+    display: flex !important;
+    align-items: center !important;
+  }
+  .header-center-logo {
+    justify-self: center !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .header-ring-logo {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    display: block !important;
+    background: transparent !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 18px rgba(76, 139, 245, 0.14) !important;
+  }
+  html[data-theme="day"] .header-ring-logo {
+    box-shadow: 0 4px 14px rgba(24, 34, 53, 0.18) !important;
+  }
+  .header-logo-spin-btn {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .header-logo-spin-btn:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 4px;
+  }
+  @keyframes studioLogoSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(1440deg); }
+  }
+  .header-ring-logo.is-spinning {
+    animation: studioLogoSpin 2s cubic-bezier(0.12, 0.85, 0.22, 1) 1;
+    will-change: transform;
+  }
+  header.topbar.topbar-logo-centered .topbar-actions {
+    justify-self: end !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  @media (max-width: 780px) {
+    header.topbar.topbar-logo-centered {
+      grid-template-columns: 1fr auto !important;
+      row-gap: 10px !important;
+    }
+    .header-center-logo {
+      justify-self: end !important;
+    }
+    header.topbar.topbar-logo-centered .topbar-actions {
+      grid-column: 1 / -1 !important;
+      justify-self: start !important;
+      justify-content: flex-start !important;
+    }
+  }
+
+  /* ── Floating Bottom-Right Theme + Bubble Controls ── */
+  .app-shell {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .corner-fab-dock {
+    position: fixed !important;
+    right: 20px !important;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 80 !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    pointer-events: auto !important;
+  }
+  body.bubble-mode .corner-fab-dock,
+  html.bubble-mode .corner-fab-dock {
+    z-index: 95 !important;
+  }
+  .bubble-dock {
+    right: 20px !important;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 90 !important;
+  }
+  .corner-fab-btn {
+    position: relative !important;
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    overflow: visible !important;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .corner-fab-btn:hover {
+    transform: translateY(-2px) scale(1.04) !important;
+  }
+  .corner-fab-btn:active {
+    transform: scale(0.95) !important;
+  }
+  .corner-theme-fab {
+    background: rgba(18, 21, 27, 0.86) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    color: #E8F0FE !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.04) inset !important;
+  }
+  .corner-theme-fab.is-day {
+    color: #F6C945 !important;
+    border-color: rgba(246, 201, 69, 0.36) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 14px rgba(246, 201, 69, 0.16) !important;
+  }
+  html[data-theme="day"] .corner-theme-fab {
+    background: rgba(255, 255, 255, 0.82) !important;
+    border: 1px solid rgba(24, 34, 53, 0.14) !important;
+    color: #182235 !important;
+    box-shadow: 0 10px 26px rgba(24, 34, 53, 0.16), 0 1px 0 rgba(255, 255, 255, 0.85) inset !important;
+  }
+  html[data-theme="day"] .corner-theme-fab.is-day {
+    color: #B47B00 !important;
+    border-color: rgba(246, 201, 69, 0.45) !important;
+    box-shadow: 0 10px 26px rgba(24, 34, 53, 0.14), 0 0 16px rgba(246, 201, 69, 0.24) !important;
+  }
+  .corner-bubble-fab {
+    background: rgba(12, 14, 18, 0.9) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.05) inset !important;
+  }
+  html[data-theme="day"] .corner-bubble-fab {
+    background: rgba(24, 34, 53, 0.82) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    box-shadow: 0 10px 26px rgba(24, 34, 53, 0.24), 0 1px 0 rgba(255, 255, 255, 0.25) inset !important;
+  }
+  .corner-bubble-fab .bubble-icon-ring {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+  .corner-bubble-fab .bubble-icon-logo {
+    display: none;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  body.bubble-mode .corner-bubble-fab,
+  html.bubble-mode .corner-bubble-fab {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(76, 139, 245, 0.2) !important;
+  }
+  body.bubble-mode .corner-bubble-fab .bubble-icon-ring,
+  html.bubble-mode .corner-bubble-fab .bubble-icon-ring {
+    display: none !important;
+  }
+  body.bubble-mode .corner-bubble-fab .bubble-icon-logo,
+  html.bubble-mode .corner-bubble-fab .bubble-icon-logo {
+    display: block !important;
+  }
+  .corner-bubble-fab .bubble-badge {
+    display: none;
+  }
+  body.bubble-mode .corner-bubble-fab .bubble-badge,
+  html.bubble-mode .corner-bubble-fab .bubble-badge {
+    display: inline-flex;
+  }
+  body.bubble-mode .corner-bubble-fab .bubble-badge.zero,
+  html.bubble-mode .corner-bubble-fab .bubble-badge.zero {
+    display: none;
+  }
+
+  @media (max-width: 560px) {
+    .corner-fab-dock {
+      right: 16px !important;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+      gap: 8px !important;
+    }
+    .corner-fab-btn {
+      width: 44px !important;
+      height: 44px !important;
+      min-width: 44px !important;
+      min-height: 44px !important;
+    }
+    .bubble-dock {
+      right: 16px !important;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
+
+  /* ── Compact ? Header Button + Unified Backup/Boot Modal Tabs ── */
+  header.topbar.topbar-logo-centered .topbar-actions .btn-util {
+    height: 26px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    padding: 0 9px !important;
+  }
+  .btn-util.btn-help-circle {
+    width: 26px !important;
+    min-width: 26px !important;
+    height: 26px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-weight: 700 !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+  }
+  .help-hub-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+  html[data-theme="day"] .help-hub-tabs {
+    background: rgba(24, 34, 53, 0.06);
+    border-color: rgba(24, 34, 53, 0.12);
+  }
+  .help-hub-tab {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .help-hub-tab:hover {
+    color: var(--text);
+  }
+  .help-hub-tab.active {
+    background: rgba(76, 139, 245, 0.18);
+    color: #DCEAFF;
+    box-shadow: 0 0 0 1px rgba(76, 139, 245, 0.36) inset;
+  }
+  html[data-theme="day"] .help-hub-tab.active {
+    background: #FFFFFF;
+    color: #182235;
+    box-shadow: 0 2px 8px rgba(24, 34, 53, 0.12), 0 0 0 1px rgba(24, 34, 53, 0.08) inset;
+  }
+  .help-hub-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .help-hub-panel.hidden {
+    display: none !important;
+  }
+
+  /* ── Desktop STUDIO Drop (minimal + rectangle & waiting badge) ── */
+  .studio-drop-note {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 2px 6px;
+  }
+  .studio-drop-note.hidden { display: none !important; }
+  .studio-dropzone-rect {
+    width: 100%;
+    height: 118px;
+    border-radius: 14px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.03);
+    color: #60A5FA;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease;
+  }
+  .studio-dropzone-rect.studio-dropzone-mini {
+    height: 76px;
+  }
+  .studio-dropzone-rect:hover,
+  .studio-dropzone-rect.is-dragover {
+    border-color: #60A5FA;
+    background: rgba(96, 165, 250, 0.1);
+  }
+  .studio-dropzone-rect.is-uploading {
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  html[data-theme="day"] .studio-dropzone-rect {
+    border-color: rgba(24, 34, 53, 0.24);
+    background: rgba(24, 34, 53, 0.03);
+    color: #1E5FD4;
+  }
+  html[data-theme="day"] .studio-dropzone-rect:hover,
+  html[data-theme="day"] .studio-dropzone-rect.is-dragover {
+    border-color: #3B82F6;
+    background: rgba(59, 130, 246, 0.09);
+  }
+  .studio-dropzone-plus {
+    font-size: 40px;
+    font-weight: 300;
+    line-height: 1;
+    user-select: none;
+  }
+  .studio-dropzone-mini .studio-dropzone-plus {
+    font-size: 30px;
+  }
+  .studio-drop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .studio-drop-list-mini {
+    max-height: 118px;
+    margin-top: 8px;
+  }
+  .studio-drop-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  html[data-theme="day"] .studio-drop-row {
+    background: rgba(255, 255, 255, 0.75);
+  }
+  .studio-drop-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .studio-drop-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .studio-drop-size {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .studio-drop-dl {
+    border: 1px solid rgba(96, 165, 250, 0.42);
+    background: rgba(59, 130, 246, 0.16);
+    color: #DCEAFF;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  html[data-theme="day"] .studio-drop-dl {
+    color: #1D4ED8;
+    background: rgba(59, 130, 246, 0.12);
+  }
+  .studio-drop-rm {
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 16px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .studio-drop-rm:hover {
+    color: #EF4444;
+    background: rgba(239, 68, 68, 0.14);
+  }
+  .studio-drop-empty {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 4px 0;
+  }
+  .drop-wait-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    margin-left: 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #3B82F6;
+    color: #FFFFFF;
+    box-shadow: 0 0 8px rgba(59, 130, 246, 0.55);
+  }
+
+  /* ── Blue (dormant/off) / Yellow (active/running) App State Colors ── */
+  /* Timer Digits */
+  button.timer-display,
+  .timer-display {
+    color: #5B9BFF !important;
+    text-shadow: 0 0 18px rgba(76, 139, 245, 0.22);
+    transition: color 0.2s ease, text-shadow 0.2s ease !important;
+  }
+  html[data-theme="day"] button.timer-display,
+  html[data-theme="day"] .timer-display {
+    color: #1E5FD4 !important;
+    text-shadow: none;
+  }
+  button.timer-display.is-running,
+  .timer-box.is-running button.timer-display,
+  .timer-display.is-running {
+    color: #FFE066 !important;
+    text-shadow: 0 0 22px rgba(246, 201, 69, 0.34);
+  }
+  html[data-theme="day"] button.timer-display.is-running,
+  html[data-theme="day"] .timer-box.is-running button.timer-display,
+  html[data-theme="day"] .timer-display.is-running {
+    color: #9E6B00 !important;
+    text-shadow: none;
+  }
+
+  /* Timer Primary Action Button (Start Focus = Blue, Pause/Running = Yellow) */
+  #timerStartBtn {
+    background: linear-gradient(180deg, rgba(91, 155, 255, 0.28), rgba(76, 139, 245, 0.18)) !important;
+    border-color: rgba(107, 164, 255, 0.52) !important;
+    color: #DCEAFF !important;
+    box-shadow: 0 0 14px rgba(76, 139, 245, 0.18) !important;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease !important;
+  }
+  #timerStartBtn:hover {
+    background: linear-gradient(180deg, rgba(91, 155, 255, 0.38), rgba(76, 139, 245, 0.26)) !important;
+  }
+  html[data-theme="day"] #timerStartBtn {
+    background: linear-gradient(180deg, #2B6FE0, #1E5FD4) !important;
+    border-color: #1E5FD4 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(30, 95, 212, 0.24) !important;
+  }
+  #timerStartBtn.is-running,
+  .timer-box.is-running #timerStartBtn {
+    background: linear-gradient(180deg, rgba(255, 224, 102, 0.28), rgba(246, 201, 69, 0.18)) !important;
+    border-color: rgba(255, 224, 102, 0.58) !important;
+    color: #FFE066 !important;
+    box-shadow: 0 0 16px rgba(246, 201, 69, 0.26) !important;
+  }
+  html[data-theme="day"] #timerStartBtn.is-running,
+  html[data-theme="day"] .timer-box.is-running #timerStartBtn {
+    background: linear-gradient(180deg, #F6C945, #E0B22E) !important;
+    border-color: #B97D00 !important;
+    color: #4A3200 !important;
+    box-shadow: 0 4px 12px rgba(185, 125, 0, 0.24) !important;
+  }
+
+  /* Timer Progress Bar */
+  #timerBarFill {
+    background: linear-gradient(90deg, #4C8BF5, #6BA4FF) !important;
+    transition: width 0.25s linear, background 0.2s ease !important;
+  }
+  html[data-theme="day"] #timerBarFill {
+    background: linear-gradient(90deg, #1E5FD4, #4C8BF5) !important;
+  }
+  #timerBarFill.is-running,
+  .timer-box.is-running #timerBarFill {
+    background: linear-gradient(90deg, #F6C945, #FFE066) !important;
+  }
+  html[data-theme="day"] #timerBarFill.is-running,
+  html[data-theme="day"] .timer-box.is-running #timerBarFill {
+    background: linear-gradient(90deg, #B97D00, #F6C945) !important;
+  }
+
+  /* Apps & Tools: Blue dormant dot, Yellow active/in-slot & Drop waiting badge */
+  .tool-tile-wrap .tool-dot {
+    background: #5B9BFF !important;
+    box-shadow: 0 0 6px rgba(91, 155, 255, 0.45) !important;
+  }
+  html[data-theme="day"] .tool-tile-wrap .tool-dot {
+    background: #1E5FD4 !important;
+    box-shadow: none !important;
+  }
+  .tool-tile-wrap.is-in-slot .tool-dot {
+    background: #FFE066 !important;
+    box-shadow: 0 0 8px rgba(255, 224, 102, 0.72) !important;
+  }
+  html[data-theme="day"] .tool-tile-wrap.is-in-slot .tool-dot {
+    background: #B97D00 !important;
+    box-shadow: 0 0 6px rgba(185, 125, 0, 0.35) !important;
+  }
+  .drop-wait-badge {
+    background: #F6C945 !important;
+    color: #2B1D00 !important;
+    box-shadow: 0 0 10px rgba(246, 201, 69, 0.6) !important;
+  }
+  html[data-theme="day"] .drop-wait-badge {
+    background: #F6C945 !important;
+    color: #4A3200 !important;
+    box-shadow: 0 2px 6px rgba(185, 125, 0, 0.3) !important;
+  }
+
+  /* ── Desktop Hour-by-Hour Calendar Timeline & Flipped Yellow/Blue Coding ── */
+  .d-tl-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .d-tl-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+  .d-tl-leg { display: inline-flex; align-items: center; gap: 6px; }
+  .d-tl-leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .d-tl-leg.is-studio .d-tl-leg-dot { background: #FFE066; }
+  .d-tl-leg.is-gcal .d-tl-leg-dot { background: #5B9BFF; }
+  html[data-theme="day"] .d-tl-leg.is-studio .d-tl-leg-dot { background: #B97D00; }
+  html[data-theme="day"] .d-tl-leg.is-gcal .d-tl-leg-dot { background: #1E5FD4; }
+  .d-tl-scroll {
+    position: relative;
+    height: min(56vh, 450px);
+    overflow-y: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: rgba(5, 7, 11, 0.72);
+  }
+  html[data-theme="day"] .d-tl-scroll {
+    background: rgba(245, 248, 255, 0.78);
+  }
+  .d-tl-grid {
+    position: relative;
+    height: 1248px;
+    width: 100%;
+  }
+  .d-tl-hour-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 52px;
+    display: flex;
+    align-items: flex-start;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  html[data-theme="day"] .d-tl-hour-row {
+    border-top-color: rgba(24, 34, 53, 0.09);
+  }
+  .d-tl-hour-label {
+    flex: 0 0 54px;
+    width: 54px;
+    padding: 3px 8px 0 0;
+    text-align: right;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text-dim);
+    user-select: none;
+  }
+  .d-tl-hour-slot {
+    flex: 1 1 auto;
+    height: 100%;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .d-tl-hour-slot:hover {
+    background: rgba(246, 201, 69, 0.09);
+  }
+  .d-tl-events-layer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 56px;
+    right: 8px;
+    pointer-events: none;
+  }
+  .d-tl-block {
+    position: absolute;
+    border-radius: 9px;
+    padding: 4px 28px 4px 8px;
+    border: 1px solid rgba(255, 224, 102, 0.36);
+    border-left: 3px solid #FFE066;
+    background: rgba(246, 201, 69, 0.16);
+    color: #FFF4C4;
+    overflow: hidden;
+    cursor: pointer;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .d-tl-block:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
+  html[data-theme="day"] .d-tl-block {
+    border-color: rgba(185, 125, 0, 0.45);
+    border-left-color: #B97D00;
+    background: rgba(246, 201, 69, 0.22);
+    color: #4A3200;
+  }
+  .d-tl-block.is-gcal {
+    border-color: rgba(91, 155, 255, 0.4);
+    border-left-color: #5B9BFF;
+    background: rgba(76, 139, 245, 0.18);
+    color: #DCEAFF;
+  }
+  html[data-theme="day"] .d-tl-block.is-gcal {
+    border-color: rgba(30, 95, 212, 0.42);
+    border-left-color: #1E5FD4;
+    background: rgba(76, 139, 245, 0.18);
+    color: #0F2F6B;
+  }
+  .d-tl-block-title {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .d-tl-block-time {
+    font-size: 10.5px;
+    opacity: 0.82;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .d-tl-block-edit {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 21px;
+    height: 21px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.72;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .d-tl-block-edit:hover { opacity: 1; background: rgba(255, 255, 255, 0.22); }
+  .d-tl-now-line {
+    position: absolute;
+    left: 52px;
+    right: 0;
+    height: 2px;
+    background: #F43F5E;
+    box-shadow: 0 0 8px rgba(244, 63, 94, 0.65);
+    z-index: 6;
+    pointer-events: none;
+  }
+  .d-tl-now-line::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: -3.5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #F43F5E;
+  }
+  /* Flipped Destination Toggle: STUDIO Only = Yellow, Google Calendar = Blue */
+  #addOneOffTarget button[data-cal-target="local"].active,
+  .d-be-dest-toggle button.is-studio.active {
+    background: rgba(246, 201, 69, 0.26) !important;
+    color: #FFE066 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 224, 102, 0.54) !important;
+  }
+  html[data-theme="day"] #addOneOffTarget button[data-cal-target="local"].active,
+  html[data-theme="day"] .d-be-dest-toggle button.is-studio.active {
+    background: #F6C945 !important;
+    color: #4A3200 !important;
+    box-shadow: 0 2px 8px rgba(185, 125, 0, 0.25) !important;
+  }
+  #addOneOffTarget button[data-cal-target="gcal"].active,
+  .d-be-dest-toggle button.is-gcal.active {
+    background: rgba(76, 139, 245, 0.28) !important;
+    color: #DCEAFF !important;
+    box-shadow: inset 0 0 0 1px rgba(107, 164, 255, 0.58) !important;
+  }
+  html[data-theme="day"] #addOneOffTarget button[data-cal-target="gcal"].active,
+  html[data-theme="day"] .d-be-dest-toggle button.is-gcal.active {
+    background: #1E5FD4 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 8px rgba(30, 95, 212, 0.28) !important;
+  }
+  .d-be-dest-toggle,
+  .d-be-scope {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  html[data-theme="day"] .d-be-dest-toggle,
+  html[data-theme="day"] .d-be-scope {
+    background: rgba(24, 34, 53, 0.06);
+  }
+  .d-be-dest-toggle button,
+  .d-be-scope button {
+    border: none;
+    background: transparent;
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+  .d-be-scope button.active {
+    background: rgba(246, 201, 69, 0.22);
+    color: #FFE066;
+  }
+  html[data-theme="day"] .d-be-scope button.active {
+    color: #7D5400;
+  }
+  .d-be-scope.hidden { display: none !important; }
+  .d-be-swatches { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .d-be-sw-def {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .d-be-sw-def.active { border-color: #F6C945; box-shadow: 0 0 0 1px #F6C945; }
+  .d-be-sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+  .d-be-sw.active { border-color: #FFFFFF; box-shadow: 0 0 0 2px #4C8BF5; }
+  .sched-gcal-badge {
+    border-color: rgba(91, 155, 255, 0.45) !important;
+    background: rgba(76, 139, 245, 0.18) !important;
+    color: #DCEAFF !important;
+  }
+  html[data-theme="day"] .sched-gcal-badge { color: #1E5FD4 !important; }
+  .sched-gcal-dot { background: #5B9BFF !important; }
+
   @media (prefers-reduced-motion: reduce) {
     html, body,
     .news-ticker-sticky-wrap,
@@ -4889,16 +5767,35 @@
     overflow-x: clip !important;
   }
   .news-ticker-sticky-wrap {
-    position: sticky !important;
+    position: fixed !important;
     top: 0 !important;
-    z-index: 40 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 60 !important;
     background: #000000 !important;
-    padding: 8px 0 6px !important;
-    margin: -8px 0 -6px !important;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) clamp(14px, 3vw, 24px) 8px !important;
+    margin: 0 !important;
     width: 100% !important;
-    box-shadow: 0 -16px 0 0 #000000, -24px 0 0 0 #000000, 24px 0 0 0 #000000 !important;
+    display: flex !important;
+    justify-content: center !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55) !important;
   }
-  .news-ticker-sticky-wrap:has(#newsTickerBar.hidden) {
+  .news-ticker-sticky-wrap .news-ticker-bar {
+    width: 100% !important;
+    max-width: 1400px !important;
+    margin: 0 !important;
+  }
+  html[data-theme="day"] .news-ticker-sticky-wrap {
+    background: #14171D !important;
+    border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  }
+  body.has-fixed-ticker .app-shell {
+    padding-top: calc(64px + env(safe-area-inset-top, 0px)) !important;
+  }
+  .news-ticker-sticky-wrap:has(#newsTickerBar.hidden),
+  html.bubble-mode .news-ticker-sticky-wrap,
+  body.bubble-mode .news-ticker-sticky-wrap {
     display: none !important;
   }
 
@@ -4932,24 +5829,21 @@
   </div>
 
   <!-- Top Bar -->
-  <header class="topbar">
-    <div class="brand">
-      <button type="button" class="brand-mark" id="brandDayNightMark" title="Night (auto) · Click to switch" aria-label="Night (auto) · Click to switch"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
-      <div>
-        <div class="brand-title">STUDIO</div>
-        <div class="brand-sub">Local-first daily launchpad</div>
-      </div>
+  <header class="topbar topbar-logo-centered">
+    <div class="header-left-stack">
+      <button type="button" class="sync-status-pill" id="syncStatusPill" title="Google Drive auto-sync status"><span class="sync-dot"></span><span id="syncStatusText">Offline</span></button>
+      <span class="phase-pill" id="phaseBadge" role="button" tabindex="0" title="Active sprint — click to manage Sprints"><span class="phase-dot"></span><span id="phaseBadgeText">Dec 29–31</span></span>
+    </div>
+
+    <div class="header-center-logo">
+      <button type="button" class="header-logo-spin-btn" id="headerLogoSpinBtn" aria-label="Spin STUDIO logo" title="STUDIO">
+        <img class="header-ring-logo" src="data:image/png;base64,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" alt="STUDIO">
+      </button>
     </div>
 
     <div class="topbar-actions">
       <button type="button" class="ticker-restore-chip hidden" id="btnRestoreTicker" title="Show news ticker">Feed</button>
-      <button type="button" class="sync-status-pill" id="syncStatusPill" title="Google Drive auto-sync status"><span class="sync-dot"></span><span id="syncStatusText">Offline</span></button>
-      <span class="phase-pill" id="phaseBadge"><span class="phase-dot"></span><span id="phaseBadgeText">Dec 29–31</span></span>
-      <button type="button" id="btnPdfConverter" class="btn-util" title="Open PDF Converter">PDF</button>
-      <button type="button" id="btnSchedule" class="btn-util" title="Open Schedule / Calendar">Schedule</button>
-      <button type="button" id="btnBackup" class="btn-util" title="Export or restore JSON backup">Backup</button>
-      <button type="button" id="btnMinimizeBubble" class="btn-util" title="Minimize dashboard to floating corner bubble">Bubble</button>
-      <button type="button" id="btnSetup" class="btn-util" title="Run on Boot instructions &amp; settings">? Boot</button>
+      <button type="button" id="btnHelpHub" class="btn-util btn-help-circle" title="Backup, Sync &amp; Boot Guide" aria-label="Backup, Sync and Boot Guide">?</button>
     </div>
   </header>
 
@@ -5062,6 +5956,13 @@
             <button type="button" class="btn-util" id="miniImportPrepBtn">Import prep.json</button>
             <button type="button" class="btn-util" id="miniOpenBackupBtn">Manage</button>
           </div>
+        </div>
+
+        <div class="slot-body hidden" data-widget-panel="drop">
+          <button type="button" class="studio-dropzone-rect studio-dropzone-mini" id="miniDropzoneBtn" aria-label="Upload file to STUDIO Drop">
+            <span class="studio-dropzone-plus" id="miniDropzonePlus">+</span>
+          </button>
+          <div class="studio-drop-list studio-drop-list-mini" id="miniDropFileList"></div>
         </div>
       </div>
 
@@ -5261,8 +6162,18 @@
     </div>
   </div>
 
-  <button type="button" class="bubble-fab" id="bubbleFab" aria-label="Open full dashboard" title="Open full dashboard">
-    <span id="bubbleDayNightIcon" style="display:inline-flex; align-items:center; justify-content:center;"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></span>
+</div>
+
+<!-- Floating Bottom-Right Theme + Bubble Controls (pinned above everything) -->
+<div class="corner-fab-dock" id="cornerFabDock" aria-label="Theme and Bubble controls">
+  <button type="button" class="brand-mark corner-fab-btn corner-theme-fab" id="brandDayNightMark" title="Night (auto) · Click to switch" aria-label="Night (auto) · Click to switch"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+  <button type="button" class="corner-fab-btn corner-bubble-fab" id="btnMinimizeBubble" aria-label="Minimize to corner bubble" title="Minimize to corner bubble">
+    <span class="bubble-icon-ring" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
+        <circle cx="18" cy="18" r="13.5" stroke="#FFFFFF" stroke-width="3"></circle>
+      </svg>
+    </span>
+    <img class="bubble-icon-logo" src="data:image/png;base64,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" alt="" aria-hidden="true">
     <span class="bubble-badge zero" id="bubbleBadge">0</span>
   </button>
 </div>
@@ -5274,8 +6185,9 @@
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <h3 class="modal-title" id="scheduleModalTitle">Schedule / Calendar</h3>
         <div class="segmented" id="schedModeTabs" role="group" aria-label="Schedule view">
-          <button type="button" data-sched-tab="day" class="active">Day View (Overrides)</button>
-          <button type="button" data-sched-tab="recurring">Recurring Templates</button>
+          <button type="button" data-sched-tab="day" class="active">Day</button>
+          <button type="button" data-sched-tab="recurring">Phases</button>
+          <button type="button" data-sched-tab="sprints">Sprints</button>
         </div>
       </div>
       <button type="button" class="btn-ghost btn-sm" data-close-modal="scheduleModal">Close</button>
@@ -5306,7 +6218,16 @@
           <button type="button" id="btnSchedCalRefresh" class="btn-ghost btn-sm" style="padding:3px 8px; font-size:11px;">Refresh</button>
         </div>
 
-        <div class="sched-list" id="schedDayList"></div>
+        <div class="d-tl-meta-row">
+          <div class="d-tl-legend">
+            <span class="d-tl-leg is-studio"><span class="d-tl-leg-dot"></span>STUDIO Only</span>
+            <span class="d-tl-leg is-gcal"><span class="d-tl-leg-dot"></span>Google Calendar</span>
+          </div>
+          <button type="button" id="btnDesktopTlQuickAdd" class="btn-sm d-tl-add-btn" title="Add block">+ Block</button>
+        </div>
+        <div class="d-tl-scroll" id="desktopTlScroll">
+          <div class="d-tl-grid" id="schedDayList"></div>
+        </div>
 
         <div class="sched-add-bar">
           <div class="sched-add-meta-row">
@@ -5360,10 +6281,72 @@
           </div>
         </div>
       </div>
+
+      <!-- NAMED SPRINTS -->
+      <div id="schedTabSprints" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="sched-list" id="schedSprintList"></div>
+
+        <div class="sched-add-bar">
+          <div class="conv-group-title"><span>+ Add Named Sprint</span></div>
+          <div class="sched-add-row">
+            <input type="text" id="addSprintName" placeholder="Sprint name (e.g. Study or Study Sprint)" style="flex:1; min-width:170px;">
+            <input type="date" id="addSprintStart" aria-label="Sprint start date">
+            <span style="color:var(--text-dim); font-size:12px;">–</span>
+            <input type="date" id="addSprintEnd" aria-label="Sprint end date">
+            <button type="button" id="btnAddSprint" class="btn-accent btn-sm">Add Sprint</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="modal-foot">
       <button type="button" data-close-modal="scheduleModal" class="btn-accent">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add / Edit Calendar Block (Desktop STUDIO) -->
+<div class="modal-backdrop" id="desktopBlockEditModal" role="dialog" aria-modal="true" aria-labelledby="dBeTitleHead">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3 class="modal-title" id="dBeTitleHead">Add Block</h3>
+      <button type="button" class="btn-ghost btn-sm" data-close-modal="desktopBlockEditModal">Close</button>
+    </div>
+    <div class="modal-body" style="gap:10px;">
+      <div class="d-be-dest-toggle" id="dBeTargetToggle" role="group" aria-label="Destination">
+        <button type="button" data-dbe-target="local" class="is-studio active">STUDIO Only</button>
+        <button type="button" data-dbe-target="gcal" class="is-gcal">Google Calendar</button>
+      </div>
+      <div class="field">
+        <label for="dBeTitle">Title</label>
+        <input type="text" id="dBeTitle" placeholder="Event or block title" maxlength="120">
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input type="time" id="dBeStart" aria-label="Start time" style="flex:1;">
+        <span style="color:var(--text-dim); font-size:12px;">–</span>
+        <input type="time" id="dBeEnd" aria-label="End time" style="flex:1;">
+      </div>
+      <div class="d-be-scope hidden" id="dBeScopeWrap" role="group" aria-label="Edit scope">
+        <button type="button" data-dbe-scope="day" class="active">This day only</button>
+        <button type="button" data-dbe-scope="all">All matching days</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span style="font-size:11.5px; color:var(--text-dim); font-weight:600;">Color</span>
+        <div class="d-be-swatches" id="dBeSwatches">
+          <button type="button" class="d-be-sw-def active" data-dbe-color="">Default</button>
+          <button type="button" class="d-be-sw" data-dbe-color="#F6C945" style="background:#F6C945;" aria-label="Yellow"></button>
+          <button type="button" class="d-be-sw" data-dbe-color="#4C8BF5" style="background:#4C8BF5;" aria-label="Blue"></button>
+          <button type="button" class="d-be-sw" data-dbe-color="#22C55E" style="background:#22C55E;" aria-label="Green"></button>
+          <button type="button" class="d-be-sw" data-dbe-color="#A855F7" style="background:#A855F7;" aria-label="Purple"></button>
+          <button type="button" class="d-be-sw" data-dbe-color="#F43F5E" style="background:#F43F5E;" aria-label="Coral"></button>
+          <input type="color" id="dBeColorCustom" value="#F6C945" style="width:26px; height:26px; border:none; background:transparent; padding:0; cursor:pointer;" aria-label="Custom color">
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot" style="display:flex; align-items:center; gap:8px;">
+      <button type="button" id="btnDBeDelete" class="btn-danger btn-sm hidden" style="margin-right:auto;">Delete</button>
+      <button type="button" data-close-modal="desktopBlockEditModal" class="btn-ghost btn-sm">Cancel</button>
+      <button type="button" id="btnDBeSave" class="btn-accent btn-sm">Save</button>
     </div>
   </div>
 </div>
@@ -5461,15 +6444,88 @@
   </div>
 </div>
 
-<!-- Modal: Run on Boot Helper -->
-<div class="modal-backdrop" id="setupModal" role="dialog" aria-modal="true" aria-labelledby="setupModalTitle">
+<!-- Modal: STUDIO Drop Two-Way File Transfer -->
+<div class="modal-backdrop" id="dropModal" role="dialog" aria-modal="true" aria-labelledby="dropModalTitle">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-head">
+      <h3 class="modal-title" id="dropModalTitle">Drop</h3>
+      <button type="button" class="btn-ghost btn-sm" data-close-modal="dropModal">Close</button>
+    </div>
+    <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="studio-drop-note hidden" id="desktopDropAuthNote">Sign in to Google Drive to send &amp; receive files.</div>
+      <button type="button" class="studio-dropzone-rect" id="desktopDropzoneBtn" aria-label="Upload file to STUDIO Drop">
+        <input type="file" id="desktopDropFileInput" multiple hidden>
+        <span class="studio-dropzone-plus" id="desktopDropzonePlus">+</span>
+      </button>
+      <div class="studio-drop-list" id="desktopDropFileList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Backup Export / Import JSON -->
+<div class="modal-backdrop" id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
   <div class="modal">
     <div class="modal-head">
-      <h3 class="modal-title" id="setupModalTitle">Run on Boot — Auto-Launch Setup</h3>
-      <button type="button" class="btn-ghost btn-sm" data-close-modal="setupModal">Close</button>
+      <h3 class="modal-title" id="backupModalTitle">Backup, Sync &amp; Boot</h3>
+      <button type="button" class="btn-ghost btn-sm" data-close-modal="backupModal">Close</button>
     </div>
     <div class="modal-body">
-      <p style="font-size:13px; color:var(--text-muted);">
+      <div class="help-hub-tabs" role="tablist" aria-label="Backup and Boot sections">
+        <button type="button" class="help-hub-tab active" id="helpTabBackup" data-help-tab="backup" role="tab" aria-selected="true">Backup &amp; Sync</button>
+        <button type="button" class="help-hub-tab" id="helpTabBoot" data-help-tab="boot" role="tab" aria-selected="false">Boot &amp; Guide</button>
+      </div>
+      <div class="help-hub-panel" id="helpPanelBackup" data-help-panel="backup" role="tabpanel">
+<div class="drive-sync-card" id="driveSyncCard">
+        <div class="drive-sync-head">
+          <span class="drive-sync-title">Google Drive Auto-Sync (schemaVersion: 1)</span>
+          <a id="driveFolderLinkDesktop" href="https://drive.google.com/drive/folders/1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ" target="_blank" rel="noopener noreferrer" style="font-family:var(--mono); font-size:10.5px; color:var(--accent-bright); text-decoration:none;">Open Folder ↗</a>
+        </div>
+        <input type="text" class="drive-sync-input" id="driveClientIdInput" placeholder="Paste Google Cloud Web OAuth Client ID..." autocomplete="off" aria-label="Google OAuth Client ID">
+        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn-accent btn-sm" id="btnDriveConnect">Connect Drive</button>
+          <button type="button" class="btn-util hidden" id="btnDriveSyncNow">Sync Now</button>
+          <button type="button" class="btn-util hidden" id="btnDriveDisconnect">Disconnect</button>
+        </div>
+        <div class="drive-sync-msg" id="driveStatusMsg">Not connected. Works 100% offline with manual backup/import below.</div>
+        <div class="drive-origin-note">
+          <strong>Origin note:</strong> Google OAuth requires an <code>https://</code> origin (like the GitHub Pages site hosting <strong>STUDIO Go</strong>) or <code>http://localhost</code> — not raw <code>file://</code>. Uses narrow <code>drive.file</code> + <code>calendar.events</code> scopes for Drive sync and optional two-way Google Calendar sync.
+        </div>
+      </div>
+
+      <p style="font-size:12.5px; color:var(--text-muted);">
+        Offline fallback — export all goal cards, tasks, schedule tweaks, and your two-way prep queue as a local JSON file.
+      </p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" id="btnExportBackup" class="btn-accent">Download Backup JSON</button>
+        <button type="button" id="btnCopyBackup">Copy Backup to Clipboard</button>
+      </div>
+      <div class="field" style="padding-top:10px; border-top:1px solid var(--border);">
+        <label for="newsFileInput">News Ticker Feed (<code>news.json</code>)</label>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="file" id="newsFileInput" accept=".json,application/json" style="flex:1; min-width:160px;">
+          <a href="https://drive.google.com/file/d/1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt/view?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="btn-util" style="text-decoration:none;">Drive File ↗</a>
+        </div>
+      </div>
+      <div class="field" style="padding-top:10px; border-top:1px solid var(--border);">
+        <label for="backupFileInput">Restore from Backup File</label>
+        <input type="file" id="backupFileInput" accept=".json,application/json">
+      </div>
+      <div id="backupError" class="error-msg hidden"></div>
+
+      <div style="padding-top:12px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <span style="font-size:12px; color:var(--text-dim);">Start completely fresh with seeded defaults?</span>
+        <button type="button" id="btnHardReset" class="btn-danger btn-sm">Reset All Data</button>
+      </div>
+      <div id="confirmResetRow" class="hidden" style="background:var(--danger-soft); border:1px solid rgba(239,68,68,0.35); border-radius:var(--radius-sm); padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <span style="font-size:12.5px; color:#fecaca;">Wipe localStorage and restore defaults?</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btnCancelHardReset" class="btn-sm">Cancel</button>
+          <button type="button" id="btnConfirmHardReset" class="btn-sm" style="background:var(--danger); border-color:var(--danger); color:#fff;">Yes, Reset</button>
+        </div>
+      </div>
+      </div>
+      <div class="help-hub-panel hidden" id="helpPanelBoot" data-help-panel="boot" role="tabpanel">
+<p style="font-size:13px; color:var(--text-muted);">
         Save this file locally (e.g. <span class="inline-code">startup-dashboard.html</span>). Everything persists in your browser's <span class="inline-code">localStorage</span>—no server needed.
       </p>
 
@@ -5534,70 +6590,8 @@
   }
 ]</div>
       </div>
-    </div>
-    <div class="modal-foot">
-      <button type="button" data-close-modal="setupModal" class="btn-accent">Got It</button>
-    </div>
-  </div>
+      </div>
 </div>
-
-<!-- Modal: Backup Export / Import JSON -->
-<div class="modal-backdrop" id="backupModal" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
-  <div class="modal">
-    <div class="modal-head">
-      <h3 class="modal-title" id="backupModalTitle">Data Backup &amp; Sync</h3>
-      <button type="button" class="btn-ghost btn-sm" data-close-modal="backupModal">Close</button>
-    </div>
-    <div class="modal-body">
-      <div class="drive-sync-card" id="driveSyncCard">
-        <div class="drive-sync-head">
-          <span class="drive-sync-title">Google Drive Auto-Sync (schemaVersion: 1)</span>
-          <a id="driveFolderLinkDesktop" href="https://drive.google.com/drive/folders/1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ" target="_blank" rel="noopener noreferrer" style="font-family:var(--mono); font-size:10.5px; color:var(--accent-bright); text-decoration:none;">Open Folder ↗</a>
-        </div>
-        <input type="text" class="drive-sync-input" id="driveClientIdInput" placeholder="Paste Google Cloud Web OAuth Client ID..." autocomplete="off" aria-label="Google OAuth Client ID">
-        <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
-          <button type="button" class="btn-accent btn-sm" id="btnDriveConnect">Connect Drive</button>
-          <button type="button" class="btn-util hidden" id="btnDriveSyncNow">Sync Now</button>
-          <button type="button" class="btn-util hidden" id="btnDriveDisconnect">Disconnect</button>
-        </div>
-        <div class="drive-sync-msg" id="driveStatusMsg">Not connected. Works 100% offline with manual backup/import below.</div>
-        <div class="drive-origin-note">
-          <strong>Origin note:</strong> Google OAuth requires an <code>https://</code> origin (like the GitHub Pages site hosting <strong>STUDIO Go</strong>) or <code>http://localhost</code> — not raw <code>file://</code>. Uses narrow <code>drive.file</code> + <code>calendar.events</code> scopes for Drive sync and optional two-way Google Calendar sync.
-        </div>
-      </div>
-
-      <p style="font-size:12.5px; color:var(--text-muted);">
-        Offline fallback — export all goal cards, tasks, schedule tweaks, and your two-way prep queue as a local JSON file.
-      </p>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button type="button" id="btnExportBackup" class="btn-accent">Download Backup JSON</button>
-        <button type="button" id="btnCopyBackup">Copy Backup to Clipboard</button>
-      </div>
-      <div class="field" style="padding-top:10px; border-top:1px solid var(--border);">
-        <label for="newsFileInput">News Ticker Feed (<code>news.json</code>)</label>
-        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <input type="file" id="newsFileInput" accept=".json,application/json" style="flex:1; min-width:160px;">
-          <a href="https://drive.google.com/file/d/1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt/view?usp=drivesdk" target="_blank" rel="noopener noreferrer" class="btn-util" style="text-decoration:none;">Drive File ↗</a>
-        </div>
-      </div>
-      <div class="field" style="padding-top:10px; border-top:1px solid var(--border);">
-        <label for="backupFileInput">Restore from Backup File</label>
-        <input type="file" id="backupFileInput" accept=".json,application/json">
-      </div>
-      <div id="backupError" class="error-msg hidden"></div>
-
-      <div style="padding-top:12px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
-        <span style="font-size:12px; color:var(--text-dim);">Start completely fresh with seeded defaults?</span>
-        <button type="button" id="btnHardReset" class="btn-danger btn-sm">Reset All Data</button>
-      </div>
-      <div id="confirmResetRow" class="hidden" style="background:var(--danger-soft); border:1px solid rgba(239,68,68,0.35); border-radius:var(--radius-sm); padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-        <span style="font-size:12.5px; color:#fecaca;">Wipe localStorage and restore defaults?</span>
-        <div style="display:flex; gap:6px;">
-          <button type="button" id="btnCancelHardReset" class="btn-sm">Cancel</button>
-          <button type="button" id="btnConfirmHardReset" class="btn-sm" style="background:var(--danger); border-color:var(--danger); color:#fff;">Yes, Reset</button>
-        </div>
-      </div>
-    </div>
     <div class="modal-foot">
       <button type="button" data-close-modal="backupModal">Close</button>
     </div>
@@ -6084,6 +7078,8 @@
       if (parsed.dayMode !== "work" && parsed.dayMode !== "studio") parsed.dayMode = "studio";
       if (!Array.isArray(parsed.appTiles) || parsed.appTiles.length === 0) {
         parsed.appTiles = makeDefaultAppTiles();
+      } else if (!parsed.appTiles.some(t => t && t.id === "drop")) {
+        parsed.appTiles.push({ id: "drop", name: "Drop", category: "Productivity", widgetId: "drop", builtin: true, prominent: true, requested: false, hidden: false, desc: "Two-way file drop via Google Drive", url: "", notes: "" });
       }
       if (!["timer", "schedule", "pdf", "boot", "backup"].includes(parsed.activeWidget)) {
         parsed.activeWidget = "timer";
@@ -6181,6 +7177,36 @@
     if (phase === "dec2026") return "Dec 29–31 Sprint";
     if (phase === "winterBreak") return "Winter Break · Jan 1–18";
     return "Spring 2027";
+  }
+
+  function formatSprintLabel(rawName) {
+    const clean = String(rawName || "").trim().replace(/\s+/g, " ");
+    if (!clean) return "Active Sprint";
+    return /\bsprint$/i.test(clean) ? clean : `${clean} Sprint`;
+  }
+
+  function formatSprintRangeShort(startKey, endKey) {
+    const fmt = (k) => {
+      const d = parseDateKey(k);
+      if (isNaN(d.getTime())) return k;
+      return d.toLocaleDateString([], { month: "short", day: "numeric" });
+    };
+    return startKey === endKey ? fmt(startKey) : `${fmt(startKey)} – ${fmt(endKey)}`;
+  }
+
+  function getActiveCustomSprint(date) {
+    const list = Array.isArray(state.customSprints) ? state.customSprints : [];
+    const todayKey = toDateKey(date || new Date());
+    const matches = list.filter(s => s && s.name && s.startDate && s.endDate && s.startDate <= todayKey && todayKey <= s.endDate);
+    if (matches.length === 0) return null;
+    // Prefer shortest/most specific range; break ties by most recently updated/created
+    matches.sort((a, b) => {
+      const spanA = (parseDateKey(a.endDate) - parseDateKey(a.startDate)) || 0;
+      const spanB = (parseDateKey(b.endDate) - parseDateKey(b.startDate)) || 0;
+      if (spanA !== spanB) return spanA - spanB;
+      return (Date.parse(b.updatedAt || b.createdAt || 0) || 0) - (Date.parse(a.updatedAt || a.createdAt || 0) || 0);
+    });
+    return matches[0];
   }
 
   function toDateKey(date) {
@@ -6327,6 +7353,7 @@
     });
     document.getElementById("schedTabDay").classList.toggle("hidden", schedActiveTab !== "day");
     document.getElementById("schedTabRecurring").classList.toggle("hidden", schedActiveTab !== "recurring");
+    document.getElementById("schedTabSprints")?.classList.toggle("hidden", schedActiveTab !== "sprints");
     document.getElementById("phaseOverrideSelect").value = state.schedule.phaseOverride || "auto";
 
     if (schedActiveTab === "day") {
@@ -6346,43 +7373,42 @@
       const blocks = buildDayBlocks(parseDateKey(schedSelectedDateKey));
       const list = document.getElementById("schedDayList");
 
-      if (blocks.length === 0) {
-        list.innerHTML = `<div class="empty-state">No blocks scheduled for this day. Add a one-off block below.</div>`;
+      renderDesktopDayTimeline(list, blocks, isToday, minsNow);
+    } else if (schedActiveTab === "sprints") {
+      const list = document.getElementById("schedSprintList");
+      if (!list) return;
+      const sprints = (Array.isArray(state.customSprints) ? state.customSprints : [])
+        .slice()
+        .sort((a, b) => String(a.startDate || "").localeCompare(String(b.startDate || "")));
+      const todayKey = toDateKey(new Date());
+      if (sprints.length === 0) {
+        list.innerHTML = `<div class="empty-state">No custom sprints yet. Add one below (for example: <strong>Study</strong>, Jan 12 – Jan 18) to show it in your header badge.</div>`;
         return;
       }
-
-      list.innerHTML = blocks.map(b => {
-        const isNow = isToday && minsNow >= b.startMin && minsNow < b.endMin;
-        const isEditing = schedEditingBlockId === `day:${b.id}`;
-        const gcalBadge = b.isGcal
-          ? `<span class="sched-gcal-badge" title="Synced with Google Calendar"><span class="sched-gcal-dot"></span>GCal</span>`
-          : "";
+      list.innerHTML = sprints.map(s => {
+        const isActive = s.startDate <= todayKey && todayKey <= s.endDate;
+        const isEditing = schedEditingBlockId === `sprint:${s.id}`;
+        const label = formatSprintLabel(s.name);
+        const rangeStr = formatSprintRangeShort(s.startDate, s.endDate);
         return `
-          <div class="sched-row ${isNow ? "is-now" : ""}" data-day-block-id="${escapeHtml(b.id)}" data-gcal-id="${escapeHtml(b.gcalEventId || "")}" data-calendar-id="${escapeHtml(b.calendarId || "")}">
+          <div class="sched-row ${isActive ? "is-now" : ""}" data-sprint-id="${escapeHtml(s.id)}">
             <div class="sched-row-main">
               <div class="sched-row-info">
-                <span class="sched-time-chip">${escapeHtml(b.range)}</span>
-                <span class="sched-row-title">${escapeHtml(b.title)}</span>
-                ${gcalBadge}
+                <span class="sched-row-title">${escapeHtml(label)}</span>
+                <span class="sprint-range-chip">${escapeHtml(rangeStr)}</span>
+                ${isActive ? `<span class="sprint-active-tag">Active today</span>` : ""}
               </div>
               <div class="sched-nudge-group">
-                <button type="button" class="btn-sm" data-sact="nudge" data-delta="15">+15m</button>
-                <button type="button" class="btn-sm" data-sact="nudge" data-delta="30">+30m</button>
-                <button type="button" class="btn-sm" data-sact="nudge" data-delta="60">+1h</button>
-                <button type="button" class="btn-ghost btn-sm" data-sact="edit">${isEditing ? "Close" : "Edit"}</button>
-                <button type="button" class="btn-ghost btn-danger btn-sm" data-sact="delete">×</button>
+                <button type="button" class="btn-ghost btn-sm" data-spact="edit">${isEditing ? "Close" : "Edit"}</button>
+                <button type="button" class="btn-ghost btn-danger btn-sm" data-spact="delete">×</button>
               </div>
             </div>
             ${isEditing ? `
               <div class="sched-edit-grid">
-                <input type="text" data-sfield="title" value="${escapeHtml(b.title)}" placeholder="Block title">
-                <input type="time" data-sfield="start" value="${minsToTimeInput(b.startMin)}">
-                <input type="time" data-sfield="end" value="${minsToTimeInput(b.endMin)}">
-                <select data-sfield="syncTarget" aria-label="Calendar sync destination">
-                  <option value="local" ${b.isGcal ? "" : "selected"}>STUDIO only</option>
-                  <option value="gcal" ${b.isGcal ? "selected" : ""}>Google Calendar</option>
-                </select>
-                <button type="button" class="btn-accent btn-sm" data-sact="save-edit">Save</button>
+                <input type="text" data-spfield="name" value="${escapeHtml(s.name)}" placeholder="Sprint name">
+                <input type="date" data-spfield="start" value="${escapeHtml(s.startDate)}">
+                <input type="date" data-spfield="end" value="${escapeHtml(s.endDate)}">
+                <button type="button" class="btn-accent btn-sm" data-spact="save-edit">Save</button>
               </div>
             ` : ""}
           </div>
@@ -6404,7 +7430,7 @@
                 <span class="tag">${escapeHtml(PHASE_LABELS[b.phase] || b.phase)}</span>
               </div>
               <div class="sched-nudge-group">
-                <button type="button" class="btn-ghost btn-sm" data-ract="edit">${isEditing ? "Close" : "Edit"}</button>
+                <button type="button" class="btn-ghost btn-sm" data-ract="edit" title="${isEditing ? "Close" : "Edit"}" aria-label="${isEditing ? "Close" : "Edit"}">${isEditing ? "×" : D_PENCIL_SVG}</button>
                 <button type="button" class="btn-ghost btn-danger btn-sm" data-ract="delete">×</button>
               </div>
             </div>
@@ -6439,6 +7465,13 @@
     document.body.classList.toggle("bubble-mode", bubbleModeActive);
     if (bubbleModeActive && !wasBubble) {
       window.scrollTo(0, 0);
+    }
+    const bubbleBtn = document.getElementById("btnMinimizeBubble");
+    if (bubbleBtn) {
+      const bubbleLabel = bubbleModeActive ? "Open full dashboard" : "Minimize dashboard to floating corner bubble";
+      bubbleBtn.title = bubbleLabel;
+      bubbleBtn.setAttribute("aria-label", bubbleLabel);
+      bubbleBtn.setAttribute("aria-pressed", bubbleModeActive ? "true" : "false");
     }
     const speech = document.getElementById("bubbleSpeech");
     speech.classList.toggle("hidden", !bubbleSpeechOpen);
@@ -6538,8 +7571,16 @@
       if (leftEl) leftEl.textContent = "";
     }
 
-    document.getElementById("phaseBadgeText").textContent =
-      (state.schedule.phaseOverride !== "auto" ? "Preview: " : "") + getPhaseLabel(phase);
+    const activeSprint = state.schedule.phaseOverride === "auto" ? getActiveCustomSprint(now) : null;
+    const badgeEl = document.getElementById("phaseBadge");
+    if (activeSprint) {
+      document.getElementById("phaseBadgeText").textContent = formatSprintLabel(activeSprint.name);
+      if (badgeEl) badgeEl.title = formatSprintRangeShort(activeSprint.startDate, activeSprint.endDate);
+    } else {
+      document.getElementById("phaseBadgeText").textContent =
+        (state.schedule.phaseOverride !== "auto" ? "Preview: " : "") + getPhaseLabel(phase);
+      if (badgeEl) badgeEl.title = getPhaseLabel(phase);
+    }
     lastBannerSnapshot = { range: active.range, title: active.title, nudge: active.nudge };
     document.getElementById("blockTimeRange").textContent = active.range;
     document.getElementById("focusHeading").textContent = active.title;
@@ -6689,6 +7730,13 @@
     document.getElementById("timerStartBtn").textContent = timerRunning
       ? "Pause"
       : (timerRemainingSec < timerDurationSec && timerRemainingSec > 0 ? "Resume" : "Start Focus");
+    const timerBox = document.querySelector('[data-widget-panel="timer"] .timer-box');
+    if (timerBox) timerBox.classList.toggle("is-running", timerRunning);
+    if (disp) disp.classList.toggle("is-running", timerRunning);
+    const startBtn = document.getElementById("timerStartBtn");
+    if (startBtn) startBtn.classList.toggle("is-running", timerRunning);
+    const barFill = document.getElementById("timerBarFill");
+    if (barFill) barFill.classList.toggle("is-running", timerRunning);
     document.getElementById("timerMuteBtn").textContent = state.chimeEnabled ? "Chime On" : "Muted";
   }
 
@@ -7123,20 +8171,43 @@
     });
 
     // Topbar
-    document.getElementById("btnSchedule").addEventListener("click", openScheduleModal);
+    document.getElementById("btnSchedule")?.addEventListener("click", openScheduleModal);
     document.getElementById("btnOpenScheduleQuick").addEventListener("click", openScheduleModal);
-    document.getElementById("btnSetup").addEventListener("click", () => {
-      document.getElementById("chkStartAsBubble").checked = Boolean(state.startAsBubble);
-      openModal("setupModal");
+    function switchHelpHubTab(tab) {
+      const target = tab === "boot" ? "boot" : "backup";
+      document.querySelectorAll(".help-hub-tab").forEach((btn) => {
+        const active = btn.dataset.helpTab === target;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.getElementById("helpPanelBackup")?.classList.toggle("hidden", target !== "backup");
+      document.getElementById("helpPanelBoot")?.classList.toggle("hidden", target !== "boot");
+    }
+    function openHelpHubModal(tab = "backup") {
+      document.getElementById("backupError").classList.add("hidden");
+      document.getElementById("confirmResetRow").classList.add("hidden");
+      const bfi = document.getElementById("backupFileInput");
+      if (bfi) bfi.value = "";
+      const chk = document.getElementById("chkStartAsBubble");
+      if (chk) chk.checked = Boolean(state.startAsBubble);
+      switchHelpHubTab(tab);
+      openHelpHubModal("backup");
+    }
+    document.querySelectorAll(".help-hub-tab").forEach((btn) => {
+      btn.addEventListener("click", () => switchHelpHubTab(btn.dataset.helpTab));
     });
+    document.getElementById("btnHelpHub")?.addEventListener("click", () => openHelpHubModal("backup"));
     document.getElementById("chkStartAsBubble").addEventListener("change", (e) => {
       state.startAsBubble = e.target.checked;
       saveState();
       showToast(state.startAsBubble ? "Will launch in Bubble Mode." : "Will launch in full dashboard.");
     });
-    document.getElementById("btnMinimizeBubble").addEventListener("click", () => enterBubbleMode(true));
-    document.getElementById("bubbleFab").addEventListener("click", () => {
-      exitBubbleMode(false);
+    document.getElementById("btnMinimizeBubble").addEventListener("click", () => {
+      if (bubbleModeActive) {
+        exitBubbleMode(false);
+      } else {
+        enterBubbleMode(true);
+      }
     });
     document.getElementById("btnBubbleDismiss").addEventListener("click", () => {
       bubbleSpeechOpen = false;
@@ -7144,12 +8215,7 @@
     });
     document.getElementById("btnBubbleOpenDash").addEventListener("click", () => exitBubbleMode(false));
     document.getElementById("btnBubbleCheckQueue").addEventListener("click", () => exitBubbleMode(true));
-    document.getElementById("btnBackup").addEventListener("click", () => {
-      document.getElementById("backupError").classList.add("hidden");
-      document.getElementById("confirmResetRow").classList.add("hidden");
-      document.getElementById("backupFileInput").value = "";
-      openModal("backupModal");
-    });
+
 
     // Day mode toggle
     document.getElementById("modeWorkBtn").addEventListener("click", () => {
@@ -7888,6 +8954,90 @@
         renderBanner();
         renderScheduleModal();
         showToast("Recurring block deleted.");
+      }
+    });
+
+    // Clicking header Sprint badge opens Schedule modal straight to Sprints tab
+    const openSprintsTab = () => {
+      schedActiveTab = "sprints";
+      schedEditingBlockId = null;
+      renderScheduleModal();
+      openModal("scheduleModal");
+    };
+    const phaseBadgeEl = document.getElementById("phaseBadge");
+    if (phaseBadgeEl) {
+      phaseBadgeEl.addEventListener("click", openSprintsTab);
+      phaseBadgeEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openSprintsTab();
+        }
+      });
+    }
+
+    // Named Sprints handlers
+    const sprintStartEl = document.getElementById("addSprintStart");
+    const sprintEndEl = document.getElementById("addSprintEnd");
+    if (sprintStartEl && !sprintStartEl.value) sprintStartEl.value = toDateKey(new Date());
+    if (sprintEndEl && !sprintEndEl.value) {
+      const d7 = new Date();
+      d7.setDate(d7.getDate() + 6);
+      sprintEndEl.value = toDateKey(d7);
+    }
+
+    document.getElementById("btnAddSprint")?.addEventListener("click", () => {
+      const name = (document.getElementById("addSprintName")?.value || "").trim();
+      const startDate = document.getElementById("addSprintStart")?.value || "";
+      const endDate = document.getElementById("addSprintEnd")?.value || "";
+      if (!name) { showToast("Enter a sprint name."); return; }
+      if (!startDate || !endDate || endDate < startDate) { showToast("Pick a valid start and end date."); return; }
+      if (!Array.isArray(state.customSprints)) state.customSprints = [];
+      const nowIso = new Date().toISOString();
+      state.customSprints.push({ id: uid("sp"), name, startDate, endDate, createdAt: nowIso, updatedAt: nowIso });
+      document.getElementById("addSprintName").value = "";
+      saveState();
+      renderBanner();
+      renderScheduleModal();
+      showToast(`Added "${formatSprintLabel(name)}" (${formatSprintRangeShort(startDate, endDate)}).`);
+    });
+
+    document.getElementById("schedSprintList")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-spact]");
+      if (!btn) return;
+      const row = btn.closest(".sched-row");
+      const id = row?.dataset.sprintId;
+      if (!id || !Array.isArray(state.customSprints)) return;
+      const sp = state.customSprints.find(x => x.id === id);
+      const act = btn.dataset.spact;
+      if (act === "edit") {
+        const key = `sprint:${id}`;
+        schedEditingBlockId = schedEditingBlockId === key ? null : key;
+        renderScheduleModal();
+      } else if (act === "save-edit" && sp) {
+        const name = (row.querySelector('[data-spfield="name"]')?.value || "").trim();
+        const startDate = row.querySelector('[data-spfield="start"]')?.value || "";
+        const endDate = row.querySelector('[data-spfield="end"]')?.value || "";
+        if (!name || !startDate || !endDate || endDate < startDate) {
+          showToast("Enter a valid sprint name and date range.");
+          return;
+        }
+        sp.name = name;
+        sp.startDate = startDate;
+        sp.endDate = endDate;
+        sp.updatedAt = new Date().toISOString();
+        schedEditingBlockId = null;
+        saveState();
+        renderBanner();
+        renderScheduleModal();
+        showToast(`Updated "${formatSprintLabel(name)}".`);
+      } else if (act === "delete") {
+        if (typeof DriveSync !== "undefined") DriveSync.recordDeleted(id);
+        state.customSprints = state.customSprints.filter(x => x.id !== id);
+        if (schedEditingBlockId === `sprint:${id}`) schedEditingBlockId = null;
+        saveState();
+        renderBanner();
+        renderScheduleModal();
+        showToast("Sprint deleted.");
       }
     });
 
@@ -8737,7 +9887,7 @@
   }
 
   function bindConverterEvents() {
-    document.getElementById("btnPdfConverter").addEventListener("click", () => {
+    document.getElementById("btnPdfConverter")?.addEventListener("click", () => {
       renderConverter();
       openModal("pdfConverterModal");
     });
@@ -9039,14 +10189,16 @@
     timer: "toolTimer",
     pdf: "toolPdfConverter",
     boot: "toolStartupBoot",
-    backup: "toolBackupPrep"
+    backup: "toolBackupPrep",
+    drop: "toolDrop"
   };
   const WIDGET_META = {
     timer:    { label: "Focus Timer", expandLabel: "", expandAction: null },
     schedule: { label: "Today's Schedule", expandLabel: "Expand ↗", expandAction: () => openScheduleModal("day") },
     pdf:      { label: "PDF Converter", expandLabel: "Expand ↗", expandAction: () => { renderConverter(); openModal("pdfConverterModal"); } },
-    boot:     { label: "Startup & Boot", expandLabel: "Guide ↗", expandAction: () => { document.getElementById("chkStartAsBubble").checked = Boolean(state.startAsBubble); openModal("setupModal"); } },
-    backup:   { label: "Data Backup", expandLabel: "Manage ↗", expandAction: () => { document.getElementById("backupError").classList.add("hidden"); document.getElementById("confirmResetRow").classList.add("hidden"); document.getElementById("backupFileInput").value = ""; openModal("backupModal"); } }
+    boot:     { label: "Startup & Boot", expandLabel: "Guide ↗", expandAction: () => { document.getElementById("chkStartAsBubble").checked = Boolean(state.startAsBubble); openHelpHubModal("boot"); } },
+    backup:   { label: "Data Backup", expandLabel: "Manage ↗", expandAction: () => { document.getElementById("backupError").classList.add("hidden"); document.getElementById("confirmResetRow").classList.add("hidden"); document.getElementById("backupFileInput").value = ""; openHelpHubModal("backup"); } },
+    drop:     { label: "Drop", expandLabel: "Open ↗", expandAction: () => { if (typeof DropSync !== "undefined") DropSync.open(); } }
   };
 
   let appSelectMode = false;
@@ -9059,7 +10211,8 @@
       { id: "timer",    name: "Focus Timer",         category: "Productivity", widgetId: "timer",    builtin: true, prominent: true, requested: false, hidden: false, desc: "Live 25 / 45 / 90 min focus countdown", url: "", notes: "" },
       { id: "pdf",      name: "PDF Converter",       category: "Creative",     widgetId: "pdf",      builtin: true, prominent: true, requested: false, hidden: false, desc: "Comic images to PDF, CBZ, or ZIP", url: "", notes: "" },
       { id: "boot",     name: "Startup & Boot",      category: "Admin",        widgetId: "boot",     builtin: true, prominent: false, requested: false, hidden: false, desc: "Bubble mode and OS auto-launch guide", url: "", notes: "" },
-      { id: "backup",   name: "Data Backup / Prep JSON", category: "Admin",    widgetId: "backup",   builtin: true, prominent: false, requested: false, hidden: false, desc: "Export or restore dashboard JSON backup", url: "", notes: "" }
+      { id: "backup",   name: "Data Backup / Prep JSON", category: "Admin",    widgetId: "backup",   builtin: true, prominent: false, requested: false, hidden: false, desc: "Export or restore dashboard JSON backup", url: "", notes: "" },
+      { id: "drop",     name: "Drop",                    category: "Productivity", widgetId: "drop", builtin: true, prominent: true,  requested: false, hidden: false, desc: "Two-way file drop via Google Drive", url: "", notes: "" }
     ];
   }
 
@@ -9113,6 +10266,7 @@
     if (wid === "pdf") renderMiniPdfWidget();
     if (wid === "boot") renderMiniBootWidget();
     if (wid === "backup") renderMiniBackupWidget();
+    if (wid === "drop" && typeof DropSync !== "undefined") DropSync.render();
     if (wid === "timer") renderTimer();
   }
 
@@ -9200,14 +10354,18 @@
     }
     if (tile.widgetId === "boot") {
       document.getElementById("chkStartAsBubble").checked = Boolean(state.startAsBubble);
-      openModal("setupModal");
+      openHelpHubModal("boot");
+      return;
+    }
+    if (tile.widgetId === "drop") {
+      if (typeof DropSync !== "undefined") DropSync.open();
       return;
     }
     if (tile.widgetId === "backup") {
       document.getElementById("backupError").classList.add("hidden");
       document.getElementById("confirmResetRow").classList.add("hidden");
       document.getElementById("backupFileInput").value = "";
-      openModal("backupModal");
+      openHelpHubModal("backup");
       return;
     }
     if (tile.url) {
@@ -9265,12 +10423,14 @@
               ? `<span class="tile-select-dot" aria-hidden="true">${isSelected ? "✓" : ""}</span>`
               : `<span class="tool-dot"></span>`;
             const reqBadge = t.requested ? `<span class="tile-req-badge">Requested</span>` : "";
+            const dropBadge = (t.id === "drop" && typeof DropSync !== "undefined" && DropSync.files.length > 0)
+              ? `<span class="drop-wait-badge">${DropSync.files.length}</span>` : "";
             const swapBtn = (!appSelectMode && t.widgetId && WIDGET_META[t.widgetId])
               ? `<button type="button" class="tool-swap-btn" data-swap-widget="${escapeHtml(t.widgetId)}" title="Swap into top widget slot" aria-label="Swap ${escapeHtml(t.name)} into active widget slot">⇄</button>`
               : "";
             const tileColor = t.color || (state.categoryColors && state.categoryColors[cat]) || "#4C8BF5";
             return `<div class="${cls}" style="--block-color:${escapeHtml(tileColor)};" draggable="${appSelectMode ? "false" : "true"}" data-app-id="${escapeHtml(t.id)}" data-widget-id="${escapeHtml(t.widgetId || "")}" title="${escapeHtml(t.desc || t.name)}">
-              <button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${reqBadge}</button>${swapBtn}
+              <button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${dropBadge}${reqBadge}</button>${swapBtn}
             </div>`;
           }).join("");
 
@@ -9525,7 +10685,7 @@
     document.getElementById("miniMinimizeBtn").addEventListener("click", () => enterBubbleMode(true));
     document.getElementById("miniOpenSetupBtn").addEventListener("click", () => {
       document.getElementById("chkStartAsBubble").checked = Boolean(state.startAsBubble);
-      openModal("setupModal");
+      openHelpHubModal("boot");
     });
 
     // Mini Backup widget controls
@@ -9537,7 +10697,7 @@
       document.getElementById("backupError").classList.add("hidden");
       document.getElementById("confirmResetRow").classList.add("hidden");
       document.getElementById("backupFileInput").value = "";
-      openModal("backupModal");
+      openHelpHubModal("backup");
     });
 
     // Select Mode buttons
@@ -10233,6 +11393,7 @@ Content-Type: application/json
         goals: (state.goals || []).map(g => ({ id: g.id, title: g.title, subtitle: g.subtitle || "", doneCount: (g.tasks || []).filter(t => t.done).length, totalCount: (g.tasks || []).length })),
         notes: "",
         scheduleOverrides: (state.dayOverrides && typeof state.dayOverrides === "object") ? state.dayOverrides : {},
+        customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
         deletedIds: this.pruneDeletedIds(state.deletedIds)
       };
     },
@@ -10290,6 +11451,21 @@ Content-Type: application/json
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.userTasks)) {
             this.mergeUserTasksIntoGoals(remoteParsed.userTasks);
           }
+          if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.customSprints)) {
+            const spMap = new Map();
+            remoteParsed.customSprints.forEach(s => {
+              if (s && s.id && !this.isTombstoned(s, state.deletedIds)) spMap.set(s.id, { ...s });
+            });
+            (Array.isArray(state.customSprints) ? state.customSprints : []).forEach(s => {
+              if (!s || !s.id || this.isTombstoned(s, state.deletedIds)) return;
+              const prev = spMap.get(s.id);
+              if (!prev || (Date.parse(s.updatedAt || s.createdAt || 0) || 0) >= (Date.parse(prev.updatedAt || prev.createdAt || 0) || 0)) {
+                spMap.set(s.id, { ...s });
+              }
+            });
+            state.customSprints = Array.from(spMap.values());
+            renderBanner();
+          }
           if (!Array.isArray(remoteParsed) && remoteParsed.scheduleOverrides && typeof remoteParsed.scheduleOverrides === "object") {
             state.dayOverrides = this.mergeScheduleOverrides(state.dayOverrides, remoteParsed.scheduleOverrides);
             renderBanner();
@@ -10338,6 +11514,9 @@ Content-Type: application/json
             // Never fail Drive sync if Calendar API or scope isn't ready
           }
         }
+        if (typeof DropSync !== "undefined") {
+          try { await DropSync.listFiles(this, false); } catch (_) {}
+        }
         this.setStatus("synced", "Synced", `Synced with prep.json at ${this.meta.lastSyncedAt}.`, "ok");
       } catch (err) {
         this.setStatus("error", "Sync err", err.message || "Could not sync with Drive.", "error");
@@ -10385,7 +11564,7 @@ Content-Type: application/json
         document.getElementById("backupError").classList.add("hidden");
         document.getElementById("confirmResetRow").classList.add("hidden");
         document.getElementById("backupFileInput").value = "";
-        openModal("backupModal");
+        openHelpHubModal("backup");
       });
     }
   };
@@ -10675,9 +11854,11 @@ Content-Type: application/json
       const restore = document.getElementById("btnRestoreTicker");
       if (!bar) return;
       const enabled = Boolean(STUDIO_CONFIG.features.newsTicker);
-      bar.classList.toggle("hidden", !enabled || this.dismissed);
+      const showTicker = enabled && !this.dismissed;
+      bar.classList.toggle("hidden", !showTicker);
+      document.body.classList.toggle("has-fixed-ticker", showTicker);
       if (restore) restore.classList.toggle("hidden", !enabled || !this.dismissed);
-      if (!enabled || this.dismissed) return;
+      if (!showTicker) return;
 
       const track = document.getElementById("newsTickerTrack");
       if (!track) return;
@@ -10885,13 +12066,440 @@ Content-Type: application/json
       mark.setAttribute("aria-pressed", isDay ? "true" : "false");
       mark.innerHTML = isDay ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="4.9" y1="19.1" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.1" y2="4.9"></line></svg>` : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
     }
-    const bub = document.getElementById("bubbleDayNightIcon");
-    if (bub) {
-      bub.innerHTML = isDay ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="4.9" y1="19.1" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.1" y2="4.9"></line></svg>` : `<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
-      bub.style.color = isDay ? "#F6C945" : "#E8F0FE";
-    }
+
   }
   
+  const DropSync = {
+    PARENT_FOLDER_ID: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
+    FOLDER_NAME: "STUDIO Drop",
+    dropFolderId: null,
+    files: [],
+    uploading: false,
+    formatSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return n + " B";
+      if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+      return (n / 1048576).toFixed(1) + " MB";
+    },
+    async findDropFolder(driveSync) {
+      if (this.dropFolderId) return this.dropFolderId;
+      const q1 = encodeURIComponent(`name = '${this.FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+      let res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q1}&fields=files(id,name)&pageSize=5`);
+      if (res.ok) {
+        const d = await res.json();
+        if (d.files && d.files.length) {
+          this.dropFolderId = d.files[0].id;
+          return this.dropFolderId;
+        }
+      }
+      const q2 = encodeURIComponent(`appProperties has { key='studioDrop' and value='1' } and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+      res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q2}&fields=files(id,name)&pageSize=5`);
+      if (res.ok) {
+        const d = await res.json();
+        if (d.files && d.files.length) {
+          this.dropFolderId = d.files[0].id;
+          return this.dropFolderId;
+        }
+      }
+      return null;
+    },
+    async findOrCreateDropFolder(driveSync) {
+      const existing = await this.findDropFolder(driveSync);
+      if (existing) return existing;
+      const parentId = (driveSync.meta && driveSync.meta.folderId) || this.PARENT_FOLDER_ID;
+      let res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: this.FOLDER_NAME,
+          mimeType: "application/vnd.google-apps.folder",
+          parents: parentId ? [parentId] : undefined,
+          appProperties: { studioDrop: "1" }
+        })
+      });
+      if (!res.ok && parentId) {
+        res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: this.FOLDER_NAME,
+            mimeType: "application/vnd.google-apps.folder",
+            appProperties: { studioDrop: "1" }
+          })
+        });
+      }
+      if (!res.ok) throw new Error(`Could not create Drop folder (${res.status})`);
+      const created = await res.json();
+      this.dropFolderId = created.id;
+      return this.dropFolderId;
+    },
+    async listFiles(driveSync, createIfMissing = false) {
+      if (!driveSync || !driveSync.hasValidToken()) {
+        this.files = [];
+        this.render();
+        return;
+      }
+      const folderId = createIfMissing ? await this.findOrCreateDropFolder(driveSync) : await this.findDropFolder(driveSync);
+      if (!folderId) {
+        this.files = [];
+        this.render();
+        return;
+      }
+      const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+      const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,size,mimeType,createdTime,appProperties)&orderBy=createdTime%20desc&pageSize=30`);
+      if (res.status === 401 || !res.ok) return;
+      const data = await res.json();
+      this.files = Array.isArray(data.files) ? data.files : [];
+      this.render();
+    },
+    async uploadFiles(driveSync, fileList) {
+      if (!fileList || !fileList.length) return;
+      if (!driveSync.hasValidToken()) {
+        showToast("Sign in to Google Drive to send & receive files.");
+        this.render();
+        return;
+      }
+      this.uploading = true;
+      this.render();
+      try {
+        const folderId = await this.findOrCreateDropFolder(driveSync);
+        for (const file of Array.from(fileList)) {
+          const boundary = "-------studioDrop" + Date.now() + Math.random().toString(36).slice(2);
+          const metadata = {
+            name: file.name,
+            parents: [folderId],
+            appProperties: { studioDrop: "1", uploadedFrom: "desktop" }
+          };
+          const body = new Blob([
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+            `--${boundary}\r\nContent-Type: ${file.type || "application/octet-stream"}\r\n\r\n`,
+            file,
+            `\r\n--${boundary}--`
+          ], { type: `multipart/related; boundary=${boundary}` });
+          const res = await driveSync.driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size,mimeType,createdTime,appProperties", {
+            method: "POST",
+            body
+          });
+          if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+          const created = await res.json();
+          this.files.unshift(created);
+        }
+        showToast(fileList.length === 1 ? "Sent to STUDIO Drop." : `Sent ${fileList.length} files to STUDIO Drop.`);
+      } catch (err) {
+        showToast(err.message || "Could not upload file.");
+      } finally {
+        this.uploading = false;
+        this.render();
+      }
+    },
+    async downloadAndDelete(driveSync, fileId, fileName) {
+      if (!driveSync.hasValidToken()) {
+        showToast("Sign in to Google Drive first.");
+        return;
+      }
+      try {
+        const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+        if (!res.ok) throw new Error(`Download failed (${res.status})`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName || "download";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
+        this.files = this.files.filter(f => f.id !== fileId);
+        this.render();
+        showToast("Downloaded & cleared from Drive.");
+      } catch (err) {
+        showToast(err.message || "Could not download file.");
+      }
+    },
+    async deleteFile(driveSync, fileId) {
+      if (!driveSync.hasValidToken()) return;
+      try {
+        await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
+        this.files = this.files.filter(f => f.id !== fileId);
+        this.render();
+        showToast("Removed from Drop.");
+      } catch (err) {
+        showToast("Could not remove file.");
+      }
+    },
+    renderListInto(el, connected) {
+      if (!el) return;
+      if (!connected) {
+        el.innerHTML = `<div class="studio-drop-empty">Sign in to Google Drive to send &amp; receive files.</div>`;
+        return;
+      }
+      if (!this.files.length) {
+        el.innerHTML = `<div class="studio-drop-empty">No waiting files</div>`;
+        return;
+      }
+      el.innerHTML = this.files.map(f => {
+        const safeName = escapeHtml(f.name || "file");
+        const safeId = escapeHtml(f.id || "");
+        return `<div class="studio-drop-row">
+          <div class="studio-drop-meta">
+            <div class="studio-drop-name" title="${safeName}">${safeName}</div>
+            <div class="studio-drop-size">${this.formatSize(f.size)}</div>
+          </div>
+          <button type="button" class="studio-drop-dl" data-drop-dl="${safeId}" data-drop-name="${safeName}">Download</button>
+          <button type="button" class="studio-drop-rm" data-drop-rm="${safeId}" aria-label="Remove ${safeName}" title="Remove">×</button>
+        </div>`;
+      }).join("");
+    },
+    render() {
+      const connected = typeof DriveSync !== "undefined" && DriveSync.hasValidToken();
+      const note = document.getElementById("desktopDropAuthNote");
+      if (note) note.classList.toggle("hidden", connected);
+      ["desktopDropzoneBtn", "miniDropzoneBtn"].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle("is-uploading", this.uploading);
+      });
+      ["desktopDropzonePlus", "miniDropzonePlus"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = this.uploading ? "…" : "+";
+      });
+      this.renderListInto(document.getElementById("desktopDropFileList"), connected);
+      this.renderListInto(document.getElementById("miniDropFileList"), connected);
+      renderToolsDock();
+    },
+    open() {
+      this.render();
+      openModal("dropModal");
+      if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken()) {
+        this.listFiles(DriveSync, false).catch(() => {});
+      }
+    },
+    bindDropzone(dzId, inp) {
+      const dz = document.getElementById(dzId);
+      if (!dz || !inp) return;
+      dz.addEventListener("click", () => { if (!this.uploading) inp.click(); });
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("is-dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          this.uploadFiles(DriveSync, e.dataTransfer.files);
+        }
+      });
+    },
+    bindList(listId) {
+      document.getElementById(listId)?.addEventListener("click", (e) => {
+        const dl = e.target.closest("[data-drop-dl]");
+        if (dl) {
+          this.downloadAndDelete(DriveSync, dl.dataset.dropDl, dl.dataset.dropName);
+          return;
+        }
+        const rm = e.target.closest("[data-drop-rm]");
+        if (rm) {
+          this.deleteFile(DriveSync, rm.dataset.dropRm);
+        }
+      });
+    },
+    init() {
+      const inp = document.getElementById("desktopDropFileInput");
+      if (inp) {
+        inp.addEventListener("change", () => {
+          if (inp.files && inp.files.length) this.uploadFiles(DriveSync, inp.files);
+          inp.value = "";
+        });
+      }
+      this.bindDropzone("desktopDropzoneBtn", inp);
+      this.bindDropzone("miniDropzoneBtn", inp);
+      this.bindList("desktopDropFileList");
+      this.bindList("miniDropFileList");
+      this.render();
+    }
+  };
+
+  const D_PENCIL_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
+  let _dRenderedTimelineBlocks = [];
+  let _dBlockEditState = null;
+  let _dBeTarget = "local";
+  let _dBeScope = "day";
+  let _dBeColor = "";
+
+  function dLayoutOverlapColumns(items) {
+    const sorted = items.slice().sort((a, b) => (a.startMin - b.startMin) || ((b.endMin - b.startMin) - (a.endMin - a.startMin)));
+    const placed = [];
+    let cluster = [];
+    let clusterEnd = -1;
+    const flush = () => {
+      if (!cluster.length) return;
+      const colEnds = [];
+      cluster.forEach(ev => {
+        let col = colEnds.findIndex(end => end <= ev.startMin);
+        if (col === -1) { col = colEnds.length; colEnds.push(ev.endMin); }
+        else colEnds[col] = ev.endMin;
+        ev._col = col;
+      });
+      const total = Math.max(1, colEnds.length);
+      cluster.forEach(ev => { ev._cols = total; placed.push(ev); });
+      cluster = [];
+      clusterEnd = -1;
+    };
+    sorted.forEach(raw => {
+      const ev = { ...raw, startMin: Math.max(0, raw.startMin || 0), endMin: Math.min(1440, Math.max((raw.startMin || 0) + 15, raw.endMin || ((raw.startMin || 0) + 60))) };
+      if (cluster.length && ev.startMin >= clusterEnd) flush();
+      cluster.push(ev);
+      clusterEnd = Math.max(clusterEnd, ev.endMin);
+    });
+    flush();
+    return placed;
+  }
+
+  function renderDesktopDayTimeline(container, blocks, isToday, minsNow) {
+    const pxPerMin = 52 / 60;
+    const fmtHr = (h) => h === 0 ? "12 AM" : (h < 12 ? `${h} AM` : (h === 12 ? "12 PM" : `${h - 12} PM`));
+    let hoursHtml = "";
+    for (let h = 0; h < 24; h++) {
+      hoursHtml += `<div class="d-tl-hour-row" style="top:${h * 52}px;">
+        <div class="d-tl-hour-label">${fmtHr(h)}</div>
+        <div class="d-tl-hour-slot" data-dtl-hour="${h}" title="Click to add block at ${fmtHr(h)}"></div>
+      </div>`;
+    }
+    const items = dLayoutOverlapColumns(blocks);
+    _dRenderedTimelineBlocks = items;
+    const eventsHtml = items.map(b => {
+      const top = b.startMin * pxPerMin;
+      const height = Math.max(24, (b.endMin - b.startMin) * pxPerMin - 2);
+      const colW = 100 / b._cols;
+      const leftPct = b._col * colW;
+      const customStyle = b.color
+        ? `border-left-color:${escapeHtml(b.color)};border-color:${escapeHtml(b.color)}88;background:${escapeHtml(b.color)}2b;`
+        : "";
+      return `<div class="d-tl-block ${b.isGcal ? "is-gcal" : "is-studio"}" style="top:${top}px;height:${height}px;left:${leftPct}%;width:calc(${colW}% - 3px);${customStyle}" data-dtl-id="${escapeHtml(b.id)}">
+        <div class="d-tl-block-title">${escapeHtml(b.title)}</div>
+        ${height >= 36 ? `<div class="d-tl-block-time">${escapeHtml(b.range || formatRange(b.startMin, b.endMin))}</div>` : ""}
+        <button type="button" class="d-tl-block-edit" data-dtl-edit="${escapeHtml(b.id)}" aria-label="Edit block" title="Edit">${D_PENCIL_SVG}</button>
+      </div>`;
+    }).join("");
+    const nowLine = isToday ? `<div class="d-tl-now-line" style="top:${minsNow * pxPerMin}px;"></div>` : "";
+    container.innerHTML = `${hoursHtml}<div class="d-tl-events-layer">${eventsHtml}</div>${nowLine}`;
+    const scroller = document.getElementById("desktopTlScroll");
+    if (scroller && !scroller.dataset.autoScrolled) {
+      scroller.dataset.autoScrolled = "1";
+      const targetHr = isToday ? Math.max(0, new Date().getHours() - 1) : 7;
+      setTimeout(() => { scroller.scrollTop = targetHr * 52; }, 20);
+    }
+  }
+
+  function syncDesktopBlockEditorUI() {
+    document.querySelectorAll("#dBeTargetToggle button").forEach(b => b.classList.toggle("active", b.dataset.dbeTarget === _dBeTarget));
+    document.querySelectorAll("#dBeScopeWrap button").forEach(b => b.classList.toggle("active", b.dataset.dbeScope === _dBeScope));
+    document.querySelectorAll("#dBeSwatches button").forEach(b => b.classList.toggle("active", (b.dataset.dbeColor || "") === _dBeColor));
+    const ci = document.getElementById("dBeColorCustom");
+    if (ci && _dBeColor) ci.value = _dBeColor;
+  }
+
+  function openDesktopBlockEditor(opts) {
+    _dBlockEditState = opts || { mode: "new", startMin: 540, endMin: 600 };
+    const st = _dBlockEditState;
+    const isRec = Boolean((state.recurringBlocks || []).some(rb => rb.id === st.id));
+    st.isRec = isRec;
+    document.getElementById("dBeTitleHead").textContent = st.mode === "new" ? "Add Block" : "Edit Block";
+    document.getElementById("dBeTitle").value = st.title || "";
+    document.getElementById("dBeStart").value = minsToTimeInput(st.startMin ?? 540);
+    document.getElementById("dBeEnd").value = minsToTimeInput(st.endMin ?? 600);
+    _dBeTarget = st.isGcal ? "gcal" : "local";
+    _dBeScope = "day";
+    _dBeColor = st.color || "";
+    document.getElementById("dBeScopeWrap")?.classList.toggle("hidden", !isRec || st.mode === "new");
+    document.getElementById("btnDBeDelete")?.classList.toggle("hidden", st.mode === "new");
+    syncDesktopBlockEditorUI();
+    openModal("desktopBlockEditModal");
+  }
+
+  function initDesktopTimelineEditor() {
+    document.getElementById("btnDesktopTlQuickAdd")?.addEventListener("click", () => {
+      const h = new Date().getHours();
+      openDesktopBlockEditor({ mode: "new", startMin: h * 60, endMin: Math.min(1440, (h + 1) * 60) });
+    });
+    document.getElementById("schedDayList")?.addEventListener("click", (e) => {
+      const slot = e.target.closest("[data-dtl-hour]");
+      if (slot) {
+        const h = Number(slot.dataset.dtlHour) || 9;
+        openDesktopBlockEditor({ mode: "new", startMin: h * 60, endMin: Math.min(1440, (h + 1) * 60) });
+        return;
+      }
+      const blk = e.target.closest("[data-dtl-edit], [data-dtl-id]");
+      if (blk) {
+        const id = blk.dataset.dtlEdit || blk.dataset.dtlId;
+        const ev = _dRenderedTimelineBlocks.find(x => x.id === id);
+        if (ev) openDesktopBlockEditor({ ...ev, mode: "edit" });
+      }
+    });
+    document.querySelectorAll("#dBeTargetToggle button").forEach(b => b.addEventListener("click", () => { _dBeTarget = b.dataset.dbeTarget; syncDesktopBlockEditorUI(); }));
+    document.querySelectorAll("#dBeScopeWrap button").forEach(b => b.addEventListener("click", () => { _dBeScope = b.dataset.dbeScope; syncDesktopBlockEditorUI(); }));
+    document.querySelectorAll("#dBeSwatches button").forEach(b => b.addEventListener("click", () => { _dBeColor = b.dataset.dbeColor || ""; syncDesktopBlockEditorUI(); }));
+    document.getElementById("dBeColorCustom")?.addEventListener("input", (e) => { _dBeColor = e.target.value; syncDesktopBlockEditorUI(); });
+    document.getElementById("btnDBeSave")?.addEventListener("click", async () => {
+      const title = document.getElementById("dBeTitle").value.trim();
+      const sMin = timeInputToMins(document.getElementById("dBeStart").value);
+      const eMin = timeInputToMins(document.getElementById("dBeEnd").value);
+      if (!title || eMin <= sMin) { showToast("Enter a title and valid time range."); return; }
+      const st = _dBlockEditState || { mode: "new" };
+      if (st.isRec && _dBeScope === "all") {
+        const rb = (state.recurringBlocks || []).find(x => x.id === st.id);
+        if (rb) { rb.title = title; rb.startMin = sMin; rb.endMin = eMin; rb.color = _dBeColor; }
+      } else {
+        if (!state.dayOverrides) state.dayOverrides = {};
+        if (!Array.isArray(state.dayOverrides[schedSelectedDateKey])) {
+          state.dayOverrides[schedSelectedDateKey] = buildDayBlocks(parseDateKey(schedSelectedDateKey)).filter(b => !b.isGcal).map(b => ({ ...b }));
+        }
+        const arr = state.dayOverrides[schedSelectedDateKey];
+        if (st.mode === "new") {
+          let gcalEventId = "";
+          if (_dBeTarget === "gcal" && typeof CalendarSync !== "undefined" && DriveSync.hasValidToken()) {
+            try {
+              const created = await CalendarSync.createEvent(title, schedSelectedDateKey, sMin, eMin);
+              if (created && created.id) gcalEventId = created.id;
+            } catch (_) {}
+          }
+          arr.push({ id: uid("ov"), title, startMin: sMin, endMin: eMin, color: _dBeColor, gcalEventId });
+        } else {
+          const existing = arr.find(x => x.id === st.id);
+          if (existing) { existing.title = title; existing.startMin = sMin; existing.endMin = eMin; existing.color = _dBeColor; }
+          else arr.push({ id: st.id || uid("ov"), title, startMin: sMin, endMin: eMin, color: _dBeColor });
+          if (st.gcalEventId && typeof CalendarSync !== "undefined" && DriveSync.hasValidToken()) {
+            try { await CalendarSync.updateEvent(st.gcalEventId, title, schedSelectedDateKey, sMin, eMin, st.calendarId); } catch (_) {}
+          }
+        }
+      }
+      saveState();
+      closeModal("desktopBlockEditModal");
+      renderBanner();
+      renderScheduleModal();
+      showToast("Saved.");
+    });
+    document.getElementById("btnDBeDelete")?.addEventListener("click", async () => {
+      const st = _dBlockEditState;
+      if (!st) return;
+      if (st.isRec && _dBeScope === "all") {
+        state.recurringBlocks = (state.recurringBlocks || []).filter(x => x.id !== st.id);
+      } else {
+        if (!state.dayOverrides) state.dayOverrides = {};
+        if (!Array.isArray(state.dayOverrides[schedSelectedDateKey])) {
+          state.dayOverrides[schedSelectedDateKey] = buildDayBlocks(parseDateKey(schedSelectedDateKey)).filter(b => !b.isGcal).map(b => ({ ...b }));
+        }
+        state.dayOverrides[schedSelectedDateKey] = state.dayOverrides[schedSelectedDateKey].filter(x => x.id !== st.id);
+        if (st.gcalEventId && typeof CalendarSync !== "undefined" && DriveSync.hasValidToken()) {
+          try { await CalendarSync.deleteEvent(st.gcalEventId, st.calendarId); } catch (_) {}
+        }
+      }
+      saveState();
+      closeModal("desktopBlockEditModal");
+      renderBanner();
+      renderScheduleModal();
+      showToast("Deleted.");
+    });
+  }
+
     /* ---------------- Boot ---------------- */
   function init() {
     const params = new URLSearchParams(window.location.search);
@@ -10905,6 +12513,21 @@ Content-Type: application/json
     bindEvents();
     bindConverterEvents();
     DriveSync.initUI();
+    const headerLogoSpinBtn = document.getElementById("headerLogoSpinBtn");
+    if (headerLogoSpinBtn) {
+      const logoImg = headerLogoSpinBtn.querySelector(".header-ring-logo");
+      if (logoImg) {
+        headerLogoSpinBtn.addEventListener("click", () => {
+          if (logoImg.classList.contains("is-spinning")) return;
+          logoImg.classList.add("is-spinning");
+        });
+        logoImg.addEventListener("animationend", () => {
+          logoImg.classList.remove("is-spinning");
+        });
+      }
+    }
+    DropSync.init();
+    initDesktopTimelineEditor();
     NewsTicker.init();
     if (forceBubble || state.startAsBubble) {
       enterBubbleMode(true);
