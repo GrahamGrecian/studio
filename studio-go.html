@@ -2688,24 +2688,28 @@
     overflow: hidden;
   }
   .go-feed-lead {
+    position: relative;
+    z-index: 2;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 3px 8px;
+    padding: 3px 9px;
     border-radius: 999px;
     font-size: 9.5px;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #1E5FD4;
-    background: rgba(30, 95, 212, 0.10);
-    border: 1px solid rgba(30, 95, 212, 0.24);
+    background: #EEF4FD;
+    border: 1px solid rgba(30, 95, 212, 0.28);
+    box-shadow: 0 0 0 4px rgba(248, 250, 253, 0.92);
   }
   html[data-theme="night"] .go-feed-lead {
     color: #FFE066;
-    background: rgba(255, 224, 102, 0.08);
-    border-color: rgba(255, 224, 102, 0.32);
+    background: #000000;
+    border-color: rgba(255, 224, 102, 0.36);
+    box-shadow: 0 0 0 4px #000000;
   }
   .go-feed-dot {
     width: 6px;
@@ -2724,8 +2728,10 @@
     min-width: 0;
     overflow: hidden;
     position: relative;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    z-index: 1;
+    margin-left: 2px;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 14px, #000 calc(100% - 14px), transparent 100%);
   }
   .go-feed-track {
     display: inline-flex;
@@ -4021,7 +4027,7 @@
 <body>
   <div class="go-feed-ticker" id="goFeedTicker" role="region" aria-label="STUDIO Feed">
     <div class="go-feed-inner">
-      <span class="go-feed-lead" aria-hidden="true"><span class="go-feed-dot"></span>FEED</span>
+      <span class="go-feed-lead" id="goFeedBadge" aria-hidden="true"><span class="go-feed-dot"></span>FEED</span>
       <div class="go-feed-viewport">
         <div class="go-feed-track" id="goFeedTrack"></div>
       </div>
@@ -7107,10 +7113,22 @@ Content-Type: application/json
     headlines: [],
     activeItem: null,
     defaultHeadlines() {
+      const connected = (typeof DriveSync !== "undefined" && typeof DriveSync.hasValidToken === "function" && DriveSync.hasValidToken());
+      if (connected) {
+        return [
+          {
+            id: "default-feed-connected",
+            tag: "",
+            text: "No feed items yet — tap Sync or check news.json",
+            detail: "Google Drive is connected, but no readable news.json headlines were returned yet. Make sure news.json is inside STUDIO Sync and accessible to this app, then tap Sync.",
+            url: STUDIO_CONFIG.syncFolderUrl || ""
+          }
+        ];
+      }
       return [
         {
           id: "default-feed-1",
-          tag: "FEED",
+          tag: "",
           text: "Connect Drive to load live feed",
           detail: "Connect Google Drive from the sync button to pull the latest headlines from STUDIO Sync/news.json.",
           url: STUDIO_CONFIG.syncFolderUrl || ""
@@ -7143,7 +7161,7 @@ Content-Type: application/json
           }
         }
       } catch (_) {}
-      this.headlines = this.defaultHeadlines();
+      this.headlines = [];
     },
     saveCache(list) {
       const clean = (Array.isArray(list) ? list : [])
@@ -7179,9 +7197,13 @@ Content-Type: application/json
       if (!track) return;
       const items = (this.headlines && this.headlines.length > 0) ? this.headlines : this.defaultHeadlines();
       const single = items.map((h, idx) => {
-        const tag = String(h.tag || "NEWS").toUpperCase();
+        const rawTag = String(h.tag || "").trim().toUpperCase();
+        const showTag = Boolean(rawTag && rawTag !== "FEED");
+        const tagHtml = showTag
+          ? `<span class="go-feed-tag ${this.tagClass(rawTag)}">${this.escape(rawTag)}</span>`
+          : "";
         return `<button type="button" class="go-feed-item" data-feed-idx="${idx}">`
-          + `<span class="go-feed-tag ${this.tagClass(tag)}">${this.escape(tag)}</span>`
+          + tagHtml
           + `<span>${this.escape(h.text)}</span>`
           + `</button><span class="go-feed-sep" aria-hidden="true">•</span>`;
       }).join("");
@@ -7196,21 +7218,32 @@ Content-Type: application/json
       const fileName = STUDIO_CONFIG.newsFileName || "news.json";
       let fileId = "";
       try {
-        const q = encodeURIComponent(`name='${fileName.replace(/'/g, "\'")}' and '${folderId}' in parents and trashed=false`);
-        const findRes = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&pageSize=5`);
+        // Match desktop STUDIO query: search news.json globally (not restricted to parent) ordered by newest
+        const q = encodeURIComponent(`name='${fileName.replace(/'/g, "\'")}' and trashed=false`);
+        const findRes = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,parents)&pageSize=5`);
         if (findRes.ok) {
           const data = await findRes.json();
-          if (data && Array.isArray(data.files) && data.files[0] && data.files[0].id) {
-            fileId = data.files[0].id;
-          }
+          const files = (data && Array.isArray(data.files)) ? data.files : [];
+          const inFolder = files.find(f => Array.isArray(f.parents) && f.parents.includes(folderId));
+          if (inFolder && inFolder.id) fileId = inFolder.id;
+          else if (files[0] && files[0].id) fileId = files[0].id;
         }
       } catch (_) {}
       if (!fileId) fileId = STUDIO_CONFIG.newsFileId || "";
-      if (!fileId) return false;
+      if (!fileId) {
+        this.render();
+        return false;
+      }
       const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
-      if (!res.ok) return false;
+      if (!res.ok) {
+        this.render();
+        return false;
+      }
       const rawText = await res.text();
-      if (!rawText || !rawText.trim()) return false;
+      if (!rawText || !rawText.trim()) {
+        this.render();
+        return false;
+      }
       const parsed = JSON.parse(rawText);
       const list = Array.isArray(parsed)
         ? parsed
@@ -7219,6 +7252,7 @@ Content-Type: application/json
         this.render();
         return true;
       }
+      this.render();
       return false;
     },
     isOpen() {
@@ -7234,10 +7268,11 @@ Content-Type: application/json
       const headEl = document.getElementById("newsDetailHeadline");
       const bodyEl = document.getElementById("newsDetailBody");
       const linkEl = document.getElementById("newsDetailLink");
-      const tag = String(item.tag || "NEWS").toUpperCase();
+      const tag = String(item.tag || "").trim().toUpperCase();
       if (tagEl) {
-        tagEl.textContent = tag;
-        tagEl.className = `go-feed-tag ${this.tagClass(tag)}`.trim();
+        const displayTag = tag && tag !== "FEED" ? tag : "FEED";
+        tagEl.textContent = displayTag;
+        tagEl.className = `go-feed-tag ${this.tagClass(displayTag)}`.trim();
       }
       if (headEl) headEl.textContent = item.text || "";
       if (bodyEl) bodyEl.textContent = item.detail || item.text || "";
@@ -7276,6 +7311,12 @@ Content-Type: application/json
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && this.isOpen()) this.closeDetail();
       });
+      // Immediately pull news.json on load if Drive is already connected
+      setTimeout(() => {
+        if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken && DriveSync.hasValidToken()) {
+          this.syncFromDrive(DriveSync).catch(() => {});
+        }
+      }, 0);
     }
   };
   FeedTicker.init();
