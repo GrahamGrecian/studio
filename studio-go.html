@@ -4187,84 +4187,64 @@
     }
   }
 
-  /* Minimal GPU-composited Pull-to-Refresh indicator (works when scroll-locked or at top) */
-  .go-ptr-indicator {
+  /* Thin symmetrical Pull-to-Refresh bar directly below ticker: narrows to centered dot, expands on release */
+  .go-ptr-bar-wrap {
     position: fixed;
-    top: calc(max(10px, env(safe-area-inset-top)) - 48px);
-    left: 50%;
-    z-index: 160;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
+    top: var(--ptr-top, 38px);
+    left: 0;
+    right: 0;
+    z-index: 72;
+    height: 10px;
+    padding: 0 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     pointer-events: none;
+    box-sizing: border-box;
+  }
+  .go-ptr-bar {
+    width: 100%;
+    height: 3.5px;
+    border-radius: 999px;
     opacity: 0;
-    transform: translate3d(-50%, 0px, 0) scale(0.72);
-    background: rgba(255, 255, 255, 0.88);
-    border: 1.5px solid rgba(30, 95, 212, 0.30);
-    color: #1E5FD4;
-    box-shadow: 0 8px 20px rgba(24, 52, 102, 0.16);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, border-color 180ms ease, color 180ms ease, background 180ms ease;
-    will-change: transform, opacity;
+    /* Exact symmetrical mirror of desktop STUDIO progress bar gradient (#4C8BF5 -> #F6C945) */
+    background: linear-gradient(90deg, #4C8BF5 0%, #F6C945 50%, #4C8BF5 100%);
+    box-shadow: 0 0 8px rgba(76, 139, 245, 0.30);
+    transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1), height 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease, background 180ms ease, box-shadow 180ms ease;
+    will-change: width, opacity;
   }
-  .go-ptr-indicator.is-dragging {
-    transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
+  .go-ptr-bar.is-dragging {
+    transition: background 180ms ease, box-shadow 180ms ease;
   }
-  .go-ptr-indicator.is-ready {
-    background: rgba(255, 244, 179, 0.96);
-    border-color: rgba(194, 134, 0, 0.62);
-    color: #A86D00;
-    box-shadow: 0 8px 22px rgba(194, 134, 0, 0.22);
+  .go-ptr-bar.is-ready {
+    background: #F6C945;
+    box-shadow: 0 0 12px rgba(246, 201, 69, 0.65);
   }
-  html[data-theme="night"] .go-ptr-indicator {
-    background: rgba(8, 12, 22, 0.94);
-    border-color: rgba(76, 139, 245, 0.56);
-    color: #7ab0ff;
-    box-shadow: 0 0 14px rgba(76, 139, 245, 0.26), 0 8px 22px rgba(0, 0, 0, 0.65);
+  html[data-theme="night"] .go-ptr-bar {
+    box-shadow: 0 0 10px rgba(76, 139, 245, 0.42);
   }
-  html[data-theme="night"] .go-ptr-indicator.is-ready {
-    background: rgba(14, 11, 4, 0.96);
-    border-color: #FFE066;
-    color: #FFE066;
-    box-shadow: 0 0 16px rgba(255, 224, 102, 0.36), 0 8px 22px rgba(0, 0, 0, 0.72);
+  html[data-theme="night"] .go-ptr-bar.is-ready {
+    background: #FFE066;
+    box-shadow: 0 0 14px rgba(255, 224, 102, 0.78);
   }
-  .go-ptr-icon {
-    width: 20px;
-    height: 20px;
-    display: block;
-    transform-origin: center center;
-  }
-  .go-ptr-indicator.is-refreshing .go-ptr-icon {
-    animation: goPtrSpin 650ms linear infinite;
-  }
-  @keyframes goPtrSpin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+  .go-ptr-bar.is-refreshing {
+    width: 100% !important;
+    height: 3.5px !important;
+    opacity: 1 !important;
+    background: linear-gradient(90deg, #4C8BF5 0%, #F6C945 50%, #4C8BF5 100%);
+    box-shadow: 0 0 12px rgba(246, 201, 69, 0.48);
   }
   @media (prefers-reduced-motion: reduce) {
-    .go-ptr-indicator {
+    .go-ptr-bar {
       transition: none !important;
-    }
-    .go-ptr-indicator.is-refreshing .go-ptr-icon {
-      animation: none !important;
     }
   }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=33">
   <script src="./studio-shared.js?v=34"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:17:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:20:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
-<div class="go-ptr-indicator" id="goPtrIndicator" aria-hidden="true">
-  <svg class="go-ptr-icon" id="goPtrIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-    <polyline points="21 3 21 9 15 9"/>
-  </svg>
-</div>
 
   <div class="go-feed-ticker" id="goFeedTicker" role="region" aria-label="STUDIO Feed">
     <div class="go-feed-inner">
@@ -4273,6 +4253,9 @@
         <div class="go-feed-track" id="goFeedTrack"></div>
       </div>
     </div>
+  </div>
+  <div class="go-ptr-bar-wrap" id="goPtrBarWrap" aria-hidden="true">
+    <div class="go-ptr-bar" id="goPtrBar"></div>
   </div>
   <div class="app">
     <!-- Single-row capture with inline robot/smiley toggle (left), circular + button (right), and Drop paperclip -->
@@ -8340,13 +8323,15 @@ Content-Type: application/json
 
 <script id="goPullToRefreshScript">
 (function () {
-  const indicator = document.getElementById("goPtrIndicator");
-  const icon = document.getElementById("goPtrIcon");
-  if (!indicator || !icon) return;
+  const wrap = document.getElementById("goPtrBarWrap");
+  const bar = document.getElementById("goPtrBar");
+  const ticker = document.getElementById("goFeedTicker");
+  if (!wrap || !bar) return;
 
   const THRESHOLD = 68;
   const MAX_PULL = 84;
   const SLOP = 8;
+  const DOT_SIZE = 7;
 
   let armed = false;
   let engaged = false;
@@ -8354,6 +8339,23 @@ Content-Type: application/json
   let startX = 0;
   let startY = 0;
   let currentPull = 0;
+
+  function syncTopOffset() {
+    if (!ticker) {
+      wrap.style.setProperty("--ptr-top", "2px");
+      return;
+    }
+    const cs = window.getComputedStyle(ticker);
+    if (cs.display === "none" || cs.visibility === "hidden") {
+      wrap.style.setProperty("--ptr-top", "2px");
+      return;
+    }
+    const bottom = Math.max(0, Math.round(ticker.getBoundingClientRect().bottom));
+    wrap.style.setProperty("--ptr-top", (bottom + 1) + "px");
+  }
+  syncTopOffset();
+  window.addEventListener("resize", syncTopOffset, { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(syncTopOffset, 90), { passive: true });
 
   function isAnyModalOpen() {
     const sel = '[aria-modal="true"], #whiteboardModalBackdrop, .sync-modal-backdrop, .modal-backdrop, .modal-overlay';
@@ -8381,37 +8383,39 @@ Content-Type: application/json
 
   function setVisual(pull, ready, dragging) {
     const clamped = Math.max(0, Math.min(MAX_PULL, pull));
-    const ratio = clamped / THRESHOLD;
-    const opacity = Math.min(1, ratio * 1.15);
-    const scale = 0.72 + (Math.min(1, ratio) * 0.28);
-    const yOffset = clamped > 0 ? (clamped + 18) : 0;
-    indicator.classList.toggle("is-dragging", Boolean(dragging));
-    indicator.classList.toggle("is-ready", Boolean(ready));
-    indicator.style.opacity = clamped > 0 ? opacity.toFixed(3) : "0";
-    indicator.style.transform = `translate3d(-50%, ${yOffset.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-    if (!refreshing) {
-      icon.style.transform = `rotate(${Math.round(Math.min(1.25, ratio) * 240)}deg)`;
-    }
+    const progress = Math.min(1, clamped / THRESHOLD);
+    const wrapW = Math.max(40, wrap.clientWidth - 20);
+    // Narrow smoothly from 100% full width down to a crisp centered dot at threshold
+    const barW = Math.max(DOT_SIZE, Math.round(wrapW - (progress * (wrapW - DOT_SIZE))));
+    const barH = progress >= 0.92 ? DOT_SIZE : (3.5 + (progress * 3.5));
+    const opacity = clamped > 0 ? Math.min(1, 0.25 + progress * 0.9) : 0;
+
+    bar.classList.toggle("is-dragging", Boolean(dragging));
+    bar.classList.toggle("is-ready", Boolean(ready));
+    bar.style.opacity = opacity.toFixed(3);
+    bar.style.width = barW + "px";
+    bar.style.height = barH.toFixed(1) + "px";
   }
 
   function reset() {
     armed = false;
     engaged = false;
     currentPull = 0;
-    indicator.classList.remove("is-dragging", "is-ready");
+    bar.classList.remove("is-dragging", "is-ready");
     if (!refreshing) {
-      indicator.style.opacity = "0";
-      indicator.style.transform = "translate3d(-50%, 0px, 0) scale(0.72)";
-      icon.style.transform = "rotate(0deg)";
+      bar.style.opacity = "0";
+      bar.style.width = "100%";
+      bar.style.height = "3.5px";
     }
   }
 
   function triggerRefresh() {
     refreshing = true;
-    indicator.classList.remove("is-dragging");
-    indicator.classList.add("is-ready", "is-refreshing");
-    indicator.style.opacity = "1";
-    indicator.style.transform = "translate3d(-50%, 76px, 0) scale(1)";
+    bar.classList.remove("is-dragging", "is-ready");
+    bar.classList.add("is-refreshing");
+    bar.style.opacity = "1";
+    bar.style.width = "100%";
+    bar.style.height = "3.5px";
     try {
       const guardKey = (window.StudioCore && window.StudioCore.UPDATE_GUARD_KEY) || "studio_reloaded_for_version_v1";
       sessionStorage.removeItem(guardKey);
@@ -8422,7 +8426,7 @@ Content-Type: application/json
       } else if (typeof location !== "undefined" && typeof location.reload === "function") {
         location.reload();
       }
-    }, 180);
+    }, 340);
   }
 
   document.addEventListener("touchstart", (e) => {
@@ -8431,6 +8435,7 @@ Content-Type: application/json
       armed = false;
       return;
     }
+    syncTopOffset();
     armed = true;
     engaged = false;
     currentPull = 0;
@@ -8449,7 +8454,6 @@ Content-Type: application/json
 
     if (!engaged) {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
-      // Never hijack horizontal swipe-to-delete or upward scrolling
       if (dy <= 0 || dy <= Math.abs(dx) * 1.4) {
         reset();
         return;
@@ -8457,7 +8461,6 @@ Content-Type: application/json
       engaged = true;
     }
 
-    // Apply gentle elastic resistance capped at MAX_PULL
     const resisted = Math.min(MAX_PULL, dy * 0.72);
     currentPull = resisted;
     setVisual(resisted, resisted >= THRESHOLD, true);
@@ -8480,10 +8483,13 @@ Content-Type: application/json
 
   window.__goPtrDebug = {
     isEngaged: () => engaged,
-    isReady: () => indicator.classList.contains("is-ready"),
+    isReady: () => bar.classList.contains("is-ready"),
     isRefreshing: () => refreshing,
     getPull: () => currentPull,
-    reset: () => { refreshing = false; indicator.classList.remove("is-refreshing"); reset(); }
+    getBarWidth: () => bar.style.width,
+    getBarHeight: () => bar.style.height,
+    getGradient: () => getComputedStyle(bar).backgroundImage,
+    reset: () => { refreshing = false; bar.classList.remove("is-refreshing"); reset(); }
   };
 })();
 </script>
