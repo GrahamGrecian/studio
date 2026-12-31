@@ -4146,18 +4146,22 @@
     }
   }
 
-  /* Sticky modal soft-keyboard lift: GPU-composited translate3d, zero layout jitter */
+  /* Sticky modal soft-keyboard lift: anchored to full pre-keyboard height so translate3d drives 100% of the glide */
   #whiteboardModalBackdrop {
-    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    height: var(--wb-base-h, 100lvh) !important;
     padding: 16px !important;
     box-sizing: border-box !important;
-    transition: opacity 0.22s ease;
+    transition: opacity 0.28s ease;
   }
   #whiteboardModalBackdrop .go-wb-modal-shell {
     max-height: 100%;
     width: min(92vw, 396px);
     transform: translate3d(0, var(--wb-lift-y, 0px), 0);
-    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 440ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   #whiteboardModalBackdrop:not(.hidden) .go-wb-modal-shell {
     will-change: transform;
@@ -4252,7 +4256,7 @@
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=33">
   <script src="./studio-shared.js?v=34"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:07:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:17:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 <div class="go-ptr-indicator" id="goPtrIndicator" aria-hidden="true">
@@ -8248,19 +8252,30 @@ Content-Type: application/json
   let rafId = 0;
   let debounceTimer = 0;
 
+  function applyBaseHeight() {
+    if (baseFullHeight > 0) {
+      backdrop.style.setProperty("--wb-base-h", Math.round(baseFullHeight) + "px");
+    }
+  }
+  applyBaseHeight();
+
   function syncKeyboardLift() {
     rafId = 0;
     const ori = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
     if (ori !== lastOrientation) {
       lastOrientation = ori;
       baseFullHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+      applyBaseHeight();
     }
 
     const vv = window.visualViewport;
     const vvH = vv ? vv.height : window.innerHeight;
     const vvTop = vv ? vv.offsetTop : 0;
 
-    if (vvH > baseFullHeight) baseFullHeight = vvH;
+    if (vvH > baseFullHeight) {
+      baseFullHeight = vvH;
+      applyBaseHeight();
+    }
     const isOpen = !backdrop.classList.contains("hidden");
     const kbHeightDelta = baseFullHeight - vvH;
     const isKbOpen = isOpen && (kbHeightDelta > 80 || (document.activeElement === textarea && vvH < Math.min(baseFullHeight - 40, 660)));
@@ -8275,13 +8290,11 @@ Content-Type: application/json
     if (isKbOpen) {
       backdrop.classList.add("is-kb-open");
       backdrop.style.setProperty("--wb-vv-height", Math.max(240, Math.round(vvH)) + "px");
-      // Compute GPU-composited delta so card centers cleanly inside [vvTop, vvTop + vvH]
-      // without double-lifting when interactive-widget=resizes-content already shrinks backdrop.
-      const bdRect = backdrop.getBoundingClientRect();
-      const baseCenterY = bdRect.top + (bdRect.height / 2);
+      // Backdrop stays anchored to baseFullHeight so translate3d performs the entire smooth glide.
+      const baseCenterY = baseFullHeight / 2;
       const targetCenterY = vvTop + (vvH / 2);
-      const rawLift = Math.round(targetCenterY - baseCenterY);
-      backdrop.style.setProperty("--wb-lift-y", rawLift + "px");
+      const liftY = Math.round(targetCenterY - baseCenterY);
+      backdrop.style.setProperty("--wb-lift-y", liftY + "px");
     } else {
       backdrop.classList.remove("is-kb-open");
       backdrop.style.setProperty("--wb-vv-height", Math.round(vvH) + "px");
@@ -8297,7 +8310,7 @@ Content-Type: application/json
   function scheduleSettled() {
     schedule();
     if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(schedule, 90);
+    debounceTimer = setTimeout(schedule, 45);
   }
 
   window.syncGoWbKeyboardLift = schedule;
@@ -8307,15 +8320,14 @@ Content-Type: application/json
     window.visualViewport.addEventListener("scroll", scheduleSettled, { passive: true });
   }
   window.addEventListener("resize", scheduleSettled, { passive: true });
-  window.addEventListener("orientationchange", () => setTimeout(scheduleSettled, 120), { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(scheduleSettled, 90), { passive: true });
 
   if (textarea) {
     textarea.addEventListener("focus", () => {
       scheduleSettled();
-      setTimeout(schedule, 220);
     });
     textarea.addEventListener("blur", () => {
-      setTimeout(scheduleSettled, 90);
+      setTimeout(scheduleSettled, 45);
     });
   }
 
