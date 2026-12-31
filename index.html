@@ -7241,6 +7241,7 @@
     newsFileId: "1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt",
     newsCacheKey: "studio_news_cache_v1",
     privateFeedUrlKey: "studio_private_feed_url_v1",
+    privateFeedUrlUpdatedKey: "studio_private_feed_url_updated_v1",
     autoPushDebounceMs: 1200,
     autoPullIntervalMs: 30000,
     focusSyncThrottleMs: 5000,
@@ -11876,6 +11877,8 @@ Content-Type: application/json
         scheduleOverrides: (state.dayOverrides && typeof state.dayOverrides === "object") ? state.dayOverrides : {},
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
+        privateFeedUrl: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrl === "function") ? NewsTicker.getPrivateFeedUrl() : "",
+        privateFeedUrlUpdatedAt: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrlUpdatedAt === "function") ? NewsTicker.getPrivateFeedUrlUpdatedAt() : "",
         deletedIds: this.pruneDeletedIds(state.deletedIds)
       };
     },
@@ -11939,6 +11942,9 @@ Content-Type: application/json
           if (typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.renderButton();
             if (WhiteboardSheet.isOpen()) WhiteboardSheet.syncModalUI();
+          }
+          if (!Array.isArray(remoteParsed) && typeof NewsTicker !== "undefined" && typeof NewsTicker.mergeRemotePrivateFeedUrl === "function") {
+            NewsTicker.mergeRemotePrivateFeedUrl(remoteParsed.privateFeedUrl, remoteParsed.privateFeedUrlUpdatedAt);
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.customSprints)) {
             const spMap = new Map();
@@ -12390,12 +12396,39 @@ Content-Type: application/json
     getPrivateFeedUrl() {
       try { return String(localStorage.getItem(STUDIO_CONFIG.privateFeedUrlKey) || "").trim(); } catch { return ""; }
     },
-    setPrivateFeedUrl(url) {
+    getPrivateFeedUrlUpdatedAt() {
+      try { return String(localStorage.getItem(STUDIO_CONFIG.privateFeedUrlUpdatedKey) || "").trim(); } catch { return ""; }
+    },
+    setPrivateFeedUrl(url, isoOverride = null, shouldPush = true) {
       const clean = String(url || "").trim();
+      const iso = isoOverride || new Date().toISOString();
       try {
         if (clean) localStorage.setItem(STUDIO_CONFIG.privateFeedUrlKey, clean);
         else localStorage.removeItem(STUDIO_CONFIG.privateFeedUrlKey);
+        localStorage.setItem(STUDIO_CONFIG.privateFeedUrlUpdatedKey, iso);
       } catch {}
+      if (typeof state === "object" && state) {
+        state.privateFeedUrl = clean;
+        state.privateFeedUrlUpdatedAt = iso;
+      }
+      const inp = document.getElementById("privateFeedUrlInput");
+      if (inp && inp.value !== clean) inp.value = clean;
+      if (shouldPush && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+    mergeRemotePrivateFeedUrl(remoteUrl, remoteUpdatedAt) {
+      if (typeof remoteUrl !== "string" && !remoteUpdatedAt) return false;
+      const rTs = Date.parse(remoteUpdatedAt || "") || 0;
+      const lTs = Date.parse(this.getPrivateFeedUrlUpdatedAt() || "") || 0;
+      if (rTs > lTs) {
+        const clean = String(remoteUrl || "").trim();
+        this.setPrivateFeedUrl(clean, String(remoteUpdatedAt), false);
+        if (clean) this.pullPrivateFeed().catch(() => {});
+        else this.render();
+        return true;
+      }
+      return false;
     },
     async pullPrivateFeed() {
       const url = this.getPrivateFeedUrl();
