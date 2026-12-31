@@ -4207,6 +4207,60 @@
     border-color: #9E6B00;
     color: #FFFFFF;
   }
+  .wb-trash-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 6px;
+  }
+  .wb-trash-btn {
+    width: 104px;
+    height: 52px;
+    aspect-ratio: 2 / 1;
+    border-radius: 14px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: #000000;
+    border: 1.5px solid rgba(255, 224, 102, 0.34);
+    color: rgba(255, 224, 102, 0.9);
+    box-shadow: 0 0 10px rgba(255, 224, 102, 0.10);
+    transition: transform 0.14s ease, border-color 0.18s ease, color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .wb-trash-btn:hover,
+  .wb-trash-btn:focus-visible {
+    border-color: rgba(248, 113, 113, 0.85);
+    color: #FCA5A5;
+    background: rgba(239, 68, 68, 0.12);
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.25);
+    outline: none;
+  }
+  .wb-trash-btn:active {
+    transform: scale(0.95);
+    border-color: #EF4444;
+    color: #EF4444;
+    background: rgba(239, 68, 68, 0.2);
+  }
+  html[data-theme="day"] .wb-trash-btn {
+    background: rgba(255, 255, 255, 0.68);
+    border: 1.5px solid rgba(185, 125, 0, 0.28);
+    color: #182235;
+    box-shadow: 0 4px 12px rgba(158, 107, 0, 0.12);
+  }
+  html[data-theme="day"] .wb-trash-btn:hover,
+  html[data-theme="day"] .wb-trash-btn:focus-visible {
+    border-color: rgba(220, 38, 38, 0.6);
+    color: #DC2626;
+    background: rgba(239, 68, 68, 0.10);
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.16);
+  }
+  html[data-theme="day"] .wb-trash-btn:active {
+    border-color: #DC2626;
+    background: rgba(239, 68, 68, 0.18);
+  }
   @media (prefers-reduced-motion: reduce) {
     .corner-fab-fan,
     .wb-bubble-peek,
@@ -6532,9 +6586,11 @@
         <button type="button" class="wb-keep-opt" id="wbModeKeep" data-wb-keep="1">Keep</button>
       </div>
       <div class="wb-btn-group">
-        <button type="button" class="wb-btn" id="wbClearBtn">Clear</button>
         <button type="button" class="wb-btn is-save" id="wbSaveBtn">Save</button>
       </div>
+    </div>
+    <div class="wb-trash-row">
+      <button type="button" class="wb-trash-btn" id="wbClearBtn" aria-label="Clear note" title="Clear note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
     </div>
   </div>
 </div>
