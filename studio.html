@@ -12081,24 +12081,36 @@ Content-Type: application/json
       if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
       return (n / 1048576).toFixed(1) + " MB";
     },
+    async _extractDriveError(res, fallback) {
+      let detail = "";
+      try {
+        const txt = await res.text();
+        if (txt) {
+          try {
+            const j = JSON.parse(txt);
+            detail = (j && j.error && j.error.message) ? j.error.message : txt.slice(0, 140);
+          } catch {
+            detail = txt.slice(0, 140);
+          }
+        }
+      } catch {}
+      return detail ? `${fallback} (${res.status}): ${detail}` : `${fallback} (${res.status})`;
+    },
     async findDropFolder(driveSync) {
       if (this.dropFolderId) return this.dropFolderId;
-      const q1 = encodeURIComponent(`name = '${this.FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
-      let res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q1}&fields=files(id,name)&pageSize=5`);
-      if (res.ok) {
-        const d = await res.json();
-        if (d.files && d.files.length) {
-          this.dropFolderId = d.files[0].id;
-          return this.dropFolderId;
-        }
-      }
-      const q2 = encodeURIComponent(`appProperties has { key='studioDrop' and value='1' } and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
-      res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q2}&fields=files(id,name)&pageSize=5`);
-      if (res.ok) {
-        const d = await res.json();
-        if (d.files && d.files.length) {
-          this.dropFolderId = d.files[0].id;
-          return this.dropFolderId;
+      const queries = [
+        `appProperties has { key='studioDropFolder' and value='1' } and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+        `appProperties has { key='studioDrop' and value='1' } and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+        `name = '${this.FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
+      ];
+      for (const rawQ of queries) {
+        const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(rawQ)}&fields=files(id,name)&pageSize=5`);
+        if (res.ok) {
+          const d = await res.json();
+          if (d.files && d.files.length) {
+            this.dropFolderId = d.files[0].id;
+            return this.dropFolderId;
+          }
         }
       }
       return null;
@@ -12107,29 +12119,34 @@ Content-Type: application/json
       const existing = await this.findDropFolder(driveSync);
       if (existing) return existing;
       const parentId = (driveSync.meta && driveSync.meta.folderId) || this.PARENT_FOLDER_ID;
-      let res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: this.FOLDER_NAME,
-          mimeType: "application/vnd.google-apps.folder",
-          parents: parentId ? [parentId] : undefined,
-          appProperties: { studioDrop: "1" }
-        })
-      });
-      if (!res.ok && parentId) {
+      let res = null;
+      if (parentId) {
         res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             name: this.FOLDER_NAME,
             mimeType: "application/vnd.google-apps.folder",
-            appProperties: { studioDrop: "1" }
+            parents: [parentId],
+            appProperties: { studioDrop: "1", studioDropFolder: "1" }
           })
         });
       }
-      if (!res.ok) throw new Error(`Could not create Drop folder (${res.status})`);
+      // drive.file fallback: if parent folder wasn't created by this OAuth client (403/404), create shared folder at Drive root
+      if (!res || (!res.ok && (res.status === 403 || res.status === 404 || !parentId))) {
+        res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: this.FOLDER_NAME,
+            mimeType: "application/vnd.google-apps.folder",
+            appProperties: { studioDrop: "1", studioDropFolder: "1" }
+          })
+        });
+      }
+      if (!res.ok) throw new Error(await this._extractDriveError(res, "Could not create Drop folder"));
       const created = await res.json();
+      if (!created || !created.id) throw new Error("Drive did not return a folder ID for STUDIO Drop");
       this.dropFolderId = created.id;
       return this.dropFolderId;
     },
@@ -12153,40 +12170,65 @@ Content-Type: application/json
       this.render();
     },
     async uploadFiles(driveSync, fileList) {
-      if (!fileList || !fileList.length) return;
-      if (!driveSync.hasValidToken()) {
-        showToast("Sign in to Google Drive to send & receive files.");
+      // Snapshot FileList synchronously before any await so clearing input.value never empties it
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      if (!driveSync || !driveSync.hasValidToken()) {
+        showToast("Sign in to Google Drive to send files.");
         this.render();
         return;
       }
       this.uploading = true;
       this.render();
+      let uploadedCount = 0;
+      const errors = [];
       try {
-        const folderId = await this.findOrCreateDropFolder(driveSync);
-        for (const file of Array.from(fileList)) {
-          const boundary = "-------studioDrop" + Date.now() + Math.random().toString(36).slice(2);
-          const metadata = {
-            name: file.name,
-            parents: [folderId],
-            appProperties: { studioDrop: "1", uploadedFrom: "desktop" }
+        let folderId = await this.findOrCreateDropFolder(driveSync);
+        for (const file of files) {
+          const buildBody = (targetFolderId) => {
+            const boundary = "-------studioDrop" + Date.now() + Math.random().toString(36).slice(2);
+            const metadata = {
+              name: file.name || "file",
+              parents: [targetFolderId],
+              appProperties: { studioDrop: "1", uploadedFrom: "desktop" }
+            };
+            return new Blob([
+              `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+              `--${boundary}\r\nContent-Type: ${file.type || "application/octet-stream"}\r\n\r\n`,
+              file,
+              `\r\n--${boundary}--`
+            ], { type: `multipart/related; boundary=${boundary}` });
           };
-          const body = new Blob([
-            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
-            `--${boundary}\r\nContent-Type: ${file.type || "application/octet-stream"}\r\n\r\n`,
-            file,
-            `\r\n--${boundary}--`
-          ], { type: `multipart/related; boundary=${boundary}` });
-          const res = await driveSync.driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size,mimeType,createdTime,appProperties", {
+          let res = await driveSync.driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size,mimeType,createdTime,appProperties", {
             method: "POST",
-            body
+            body: buildBody(folderId)
           });
-          if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+          // If cached folder ID disappeared (404), recreate once and retry
+          if (res.status === 404) {
+            this.dropFolderId = null;
+            folderId = await this.findOrCreateDropFolder(driveSync);
+            res = await driveSync.driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size,mimeType,createdTime,appProperties", {
+              method: "POST",
+              body: buildBody(folderId)
+            });
+          }
+          if (!res.ok) {
+            errors.push(await this._extractDriveError(res, `Upload failed for ${file.name || "file"}`));
+            continue;
+          }
           const created = await res.json();
           this.files.unshift(created);
+          uploadedCount++;
         }
-        showToast(fileList.length === 1 ? "Sent to STUDIO Drop." : `Sent ${fileList.length} files to STUDIO Drop.`);
+        if (uploadedCount === 0) {
+          showToast(errors[0] || "Upload failed: 0 files uploaded.");
+        } else if (errors.length) {
+          showToast(`Sent ${uploadedCount} of ${files.length} files — ${errors[0]}`);
+        } else {
+          showToast(uploadedCount === 1 ? "Sent 1 file to STUDIO Drop." : `Sent ${uploadedCount} files to STUDIO Drop.`);
+        }
       } catch (err) {
-        showToast(err.message || "Could not upload file.");
+        showToast(err && err.message ? err.message : "Could not upload file.");
       } finally {
         this.uploading = false;
         this.render();
@@ -12283,9 +12325,8 @@ Content-Type: application/json
       dz.addEventListener("drop", (e) => {
         e.preventDefault();
         dz.classList.remove("is-dragover");
-        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-          this.uploadFiles(DriveSync, e.dataTransfer.files);
-        }
+        const dropped = (e.dataTransfer && e.dataTransfer.files) ? Array.from(e.dataTransfer.files) : [];
+        if (dropped.length) this.uploadFiles(DriveSync, dropped);
       });
     },
     bindList(listId) {
@@ -12305,8 +12346,9 @@ Content-Type: application/json
       const inp = document.getElementById("desktopDropFileInput");
       if (inp) {
         inp.addEventListener("change", () => {
-          if (inp.files && inp.files.length) this.uploadFiles(DriveSync, inp.files);
+          const picked = inp.files ? Array.from(inp.files) : [];
           inp.value = "";
+          if (picked.length) this.uploadFiles(DriveSync, picked);
         });
       }
       this.bindDropzone("desktopDropzoneBtn", inp);
