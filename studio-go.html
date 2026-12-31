@@ -4313,9 +4313,9 @@
     padding-top: calc(var(--go-ticker-h, 36px) + 14px) !important;
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=47">
-  <script src="./studio-shared.js?v=47"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:45:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=48">
+  <script src="./studio-shared.js?v=48"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:48:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -7320,7 +7320,7 @@ Content-Type: application/json
       return changed;
     },
     getVisibleKept() {
-      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES_MOBILE) || 4;
+      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 10;
       return Array.isArray(this.keptStickies) ? this.keptStickies.slice(0, cap) : [];
     },
     renderKeptRow() {
@@ -8014,6 +8014,12 @@ Content-Type: application/json
       this.load();
       this.renderButton();
       document.getElementById("goWhiteboardBtn")?.addEventListener("click", () => this.open());
+      const keptRowEl = document.getElementById("wbKeptRow");
+      if (keptRowEl) {
+        ["touchstart", "touchmove"].forEach((evt) => {
+          keptRowEl.addEventListener(evt, (e) => { e.stopPropagation(); }, { passive: true });
+        });
+      }
       document.getElementById("whiteboardModalBackdrop")?.addEventListener("click", (e) => {
         if (e.target === e.currentTarget) this.close();
       });
