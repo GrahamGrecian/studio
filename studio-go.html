@@ -4422,10 +4422,9 @@
     z-index: 1;
   }
 
-  /* ── Night Mode Tactile Depth: dots on raised surfaces, smooth on recessed wells (bak56) ── */
+  /* ── Night Mode Tactile Depth: dots on raised surfaces, smooth on recessed wells (bak58) ── */
   html[data-theme="night"] .task-card,
   html[data-theme="night"] .list-tabs .tabs-slider,
-  html[data-theme="night"] .go-sprint-module,
   html[data-theme="night"] .go-floating-theme-btn,
   html[data-theme="night"] .sync-modal-card:not(.go-wb-modal) {
     background-image: radial-gradient(rgba(165, 198, 255, 0.16) 1px, transparent 1px) !important;
@@ -4435,7 +4434,10 @@
     background-image: radial-gradient(rgba(255, 224, 102, 0.18) 1px, transparent 1px) !important;
     background-size: 14px 14px !important;
   }
-  /* Recessed wells stay completely smooth and dot-free */
+  /* Recessed wells, sprint chip, and outer task-list tray stay completely smooth and dot-free */
+  html[data-theme="night"] .go-sprint-module,
+  html[data-theme="night"] .list-panel,
+  html[data-theme="night"] .task-list,
   html[data-theme="night"] .capture-input-wrap .capture-input,
   html[data-theme="night"] .go-wb-textarea,
   html[data-theme="night"] .list-tabs,
@@ -4450,7 +4452,7 @@
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=57"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:57:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:58:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
