@@ -2708,62 +2708,97 @@
     z-index: 1 !important;
     pointer-events: auto !important;
   }
-  .go-floating-dock .sync-status-pill.go-sync-dot-btn {
-    position: absolute !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    z-index: 2 !important;
-    width: 26px !important;
-    min-width: 26px !important;
-    height: 26px !important;
-    min-height: 26px !important;
+  /* Smooth top clearance when offline Sync button sits top-left */
+  .app {
+    transition: padding-top 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  body.go-sync-offline .app {
+    padding-top: calc(56px + env(safe-area-inset-top, 0px)) !important;
+  }
+  /* Independent fixed Sync status button:
+     Offline = top-left visible circle button; Connected/other = bottom-right glowing dot next to Day/Night button */
+  #syncStatusPill.sync-status-pill.go-sync-dot-btn {
+    position: fixed !important;
+    left: 16px !important;
+    top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+    right: auto !important;
+    bottom: auto !important;
+    z-index: 100 !important;
+    width: 32px !important;
+    min-width: 32px !important;
+    height: 32px !important;
+    min-height: 32px !important;
     padding: 0 !important;
+    margin: 0 !important;
     border-radius: 50% !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    background: rgba(255, 255, 255, 0.78) !important;
+    background: rgba(255, 255, 255, 0.80) !important;
     backdrop-filter: blur(18px) saturate(140%) !important;
     -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
     border: 1px solid rgba(255, 255, 255, 0.92) !important;
     box-shadow: 0 4px 14px rgba(34, 54, 92, 0.16), inset 0 1px 0 #FFFFFF !important;
     cursor: pointer !important;
     pointer-events: auto !important;
-    transform-origin: -21px -21px !important;
-    transition: right 0.34s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s ease, background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease !important;
+    touch-action: manipulation !important;
+    -webkit-tap-highlight-color: transparent !important;
+    transform-origin: center center !important;
+    transition: left 0.72s cubic-bezier(0.34, 1.18, 0.4, 1), top 0.72s cubic-bezier(0.22, 1, 0.36, 1), background 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease !important;
   }
-  .go-floating-dock .sync-status-pill.go-sync-dot-btn:active .sync-dot {
-    transform: scale(0.85);
+  /* Generous 44x44px invisible tap target in all states */
+  #syncStatusPill.sync-status-pill.go-sync-dot-btn::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    pointer-events: auto;
   }
-  html[data-theme="night"] .go-floating-dock .sync-status-pill.go-sync-dot-btn {
-    background: rgba(12, 16, 24, 0.86) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.8), 0 0 10px rgba(96, 165, 250, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  #syncStatusPill.sync-status-pill.go-sync-dot-btn:active .sync-dot {
+    transform: scale(0.84);
   }
-  .go-floating-dock .sync-status-pill.go-sync-dot-btn.is-connected,
-  html[data-theme="night"] .go-floating-dock .sync-status-pill.go-sync-dot-btn.is-connected {
-    right: 12px !important;
-    bottom: 12px !important;
-    transform-origin: -9px -9px !important;
+  html[data-theme="night"] #syncStatusPill.sync-status-pill.go-sync-dot-btn {
+    background: rgba(12, 16, 24, 0.88) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.82), 0 0 10px rgba(96, 165, 250, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  /* Connected / non-offline: fly down to bottom-right beside the 46px Day/Night button as bare glowing 10px dot */
+  #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-connected,
+  html[data-theme="night"] #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-connected {
+    left: calc(100vw - 52px) !important;
+    top: calc(100vh - 52px - env(safe-area-inset-bottom, 0px)) !important;
+    top: calc(100dvh - 52px - env(safe-area-inset-bottom, 0px)) !important;
+    transform-origin: -11px -11px !important;
     background: transparent !important;
     border-color: transparent !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     box-shadow: none !important;
   }
-  .go-floating-dock .sync-status-pill.go-sync-dot-btn .sync-dot {
+  #syncStatusPill.sync-status-pill.go-sync-dot-btn .sync-dot {
     width: 10px !important;
     height: 10px !important;
     margin: 0 !important;
+    pointer-events: none !important;
     transition: transform 0.14s ease !important;
   }
   @keyframes goSyncDotOrbit {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
   }
-  .go-floating-dock .sync-status-pill.go-sync-dot-btn.is-orbiting {
+  @keyframes goSyncDotTravelSpin {
+    0% { transform: rotate(0deg) scale(1); }
+    40% { transform: rotate(360deg) scale(1.18); }
+    100% { transform: rotate(720deg) scale(1); }
+  }
+  #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-orbiting {
     animation: goSyncDotOrbit 1s cubic-bezier(0.45, 0, 0.2, 1) 1;
     will-change: transform;
+  }
+  #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-traveling {
+    transform-origin: center center !important;
+    animation: goSyncDotTravelSpin 0.72s cubic-bezier(0.34, 1.12, 0.4, 1) 1;
+    will-change: left, top, transform;
   }
   /* ── STUDIO Go Paperclip & Minimal Drop Sheet ── */
   .go-capture-bar-row {
@@ -3432,7 +3467,14 @@
   .go-icon-btn.is-del:hover { color: #EF4444; background: rgba(239, 68, 68, 0.12); }
 
   @media (prefers-reduced-motion: reduce) {
-    .go-floating-dock .sync-status-pill.go-sync-dot-btn.is-orbiting {
+    .app {
+      transition: none !important;
+    }
+    #syncStatusPill.sync-status-pill.go-sync-dot-btn {
+      transition: none !important;
+    }
+    #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-orbiting,
+    #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-traveling {
       animation: none !important;
     }
   }
@@ -3452,7 +3494,7 @@
   }
 </style>
 </head>
-<body>
+<body class="go-sync-offline">
   <div class="app">
     <!-- Single-row capture with inline robot/smiley toggle (left), circular + button (right), and Drop paperclip -->
     <form class="capture-card" id="captureForm" data-target="me" autocomplete="off">
@@ -3699,10 +3741,11 @@
     </div>
   </div>
 
-  <div class="go-floating-dock" id="goFloatingDock" aria-label="Sync and theme controls">
-    <button type="button" class="sync-status-pill go-sync-dot-btn" id="syncStatusPill" title="Google Drive sync: Offline" aria-label="Google Drive sync: Offline">
-      <span class="sync-dot" aria-hidden="true"></span><span id="syncStatusText" class="go-sr-only">Offline</span>
-    </button>
+  <button type="button" class="sync-status-pill go-sync-dot-btn" id="syncStatusPill" title="Google Drive sync: Offline" aria-label="Google Drive sync: Offline">
+    <span class="sync-dot" aria-hidden="true"></span><span id="syncStatusText" class="go-sr-only">Offline</span>
+  </button>
+
+  <div class="go-floating-dock" id="goFloatingDock" aria-label="Theme control">
     <button type="button" class="brand-mark go-floating-theme-btn" id="brandDayNightMark" title="Day (auto) · Click to switch" aria-label="Day (auto) · Click to switch"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
   </div>
 
@@ -4401,26 +4444,37 @@
       const pill = document.getElementById("syncStatusPill");
       const txt = document.getElementById("syncStatusText");
       if (pill && txt) {
+        const isOffline = !mode || mode === "offline";
+        const wasOffline = typeof this._wasOffline === "boolean" ? this._wasOffline : isOffline;
         pill.classList.remove("is-synced", "is-syncing", "is-error", "is-connected");
-        if (mode === "synced") pill.classList.add("is-synced", "is-connected");
-        else if (mode === "syncing") pill.classList.add("is-syncing", "is-connected");
-        else if (mode === "error") pill.classList.add("is-error", "is-connected");
+        if (!isOffline) pill.classList.add("is-connected");
+        if (mode === "synced") pill.classList.add("is-synced");
+        else if (mode === "syncing") pill.classList.add("is-syncing");
+        else if (mode === "error") pill.classList.add("is-error");
+        document.body.classList.toggle("go-sync-offline", isOffline);
         txt.textContent = label;
         const fullLabel = `Google Drive sync: ${label}`;
         pill.title = fullLabel;
         pill.setAttribute("aria-label", fullLabel);
         const stateKey = `${mode || ""}:${label || ""}`;
+        if (!pill.dataset.orbitBound) {
+          pill.dataset.orbitBound = "1";
+          pill.addEventListener("animationend", () => {
+            pill.classList.remove("is-orbiting", "is-traveling");
+          });
+        }
         if (this._lastOrbitKey && this._lastOrbitKey !== stateKey) {
-          if (!pill.classList.contains("is-orbiting")) {
+          if (wasOffline !== isOffline) {
+            pill.classList.remove("is-orbiting", "is-traveling");
+            void pill.offsetWidth;
+            pill.classList.add("is-traveling");
+          } else if (!isOffline) {
+            pill.classList.remove("is-orbiting", "is-traveling");
+            void pill.offsetWidth;
             pill.classList.add("is-orbiting");
-            if (!pill.dataset.orbitBound) {
-              pill.dataset.orbitBound = "1";
-              pill.addEventListener("animationend", () => {
-                pill.classList.remove("is-orbiting");
-              });
-            }
           }
         }
+        this._wasOffline = isOffline;
         this._lastOrbitKey = stateKey;
       }
       const msgEl = document.getElementById("driveStatusMsg");
@@ -4862,8 +4916,13 @@ Content-Type: application/json
       if (btnConnect) btnConnect.addEventListener("click", () => this.connect());
       if (btnNow) btnNow.addEventListener("click", () => this.syncNow());
       if (btnDisc) btnDisc.addEventListener("click", () => this.disconnect());
-      if (pill) {
-        pill.addEventListener("click", () => UI.setSyncSheet(true));
+      if (pill && !pill.dataset.clickBound) {
+        pill.dataset.clickBound = "1";
+        pill.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          UI.setSyncSheet(true);
+        });
       }
     }
   };
