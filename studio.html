@@ -6332,9 +6332,9 @@
     }
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=46">
-  <script src="./studio-shared.js?v=46"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:40:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=47">
+  <script src="./studio-shared.js?v=47"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:45:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -6691,6 +6691,7 @@
 </div>
 
 <!-- Floating Bottom-Right Theme + Bubble Controls (pinned above everything) -->
+<div id="studioPinnedLayer" class="studio-pinned-layer" aria-label="Pinned desktop stickies"></div>
 <div class="wb-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Sticky">
   <div class="wb-modal-shell">
   <div class="studio-wb-kept-row hidden" id="wbKeptRow" role="list" aria-label="Kept stickies"></div>
@@ -12019,6 +12020,7 @@ Content-Type: application/json
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
+        pinnedStickies: (typeof PinnedStickies !== "undefined" && PinnedStickies.getPayload()) || [],
         privateFeedUrl: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrl === "function") ? NewsTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrlUpdatedAt === "function") ? NewsTicker.getPrivateFeedUrlUpdatedAt() : "",
         deletedIds: this.pruneDeletedIds(state.deletedIds)
@@ -12083,6 +12085,9 @@ Content-Type: application/json
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.keptStickies) && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemoteKept(remoteParsed.keptStickies, state.deletedIds);
+          }
+          if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.pinnedStickies) && typeof PinnedStickies !== "undefined") {
+            PinnedStickies.mergeRemote(remoteParsed.pinnedStickies, state.deletedIds);
           }
           if (typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.renderButton();
@@ -13551,6 +13556,15 @@ Content-Type: application/json
       if (!row || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
       window.StudioCore.renderKeptStickiesRow(row, this.keptStickies, this.activeKeptId, (item) => {
         this.loadKeptSticky(item);
+      }, {
+        maxCap: window.StudioCore.MAX_KEPT_STICKIES_DESKTOP,
+        isDesktop: true,
+        showDesktopOnlyBadge: true,
+        onPinOut: (item, dropPos) => {
+          if (typeof PinnedStickies !== "undefined" && typeof PinnedStickies.addDuplicate === "function") {
+            PinnedStickies.addDuplicate(item, dropPos);
+          }
+        }
       });
     },
     loadKeptSticky(item) {
@@ -13668,7 +13682,7 @@ Content-Type: application/json
       if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
       if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
       if (bKeep) {
-        const maxKept = window.StudioCore.MAX_KEPT_STICKIES;
+        const maxKept = window.StudioCore.MAX_KEPT_STICKIES_DESKTOP;
         const isFull = Array.isArray(this.keptStickies) && this.keptStickies.length >= maxKept && !this.activeKeptId;
         const tfGroup = document.getElementById("wbTimeframeGroup");
         if (tfGroup) tfGroup.classList.toggle("is-max-full", isFull);
@@ -13708,7 +13722,7 @@ Content-Type: application/json
           }
           this.data = { text: rawText, createdAt: this.data.createdAt || now, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
         } else {
-          const maxKept = window.StudioCore.MAX_KEPT_STICKIES;
+          const maxKept = window.StudioCore.MAX_KEPT_STICKIES_DESKTOP;
           if (this.keptStickies.length >= maxKept) {
             this.toastMsg(`${maxKept} kept stickies max — tap one to edit or delete.`);
             this.renderKeptRow();
@@ -14341,6 +14355,210 @@ Content-Type: application/json
     }
   };
   WhiteboardSheet.init();
+
+  /* =====================================================================
+   * PinnedStickies — Desktop-only tear-off duplicate wall stickies
+   * Positioned with page coordinates (position: absolute) so they scroll
+   * naturally with the document while remaining movable and inline-editable.
+   * ===================================================================== */
+  const PinnedStickies = {
+    STORAGE_KEY: "studio_pinned_stickies_v1",
+    items: [],
+    _saveTimers: {},
+    parseTs(v) {
+      if (typeof v === "number" && Number.isFinite(v)) return v > 0 ? v : 0;
+      if (typeof v === "string" && v.trim()) {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) return n;
+        const p = Date.parse(v);
+        if (Number.isFinite(p) && p > 0) return p;
+      }
+      return 0;
+    },
+    normalize(arr) {
+      if (!Array.isArray(arr)) return [];
+      const map = new Map();
+      arr.forEach((raw) => {
+        if (!raw || typeof raw !== "object") return;
+        const id = String(raw.id || "").trim();
+        if (!id) return;
+        const text = String(raw.text == null ? "" : raw.text).slice(0, 160);
+        const x = Number.isFinite(Number(raw.x)) ? Math.max(8, Math.round(Number(raw.x))) : 36;
+        const y = Number.isFinite(Number(raw.y)) ? Math.max(8, Math.round(Number(raw.y))) : 120;
+        const rotate = Number.isFinite(Number(raw.rotate)) ? Number(raw.rotate) : -0.8;
+        const updatedAt = this.parseTs(raw.updatedAt) || Date.now();
+        const prev = map.get(id);
+        if (!prev || updatedAt >= prev.updatedAt) {
+          map.set(id, { id, text, x, y, rotate, updatedAt });
+        }
+      });
+      return Array.from(map.values());
+    },
+    load() {
+      try {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        if (raw) this.items = this.normalize(JSON.parse(raw));
+      } catch {}
+    },
+    persist(scheduleSync = true) {
+      try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.items)); } catch {}
+      if (typeof state === "object" && state) state.pinnedStickies = this.items.map(i => ({ ...i }));
+      if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+    getPayload() {
+      return this.normalize(this.items);
+    },
+    mergeRemote(remoteArr, deletedIds) {
+      const del = (deletedIds && typeof deletedIds === "object") ? deletedIds : {};
+      const isDel = (item) => {
+        const dIso = del[item.id];
+        if (!dIso) return false;
+        const dTs = this.parseTs(dIso);
+        return dTs > 0 && item.updatedAt <= dTs;
+      };
+      const map = new Map();
+      this.normalize(remoteArr).forEach((item) => {
+        if (!isDel(item)) map.set(item.id, item);
+      });
+      this.normalize(this.items).forEach((item) => {
+        if (isDel(item)) return;
+        const prev = map.get(item.id);
+        if (!prev || item.updatedAt >= prev.updatedAt) map.set(item.id, item);
+      });
+      const merged = Array.from(map.values());
+      const changed = JSON.stringify(merged) !== JSON.stringify(this.items);
+      this.items = merged;
+      if (changed) {
+        this.persist(false);
+        this.render();
+      }
+      return changed;
+    },
+    addDuplicate(sourceItem, dropPos) {
+      if (!sourceItem) return null;
+      const now = Date.now();
+      const id = "ps_" + now.toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+      const stagger = (this.items.length % 6) * 26;
+      const x = (dropPos && Number.isFinite(dropPos.x)) ? Math.max(8, Math.round(dropPos.x)) : Math.round((window.scrollX || 0) + 34 + stagger);
+      const y = (dropPos && Number.isFinite(dropPos.y)) ? Math.max(8, Math.round(dropPos.y)) : Math.round((window.scrollY || 0) + 116 + stagger);
+      const tilts = [-1.4, 0.9, -0.7, 1.2, -1.0, 0.6];
+      const rotate = tilts[this.items.length % tilts.length];
+      const newNote = {
+        id,
+        text: String(sourceItem.text || "").slice(0, 160),
+        x,
+        y,
+        rotate,
+        updatedAt: now,
+      };
+      this.items.push(newNote);
+      this.persist(true);
+      this.render();
+      if (typeof showToast === "function") showToast("Pinned duplicate to desktop.");
+      return newNote;
+    },
+    remove(id) {
+      if (!id) return;
+      if (this._saveTimers[id]) { clearTimeout(this._saveTimers[id]); delete this._saveTimers[id]; }
+      this.items = this.items.filter(i => i.id !== id);
+      if (typeof DriveSync !== "undefined" && typeof DriveSync.recordDeleted === "function") {
+        DriveSync.recordDeleted(id);
+      } else if (typeof state === "object" && state) {
+        if (!state.deletedIds || typeof state.deletedIds !== "object") state.deletedIds = {};
+        state.deletedIds[String(id)] = new Date().toISOString();
+      }
+      this.persist(true);
+      this.render();
+    },
+    render() {
+      const layer = document.getElementById("studioPinnedLayer");
+      if (!layer) return;
+      layer.innerHTML = "";
+      this.items.forEach((item) => {
+        const el = document.createElement("div");
+        el.className = "studio-pinned-note";
+        el.setAttribute("data-pinned-id", item.id);
+        el.style.left = item.x + "px";
+        el.style.top = item.y + "px";
+        el.style.setProperty("--pin-rot", item.rotate + "deg");
+
+        const handle = document.createElement("div");
+        handle.className = "studio-pinned-handle";
+        handle.title = "Drag to move";
+        const grip = document.createElement("span");
+        grip.className = "studio-pinned-grip";
+        grip.setAttribute("aria-hidden", "true");
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "studio-pinned-close";
+        closeBtn.setAttribute("aria-label", "Remove pinned sticky");
+        closeBtn.title = "Remove pinned sticky";
+        closeBtn.textContent = "×";
+        closeBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+        closeBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.remove(item.id);
+        });
+        handle.appendChild(grip);
+        handle.appendChild(closeBtn);
+
+        const ta = document.createElement("textarea");
+        ta.className = "studio-pinned-text";
+        ta.maxLength = 160;
+        ta.placeholder = "Pinned note...";
+        ta.setAttribute("aria-label", "Pinned sticky note text");
+        ta.value = item.text;
+        ta.addEventListener("input", () => {
+          item.text = String(ta.value || "").slice(0, 160);
+          item.updatedAt = Date.now();
+          if (this._saveTimers[item.id]) clearTimeout(this._saveTimers[item.id]);
+          this._saveTimers[item.id] = setTimeout(() => {
+            this.persist(true);
+            delete this._saveTimers[item.id];
+          }, 300);
+        });
+
+        // Smooth movable drag on the top handle
+        handle.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0 && e.pointerType === "mouse") return;
+          e.preventDefault();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const origX = item.x;
+          const origY = item.y;
+          el.classList.add("is-dragging");
+          const onMove = (ev) => {
+            item.x = Math.max(8, Math.round(origX + (ev.clientX - startX)));
+            item.y = Math.max(8, Math.round(origY + (ev.clientY - startY)));
+            el.style.left = item.x + "px";
+            el.style.top = item.y + "px";
+          };
+          const onUp = () => {
+            window.removeEventListener("pointermove", onMove, true);
+            window.removeEventListener("pointerup", onUp, true);
+            window.removeEventListener("pointercancel", onUp, true);
+            el.classList.remove("is-dragging");
+            item.updatedAt = Date.now();
+            this.persist(true);
+          };
+          window.addEventListener("pointermove", onMove, true);
+          window.addEventListener("pointerup", onUp, true);
+          window.addEventListener("pointercancel", onUp, true);
+        });
+
+        el.appendChild(handle);
+        el.appendChild(ta);
+        layer.appendChild(el);
+      });
+    },
+    init() {
+      this.load();
+      this.render();
+    }
+  };
+  PinnedStickies.init();
 
     DropSync.init();
     initDesktopTimelineEditor();
