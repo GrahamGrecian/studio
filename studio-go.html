@@ -2426,7 +2426,7 @@
     syncMetaKey: "studio_quick_drive_meta_v1",
     syncFolderUrl: "https://drive.google.com/drive/folders/1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
     // Google Drive API Auto-Sync (optional; leave blank to use offline Export/Import)
-    googleClientId: "", // Paste your free Google Cloud Web OAuth Client ID here
+    googleClientId: "811099108044-2s4sj5k0do7csiat8ojuit7ask6okvq1.apps.googleusercontent.com",
     driveFolderName: "STUDIO Sync",
     driveFolderId: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
     driveFileId: "1ckmcTCbZCOPHkBWq4UYaCTtL9SP_8n5u",
@@ -3065,7 +3065,7 @@
       } catch (e) {}
     },
     effectiveClientId() {
-      return (this.meta.clientId || STUDIO_CONFIG.googleClientId || "811099108044-2s4sj5k0do7csiat8ojuit7ask6okvq1.apps.googleusercontent.com").trim();
+      return (this.meta.clientId || STUDIO_CONFIG.googleClientId || "").trim();
     },
     isHttpsLike() {
       const proto = window.location.protocol;
@@ -3744,22 +3744,30 @@ Content-Type: application/json
         const res = await driveSync.driveFetch(url);
         if (!res.ok) {
           let errText = "";
+          let errReason = "";
+          let errStatus = "";
           try {
             const j = await res.json();
-            errText = (j && j.error && j.error.message) ? j.error.message : "";
+            if (j && j.error) {
+              errText = j.error.message || "";
+              errStatus = j.error.status || "";
+              errReason = (Array.isArray(j.error.errors) && j.error.errors[0] && j.error.errors[0].reason) ? j.error.errors[0].reason : "";
+            }
           } catch (e) {}
-          if (res.status === 403 && /scope|insufficient/i.test(errText)) {
+          const codeTag = errReason || errStatus || `HTTP ${res.status}`;
+          if (res.status === 403 && (/insufficient/i.test(errReason) || /scope|insufficient/i.test(errText))) {
             this.status = "scope_missing";
-            this.statusMessage = "Tap Reconnect in ? Sync to grant Google Calendar access.";
-          } else if (res.status === 403 && /not been used|disabled|accessNotConfigured/i.test(errText)) {
+            this.statusMessage = `Calendar scope missing (${codeTag}) — tap Reconnect in ? Sync.`;
+          } else if (res.status === 403 && (/accessNotConfigured|SERVICE_DISABLED/i.test(errReason + " " + errStatus) || /not been used|disabled/i.test(errText))) {
             this.status = "api_disabled";
-            this.statusMessage = "Enable Google Calendar API in Cloud Console (Drive sync still works).";
+            this.statusMessage = `Google Calendar API disabled on this Cloud project (${codeTag}). Enable it in Cloud Console (Drive sync still works).`;
           } else if (res.status === 401) {
             this.status = "scope_missing";
-            this.statusMessage = "Re-sign in via ? Sync to refresh Calendar access.";
+            this.statusMessage = `Session expired (${codeTag}) — re-sign in via ? Sync.`;
           } else {
             this.status = "error";
-            this.statusMessage = `Calendar paused (HTTP ${res.status}). Drive sync still works.`;
+            const detail = errText ? ` — ${errText.slice(0, 120)}` : "";
+            this.statusMessage = `Calendar error (${codeTag})${detail}`;
           }
           this.renderNotice();
           if (showToastMsg) UI.toast(this.statusMessage);
