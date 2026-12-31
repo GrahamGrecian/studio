@@ -4313,9 +4313,9 @@
     padding-top: calc(var(--go-ticker-h, 36px) + 14px) !important;
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=46">
-  <script src="./studio-shared.js?v=46"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:40:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=47">
+  <script src="./studio-shared.js?v=47"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:45:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -4771,6 +4771,7 @@
         recurringBlocks: Array.isArray(state.recurringBlocks) ? state.recurringBlocks : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
+        pinnedStickies: Array.isArray(state.pinnedStickies) ? state.pinnedStickies : [],
         privateFeedUrl: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrl === "function") ? FeedTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrlUpdatedAt === "function") ? FeedTicker.getPrivateFeedUrlUpdatedAt() : "",
         deletedIds: DriveSync.pruneDeletedIds(state.deletedIds)
@@ -4806,6 +4807,7 @@
         customSprints: Array.isArray(parsed.customSprints) ? parsed.customSprints : null,
         whiteboard: (parsed.whiteboard && typeof parsed.whiteboard === "object" && !Array.isArray(parsed.whiteboard)) ? parsed.whiteboard : null,
         keptStickies: Array.isArray(parsed.keptStickies) ? parsed.keptStickies : null,
+        pinnedStickies: Array.isArray(parsed.pinnedStickies) ? parsed.pinnedStickies : null,
         privateFeedUrl: typeof parsed.privateFeedUrl === "string" ? parsed.privateFeedUrl : null,
         privateFeedUrlUpdatedAt: typeof parsed.privateFeedUrlUpdatedAt === "string" ? parsed.privateFeedUrlUpdatedAt : "",
         deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
@@ -5709,6 +5711,9 @@ Content-Type: application/json
           }
           if (Array.isArray(remote.keptStickies) && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemoteKept(remote.keptStickies, state.deletedIds);
+          }
+          if (Array.isArray(remote.pinnedStickies)) {
+            state.pinnedStickies = remote.pinnedStickies;
           }
           if (typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.renderButton();
@@ -7314,12 +7319,17 @@ Content-Type: application/json
       }
       return changed;
     },
+    getVisibleKept() {
+      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES_MOBILE) || 4;
+      return Array.isArray(this.keptStickies) ? this.keptStickies.slice(0, cap) : [];
+    },
     renderKeptRow() {
       const row = document.getElementById("wbKeptRow");
       if (!row || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
-      window.StudioCore.renderKeptStickiesRow(row, this.keptStickies, this.activeKeptId, (item) => {
+      const cap = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
+      window.StudioCore.renderKeptStickiesRow(row, this.getVisibleKept(), this.activeKeptId, (item) => {
         this.loadKeptSticky(item);
-      });
+      }, { maxCap: cap, isDesktop: false });
     },
     loadKeptSticky(item) {
       if (!item || !item.id) return;
@@ -7436,8 +7446,8 @@ Content-Type: application/json
       if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
       if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
       if (bKeep) {
-        const maxKept = window.StudioCore.MAX_KEPT_STICKIES;
-        const isFull = Array.isArray(this.keptStickies) && this.keptStickies.length >= maxKept && !this.activeKeptId;
+        const maxKept = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
+        const isFull = this.getVisibleKept().length >= maxKept && !this.activeKeptId;
         const tfGroup = document.getElementById("wbTimeframeGroup");
         if (tfGroup) tfGroup.classList.toggle("is-max-full", isFull);
         bKeep.classList.toggle("is-hidden-full", isFull);
@@ -7476,8 +7486,8 @@ Content-Type: application/json
           }
           this.data = { text: rawText, createdAt: this.data.createdAt || now, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
         } else {
-          const maxKept = window.StudioCore.MAX_KEPT_STICKIES;
-          if (this.keptStickies.length >= maxKept) {
+          const maxKept = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
+          if (this.getVisibleKept().length >= maxKept) {
             this.toastMsg(`${maxKept} kept stickies max — tap one to edit or delete.`);
             this.renderKeptRow();
             return;
