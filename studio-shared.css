@@ -351,3 +351,16 @@ html[data-theme="day"] .tasks-fs-empty-btn {
     animation: none !important;
   }
 }
+
+/* STUDIO Go conditional scroll lock: crisp zero-bounce viewport when tasks fit, auto-scroll when they overflow */
+html.go-scroll-locked,
+body.go-scroll-locked {
+  overflow-y: hidden !important;
+  overscroll-behavior-y: none !important;
+  height: 100dvh;
+}
+html.go-scroll-unlocked,
+body.go-scroll-unlocked {
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+}
