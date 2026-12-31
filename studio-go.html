@@ -4037,6 +4037,7 @@
     max-width: 92vw;
   }
   .go-wb-mic-btn {
+    position: relative;
     width: 52px;
     height: 52px;
     border-radius: 50%;
@@ -4044,6 +4045,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    overflow: hidden;
+    box-sizing: border-box;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -4051,14 +4054,37 @@
     border: 1.5px solid rgba(30, 95, 212, 0.42);
     color: #1E5FD4;
     box-shadow: 0 6px 18px rgba(30, 95, 212, 0.18);
-    transition: transform 0.14s ease, border-color 0.18s ease, color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    transition: width 0.28s ease, border-radius 0.28s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.14s ease;
   }
-  .go-wb-mic-btn:active { transform: scale(0.94); }
+  .go-wb-mic-btn:active { transform: scale(0.97); }
   .go-wb-mic-btn.is-listening {
+    width: 100%;
+    border-radius: 12px;
     background: #FFF199;
-    border-color: #B97D00;
-    color: #7A4F00;
-    animation: goWbMicPulseDay 1.4s ease-in-out infinite;
+    border: 1px solid rgba(185, 125, 0, 0.35);
+    color: #1d1a10;
+    box-shadow: 0 8px 24px rgba(29, 26, 16, 0.14);
+  }
+  .go-wb-mic-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.16s ease;
+    pointer-events: none;
+  }
+  .go-wb-mic-btn.is-listening .go-wb-mic-icon {
+    opacity: 0;
+    position: absolute;
+  }
+  .go-wb-wave-canvas {
+    display: none;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    border-radius: inherit;
+  }
+  .go-wb-mic-btn.is-listening .go-wb-wave-canvas {
+    display: block;
   }
   html[data-theme="night"] .go-wb-mic-btn {
     background: #000000;
@@ -4067,10 +4093,10 @@
     box-shadow: 0 0 12px rgba(96, 165, 250, 0.22);
   }
   html[data-theme="night"] .go-wb-mic-btn.is-listening {
-    background: #000000;
-    border-color: #FFE066;
+    background: #0c0a04;
+    border: 1.5px solid #FFE066;
     color: #FFE066;
-    animation: goWbMicPulse 1.4s ease-in-out infinite;
+    box-shadow: 0 0 14px rgba(255, 224, 102, 0.28);
   }
   @keyframes goWbMicPulse {
     0%, 100% { box-shadow: 0 0 12px rgba(255, 224, 102, 0.35), 0 0 0 0 rgba(255, 224, 102, 0.28); }
@@ -4081,6 +4107,7 @@
     50% { box-shadow: 0 6px 22px rgba(185, 125, 0, 0.46), 0 0 0 8px rgba(185, 125, 0, 0); }
   }
   @media (prefers-reduced-motion: reduce) {
+    .go-wb-mic-btn, .go-wb-mic-icon { transition: none !important; animation: none !important; }
     .go-wb-mic-btn.is-listening { animation: none !important; }
   }
 
@@ -4395,7 +4422,7 @@
         <button type="button" class="go-wb-trash-btn" id="wbClearBtn" aria-label="Clear note" title="Clear note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
       </div>
     </div>
-    <button type="button" class="go-wb-mic-btn" id="wbMicBtn" aria-label="Dictate note" title="Dictate note"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg></button>
+    <button type="button" class="go-wb-mic-btn" id="wbMicBtn" aria-label="Dictate note" title="Dictate note"><span class="go-wb-mic-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg></span><canvas class="go-wb-wave-canvas" id="wbWaveCanvas" aria-hidden="true"></canvas></button>
     </div>
   </div>
 
@@ -7199,6 +7226,14 @@ Content-Type: application/json
     _rec: null,
     _listening: false,
     _dictBase: "",
+    _mediaStream: null,
+    _audioCtx: null,
+    _analyser: null,
+    _rafId: null,
+    _waveBuf: null,
+    _waveFrame: 0,
+    _speechPulse: 0,
+    _waveSession: 0,
     setMicUI(on) {
       this._listening = Boolean(on);
       const mic = document.getElementById("wbMicBtn");
@@ -7207,13 +7242,169 @@ Content-Type: application/json
       mic.setAttribute("aria-label", this._listening ? "Stop dictation" : "Dictate note");
       mic.title = this._listening ? "Stop dictation" : "Dictate note";
     },
+    startWaveform() {
+      this.stopWaveform();
+      const session = ++this._waveSession;
+      const BAR_MAX = 64;
+      this._waveBuf = new Array(BAR_MAX).fill(0.08);
+      this._waveFrame = 0;
+      this._speechPulse = 0.14;
+
+      const draw = () => {
+        if (!this._listening || this._waveSession !== session) return;
+        this._waveFrame += 1;
+
+        let level = 0;
+        if (this._analyser) {
+          const data = new Uint8Array(this._analyser.fftSize);
+          this._analyser.getByteTimeDomainData(data);
+          let sumSq = 0;
+          let peak = 0;
+          for (let i = 0; i < data.length; i++) {
+            const v = (data[i] - 128) / 128;
+            sumSq += v * v;
+            const av = Math.abs(v);
+            if (av > peak) peak = av;
+          }
+          const rms = Math.sqrt(sumSq / data.length);
+          level = Math.min(1, Math.max(0.07, rms * 3.4 + peak * 0.45));
+        } else {
+          // Graceful fallback animation driven by SpeechRecognition events
+          const t = this._waveFrame * 0.16;
+          this._speechPulse = Math.max(0.10, this._speechPulse * 0.94);
+          const ripple = 0.06 + 0.06 * Math.abs(Math.sin(t)) + 0.05 * Math.abs(Math.sin(t * 2.3 + 1.1));
+          level = Math.min(1, Math.max(0.07, this._speechPulse * 0.85 + ripple));
+        }
+
+        if (this._waveFrame % 2 === 0 && this._waveBuf) {
+          this._waveBuf.shift();
+          this._waveBuf.push(level);
+        }
+
+        const canvas = document.getElementById("wbWaveCanvas");
+        if (canvas) {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width > 8 && rect.height > 8) {
+            const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
+            const targetW = Math.round(rect.width * dpr);
+            const targetH = Math.round(rect.height * dpr);
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+              canvas.width = targetW;
+              canvas.height = targetH;
+            }
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              const w = rect.width;
+              const h = rect.height;
+              ctx.clearRect(0, 0, w, h);
+
+              const isDay = document.documentElement.getAttribute("data-theme") !== "night";
+              const barColor = isDay ? "#1d1a10" : "#FFE066";
+              const padX = 14;
+              const usableW = Math.max(10, w - padX * 2);
+              const step = 6;
+              const barW = 3;
+              const count = Math.max(8, Math.min(BAR_MAX, Math.floor(usableW / step)));
+              const startX = (w - (count - 1) * step - barW) / 2;
+              const maxBarH = Math.max(12, h - 14);
+              const minBarH = 4;
+              const cy = h / 2;
+              const buf = this._waveBuf || [];
+              const offset = Math.max(0, buf.length - count);
+
+              ctx.fillStyle = barColor;
+              if (!isDay) {
+                ctx.shadowColor = "rgba(255, 224, 102, 0.55)";
+                ctx.shadowBlur = 5;
+              } else {
+                ctx.shadowBlur = 0;
+              }
+
+              for (let i = 0; i < count; i++) {
+                const amp = buf[offset + i] !== undefined ? buf[offset + i] : 0.08;
+                const bh = minBarH + (maxBarH - minBarH) * amp;
+                const x = startX + i * step;
+                const y = cy - bh / 2;
+                const r = barW / 2;
+                if (typeof ctx.roundRect === "function") {
+                  ctx.beginPath();
+                  ctx.roundRect(x, y, barW, bh, r);
+                  ctx.fill();
+                } else {
+                  ctx.fillRect(x, y, barW, bh);
+                }
+              }
+              ctx.shadowBlur = 0;
+            }
+          }
+        }
+        this._rafId = requestAnimationFrame(draw);
+      };
+
+      this._rafId = requestAnimationFrame(draw);
+
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+        try {
+          Promise.resolve(navigator.mediaDevices.getUserMedia({ audio: true }))
+            .then((stream) => {
+              if (!stream) return;
+              if (!this._listening || this._waveSession !== session) {
+                try { stream.getTracks().forEach((t) => { try { t.stop(); } catch {} }); } catch {}
+                return;
+              }
+              this._mediaStream = stream;
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (!AC) return;
+              const ctx = new AC();
+              this._audioCtx = ctx;
+              if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+                try { Promise.resolve(ctx.resume()).catch(() => {}); } catch {}
+              }
+              const src = ctx.createMediaStreamSource(stream);
+              const analyser = ctx.createAnalyser();
+              analyser.fftSize = 256;
+              analyser.smoothingTimeConstant = 0.55;
+              src.connect(analyser);
+              this._analyser = analyser;
+            })
+            .catch(() => {
+              // Silent fallback to speech-event bars; never disrupt SpeechRecognition
+            });
+        } catch {
+          // Silent fallback
+        }
+      }
+    },
+    stopWaveform() {
+      this._waveSession += 1;
+      if (this._rafId !== null) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+      if (this._mediaStream) {
+        try { this._mediaStream.getTracks().forEach((t) => { try { t.stop(); } catch {} }); } catch {}
+        this._mediaStream = null;
+      }
+      this._analyser = null;
+      if (this._audioCtx) {
+        try { Promise.resolve(this._audioCtx.close()).catch(() => {}); } catch {}
+        this._audioCtx = null;
+      }
+      const canvas = document.getElementById("wbWaveCanvas");
+      if (canvas) {
+        const ctx = canvas.getContext("2d");
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    },
     stopDictation() {
       const rec = this._rec;
       this._rec = null;
       if (rec) {
-        try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.stop(); } catch {}
+        try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.onsoundstart = null; rec.onspeechstart = null; rec.stop(); } catch {}
       }
       this.setMicUI(false);
+      this.stopWaveform();
     },
     toggleDictation() {
       if (this._listening) {
@@ -7233,7 +7424,10 @@ Content-Type: application/json
         rec.lang = navigator.language || "en-US";
         rec.continuous = true;
         rec.interimResults = true;
+        rec.onsoundstart = () => { this._speechPulse = 0.55; };
+        rec.onspeechstart = () => { this._speechPulse = 0.72; };
         rec.onresult = (event) => {
+          this._speechPulse = Math.min(1, Math.max(this._speechPulse, 0.78));
           let transcript = "";
           for (let i = 0; i < event.results.length; i++) {
             const res = event.results[i];
@@ -7259,13 +7453,15 @@ Content-Type: application/json
         rec.onend = () => {
           this._rec = null;
           this.setMicUI(false);
+          this.stopWaveform();
         };
         this._rec = rec;
         this.setMicUI(true);
         rec.start();
+        this.startWaveform();
       } catch {
         this.stopDictation();
-        if (typeof UI !== "undefined" && UI.toast) UI.toast("Microphone access blocked.");
+        if (typeof UI !== "undefined" && UI.toast) UI.toast("Voice dictation couldn't start.");
       }
     },
     clear() {
