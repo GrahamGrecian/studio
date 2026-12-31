@@ -4065,22 +4065,25 @@
     background: rgba(220, 230, 245, 0.58);
   }
   .wb-modal-card {
-    width: min(92vw, 390px);
-    max-width: 390px;
-    border-radius: 20px;
+    width: min(92vw, 396px);
+    max-width: 396px;
+    border-radius: 12px;
     padding: 18px 20px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 12px;
-    background: rgba(8, 10, 14, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+    background: #0c0a04;
+    border: 1.5px solid #FFE066;
+    box-shadow: 0 0 28px rgba(255, 224, 102, 0.18), 0 24px 60px rgba(0, 0, 0, 0.90);
+    color: #FEF9C3;
+    box-sizing: border-box;
   }
   html[data-theme="day"] .wb-modal-card {
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid rgba(255, 255, 255, 0.96);
-    box-shadow: 0 20px 50px rgba(34, 54, 92, 0.22);
+    background: #FFF199;
+    border: 1.5px solid rgba(185, 125, 0, 0.36);
+    box-shadow: 0 22px 54px rgba(130, 88, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    color: #1d1a10;
   }
   .wb-modal-head {
     width: 100%;
@@ -4109,29 +4112,35 @@
   }
   .wb-textarea {
     width: 100%;
-    min-height: 132px;
+    min-height: 148px;
     resize: none;
-    border-radius: 6px;
-    padding: 12px 13px;
+    border-radius: 8px;
+    padding: 10px 10px;
     font-family: var(--font, system-ui, sans-serif);
-    font-size: 15.5px;
-    line-height: 1.45;
+    font-size: 16px;
+    line-height: 1.48;
     outline: none;
-    background: #000000;
-    border: 1.5px solid rgba(255, 224, 102, 0.36);
-    color: #F8FAFC;
+    box-sizing: border-box;
+    background: rgba(255, 224, 102, 0.04);
+    border: 1px solid rgba(255, 224, 102, 0.14);
+    color: #FEF9C3;
+  }
+  .wb-textarea::placeholder {
+    color: rgba(254, 249, 195, 0.38);
   }
   .wb-textarea:focus {
-    border-color: #FFE066;
-    box-shadow: 0 0 12px rgba(255, 224, 102, 0.22);
+    border-color: rgba(255, 224, 102, 0.36);
   }
   html[data-theme="day"] .wb-textarea {
-    background: rgba(255, 248, 200, 0.85);
-    border: 1.5px solid rgba(185, 125, 0, 0.34);
-    color: #182235;
+    background: rgba(158, 107, 0, 0.05);
+    border: 1px solid rgba(158, 107, 0, 0.12);
+    color: #1d1a10;
+  }
+  html[data-theme="day"] .wb-textarea::placeholder {
+    color: rgba(29, 26, 16, 0.45);
   }
   html[data-theme="day"] .wb-textarea:focus {
-    border-color: #B97D00;
+    border-color: rgba(158, 107, 0, 0.28);
     box-shadow: none;
   }
   .wb-meta-row {
@@ -4140,7 +4149,12 @@
     align-items: center;
     justify-content: space-between;
     font-size: 12px;
-    color: var(--text-muted, #94a3b8);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: rgba(254, 249, 195, 0.68);
+  }
+  html[data-theme="day"] .wb-meta-row {
+    color: rgba(29, 26, 16, 0.62);
   }
   .wb-actions-row {
     width: 100%;
@@ -4155,34 +4169,37 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 3px;
-    border-radius: 12px;
+    border-radius: 10px;
     padding: 3px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 224, 102, 0.07);
+    border: 1px solid rgba(255, 224, 102, 0.24);
   }
   html[data-theme="day"] .wb-keep-toggle {
-    background: rgba(24, 34, 53, 0.07);
-    border-color: rgba(24, 34, 53, 0.13);
+    background: rgba(158, 107, 0, 0.10);
+    border-color: rgba(158, 107, 0, 0.22);
   }
   .wb-keep-opt {
     border: 0;
     background: transparent;
-    color: var(--text-muted, #94a3b8);
+    color: rgba(254, 249, 195, 0.72);
     font-size: 13.5px;
     font-weight: 700;
     min-height: 44px;
     padding: 0 8px;
-    border-radius: 9px;
+    border-radius: 7px;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: none;
   }
   .wb-keep-opt.is-active {
     background: #FFE066;
-    color: #000000;
+    color: #0c0a04;
+  }
+  html[data-theme="day"] .wb-keep-opt {
+    color: rgba(29, 26, 16, 0.70);
   }
   html[data-theme="day"] .wb-keep-opt.is-active {
-    background: #1E5FD4;
-    color: #FFFFFF;
+    background: #1d1a10;
+    color: #FFF199;
   }
   .wb-btn-group {
     display: inline-flex;
@@ -6578,11 +6595,11 @@
 <!-- Floating Bottom-Right Theme + Bubble Controls (pinned above everything) -->
 <div class="wb-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Sticky">
   <div class="wb-modal-card">
-    <textarea class="wb-textarea" id="wbTextarea" maxlength="160" placeholder="New note..." aria-label="Sticky note text"></textarea>
     <div class="wb-meta-row">
       <span id="wbCountdown">Auto-clears in 24h</span>
       <span id="wbCharCount">0/160</span>
     </div>
+    <textarea class="wb-textarea" id="wbTextarea" maxlength="160" placeholder="New note..." aria-label="Sticky note text"></textarea>
     <div class="wb-actions-row">
       <div class="wb-keep-toggle" id="wbTimeframeGroup" role="group" aria-label="Note expiration">
         <button type="button" class="wb-keep-opt" id="wbMode2h" data-wb-hours="2">2h</button>
@@ -13432,16 +13449,18 @@ Content-Type: application/json
       const canWriteTa = Boolean(ta && (allowOverwriteTextarea || !this.isActivelyEditing()));
       if (canWriteTa && ta.value !== this.data.text) ta.value = this.data.text;
       const len = (ta ? ta.value : this.data.text).length;
-      if (cnt) cnt.textContent = `${len}/160`;
+      const nextCnt = `${len}/160`;
+      if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       if (b2) b2.classList.toggle("is-active", !this.data.keep && dur === 2);
       if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
       if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
       if (bKeep) bKeep.classList.toggle("is-active", this.data.keep);
       if (cd) {
-        if (this.data.keep) cd.textContent = "Kept";
-        else if (this.hasText() && this.data.expiresAt > 0) cd.textContent = this.formatRemaining(this.data.expiresAt - Date.now());
-        else cd.textContent = `Auto-clears in ${dur}h`;
+        const nextCd = this.data.keep
+          ? "Kept"
+          : (this.hasText() && this.data.expiresAt > 0 ? this.formatRemaining(this.data.expiresAt - Date.now()) : `Auto-clears in ${dur}h`);
+        if (cd.textContent !== nextCd) cd.textContent = nextCd;
       }
     },
     setTimeframe(mode) {
