@@ -398,101 +398,151 @@
 
 
   let _themeWaveActive = false;
+  let _lastThemeWaveOrigin = null;
+
+  function getLastThemeWaveOrigin() {
+    return _lastThemeWaveOrigin;
+  }
+
+  function resolveWaveCenter(triggerEl) {
+    let x = typeof window !== "undefined" ? window.innerWidth / 2 : 0;
+    let y = typeof window !== "undefined" ? window.innerHeight / 2 : 0;
+    if (!triggerEl) return { x, y };
+
+    // Prefer the visible inner SVG circle face if present so padding/badges/orbiting dots never offset origin
+    const iconEl = (typeof triggerEl.querySelector === "function") ? triggerEl.querySelector("svg") : null;
+    const btnRect = typeof triggerEl.getBoundingClientRect === "function" ? triggerEl.getBoundingClientRect() : null;
+    const iconRect = iconEl && typeof iconEl.getBoundingClientRect === "function" ? iconEl.getBoundingClientRect() : null;
+
+    if (iconRect && iconRect.width > 0 && iconRect.height > 0) {
+      x = iconRect.left + iconRect.width / 2;
+      y = iconRect.top + iconRect.height / 2;
+    } else if (btnRect && (btnRect.width > 0 || btnRect.height > 0)) {
+      x = btnRect.left + btnRect.width / 2;
+      y = btnRect.top + btnRect.height / 2;
+    }
+    return { x, y };
+  }
+
+  function spawnWaveCrest(x, y, endRadius, targetTheme, duration, easing) {
+    try {
+      const crest = document.createElement("div");
+      const finalR = Math.ceil(endRadius + 140);
+      const size = finalR * 2;
+      crest.className = "studio-wave-crest " + (targetTheme === "day" ? "is-to-day" : "is-to-night");
+      crest.setAttribute("aria-hidden", "true");
+      crest.style.left = x + "px";
+      crest.style.top = y + "px";
+      crest.style.width = size + "px";
+      crest.style.height = size + "px";
+      document.body.appendChild(crest);
+      if (typeof crest.animate === "function") {
+        const anim = crest.animate(
+          [
+            { transform: "translate3d(-50%, -50%, 0) scale(0)", opacity: 0.92 },
+            { transform: "translate3d(-50%, -50%, 0) scale(0.55)", opacity: 0.85, offset: 0.55 },
+            { transform: "translate3d(-50%, -50%, 0) scale(1.06)", opacity: 0 },
+          ],
+          { duration, easing }
+        );
+        anim.onfinish = () => crest.remove();
+        anim.oncancel = () => crest.remove();
+      } else {
+        setTimeout(() => crest.remove(), duration);
+      }
+    } catch {}
+  }
+
+  function supportsCssRegisterProperty() {
+    try {
+      return typeof CSS !== "undefined" && typeof CSS.registerProperty === "function";
+    } catch {
+      return false;
+    }
+  }
+
   function toggleThemeWithWave(triggerEl, applyThemeFn, options) {
     if (typeof applyThemeFn !== "function") return;
     const opts = options || {};
-    const duration = Number.isFinite(opts.duration) ? opts.duration : 520;
+    const duration = Number.isFinite(opts.duration) ? opts.duration : 620;
     const easing = opts.easing || "cubic-bezier(0.22, 1, 0.36, 1)";
 
     const reduced = typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const { x, y } = resolveWaveCenter(triggerEl);
+    const vw = typeof window !== "undefined" ? window.innerWidth : 0;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 0;
+    const endRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
+    const currentTheme = typeof document !== "undefined" ? document.documentElement.dataset.theme : "";
+    const targetTheme = currentTheme === "day" ? "night" : "day";
+    _lastThemeWaveOrigin = { x, y, endRadius, targetTheme };
+
     if (reduced || _themeWaveActive) {
       applyThemeFn();
       return;
     }
 
-    let x = typeof window !== "undefined" ? window.innerWidth / 2 : 0;
-    let y = typeof window !== "undefined" ? window.innerHeight / 2 : 0;
-    if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
-      const r = triggerEl.getBoundingClientRect();
-      if (r.width > 0 || r.height > 0) {
-        x = r.left + r.width / 2;
-        y = r.top + r.height / 2;
-      }
-    }
-    const vw = typeof window !== "undefined" ? window.innerWidth : 0;
-    const vh = typeof window !== "undefined" ? window.innerHeight : 0;
-    const endRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
-
     if (typeof document !== "undefined" && typeof document.startViewTransition === "function") {
       _themeWaveActive = true;
+      const root = document.documentElement;
+      const useFeatheredMask = supportsCssRegisterProperty();
+
+      if (useFeatheredMask) {
+        root.style.setProperty("--studio-wave-x", x + "px");
+        root.style.setProperty("--studio-wave-y", y + "px");
+        root.style.setProperty("--studio-wave-r", "0px");
+        root.classList.add("studio-wave-active");
+      }
+
       try {
         const vt = document.startViewTransition(() => {
           applyThemeFn();
         });
         vt.ready.then(() => {
+          spawnWaveCrest(x, y, endRadius, document.documentElement.dataset.theme || targetTheme, duration, easing);
           try {
-            document.documentElement.animate(
-              {
-                clipPath: [
-                  `circle(0px at ${x}px ${y}px)`,
-                  `circle(${endRadius}px at ${x}px ${y}px)`,
-                ],
-              },
-              {
-                duration,
-                easing,
-                pseudoElement: "::view-transition-new(root)",
-              }
-            );
+            if (useFeatheredMask) {
+              const targetR = Math.ceil(endRadius + 145) + "px";
+              root.animate(
+                { "--studio-wave-r": ["0px", targetR] },
+                { duration, easing, fill: "forwards" }
+              );
+            } else {
+              root.animate(
+                {
+                  clipPath: [
+                    `circle(0px at ${x}px ${y}px)`,
+                    `circle(${endRadius}px at ${x}px ${y}px)`,
+                  ],
+                },
+                {
+                  duration,
+                  easing,
+                  pseudoElement: "::view-transition-new(root)",
+                }
+              );
+            }
           } catch {}
         }).catch(() => {});
         vt.finished.finally(() => {
+          root.classList.remove("studio-wave-active");
+          root.style.removeProperty("--studio-wave-x");
+          root.style.removeProperty("--studio-wave-y");
+          root.style.removeProperty("--studio-wave-r");
           _themeWaveActive = false;
         });
         return;
       } catch {
+        root.classList.remove("studio-wave-active");
         _themeWaveActive = false;
       }
     }
 
-    // Graceful fallback pulse for browsers without View Transitions API
+    // Graceful fallback for browsers without View Transitions API
     applyThemeFn();
-    try {
-      const isNight = document.documentElement.dataset.theme === "night";
-      const pulse = document.createElement("div");
-      const size = Math.ceil(endRadius * 2);
-      pulse.setAttribute("aria-hidden", "true");
-      pulse.style.cssText = [
-        "position:fixed",
-        `left:${x - endRadius}px`,
-        `top:${y - endRadius}px`,
-        `width:${size}px`,
-        `height:${size}px`,
-        "border-radius:50%",
-        "pointer-events:none",
-        "z-index:9999",
-        `background:${isNight ? "rgba(8,12,22,0.42)" : "rgba(255,248,214,0.48)"}`,
-        "transform:scale(0)",
-        "opacity:1",
-      ].join(";");
-      document.body.appendChild(pulse);
-      if (typeof pulse.animate === "function") {
-        const anim = pulse.animate(
-          [
-            { transform: "scale(0)", opacity: 0.72 },
-            { transform: "scale(1)", opacity: 0 },
-          ],
-          { duration, easing }
-        );
-        anim.onfinish = () => pulse.remove();
-        anim.oncancel = () => pulse.remove();
-      } else {
-        setTimeout(() => pulse.remove(), duration);
-      }
-    } catch {}
+    spawnWaveCrest(x, y, endRadius, document.documentElement.dataset.theme || targetTheme, duration, easing);
   }
 
   global.StudioCore = {
@@ -524,5 +574,6 @@
     checkForAppUpdate,
     startAutoUpdateWatcher,
     toggleThemeWithWave,
+    getLastThemeWaveOrigin,
   };
 })(window);
