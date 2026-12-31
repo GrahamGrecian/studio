@@ -366,13 +366,7 @@ body.go-scroll-unlocked {
   overscroll-behavior-y: contain;
 }
 
-/* Shared liquid ripple wave theme transition (used by StudioCore.toggleThemeWithWave) */
-@property --studio-wave-r {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
-}
-
+/* Shared 60fps GPU-composited ripple wave theme transition (used by StudioCore.toggleThemeWithWave) */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -388,38 +382,15 @@ body.go-scroll-unlocked {
 @keyframes studio-wave-old-peel {
   0% {
     transform: scale(1);
-    filter: brightness(1);
   }
   100% {
     transform: scale(0.992);
-    filter: brightness(0.9);
   }
 }
 
 html.studio-wave-active::view-transition-old(root) {
   transform-origin: var(--studio-wave-x, 50%) var(--studio-wave-y, 50%);
-  animation: studio-wave-old-peel 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-html.studio-wave-active::view-transition-new(root) {
-  -webkit-mask-image: radial-gradient(
-    circle at var(--studio-wave-x, 50%) var(--studio-wave-y, 50%),
-    #000 calc(var(--studio-wave-r) - 135px),
-    rgba(0, 0, 0, 0.56) calc(var(--studio-wave-r) - 54px),
-    transparent var(--studio-wave-r)
-  );
-  mask-image: radial-gradient(
-    circle at var(--studio-wave-x, 50%) var(--studio-wave-y, 50%),
-    #000 calc(var(--studio-wave-r) - 135px),
-    rgba(0, 0, 0, 0.56) calc(var(--studio-wave-r) - 54px),
-    transparent var(--studio-wave-r)
-  );
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-
-html.studio-wave-liquid::view-transition-new(root) {
-  filter: url(#studioLiquidFilter);
+  animation: studio-wave-old-peel 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Concentric multi-ring liquid ripple crests */
@@ -473,34 +444,28 @@ html.studio-wave-liquid::view-transition-new(root) {
   );
 }
 
-/* Distance-staggered liquid wave arrival on modules/cards */
+/* Distance-staggered GPU-only wave arrival on modules/cards */
 @keyframes studio-module-buoy-day {
   0% {
     transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
   }
   38% {
     transform: translate3d(0, -4px, 0) scale(1.012);
-    filter: brightness(1.06) drop-shadow(0 6px 14px rgba(246, 201, 69, 0.26));
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
   }
 }
 
 @keyframes studio-module-buoy-night {
   0% {
     transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
   }
   38% {
     transform: translate3d(0, -4px, 0) scale(1.012);
-    filter: brightness(1.12) drop-shadow(0 6px 16px rgba(76, 139, 245, 0.32));
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
   }
 }
 
