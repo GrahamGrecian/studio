@@ -365,7 +365,13 @@ body.go-scroll-unlocked {
   overscroll-behavior-y: contain;
 }
 
-/* Shared circular wave theme transition (used by StudioCore.toggleThemeWithWave) */
+/* Shared soft feathered gradient wave theme transition (used by StudioCore.toggleThemeWithWave) */
+@property --studio-wave-r {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -376,4 +382,51 @@ body.go-scroll-unlocked {
 }
 ::view-transition-new(root) {
   z-index: 9999;
+}
+
+html.studio-wave-active::view-transition-new(root) {
+  -webkit-mask-image: radial-gradient(
+    circle at var(--studio-wave-x, 50%) var(--studio-wave-y, 50%),
+    #000 calc(var(--studio-wave-r) - 135px),
+    rgba(0, 0, 0, 0.56) calc(var(--studio-wave-r) - 54px),
+    transparent var(--studio-wave-r)
+  );
+  mask-image: radial-gradient(
+    circle at var(--studio-wave-x, 50%) var(--studio-wave-y, 50%),
+    #000 calc(var(--studio-wave-r) - 135px),
+    rgba(0, 0, 0, 0.56) calc(var(--studio-wave-r) - 54px),
+    transparent var(--studio-wave-r)
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.studio-wave-crest {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2147483647;
+  transform: translate3d(-50%, -50%, 0) scale(0);
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+.studio-wave-crest.is-to-day {
+  background: radial-gradient(
+    circle,
+    rgba(255, 224, 102, 0) 0%,
+    rgba(255, 224, 102, 0) 58%,
+    rgba(246, 201, 69, 0.34) 76%,
+    rgba(255, 224, 102, 0.52) 86%,
+    rgba(246, 201, 69, 0) 100%
+  );
+}
+.studio-wave-crest.is-to-night {
+  background: radial-gradient(
+    circle,
+    rgba(76, 139, 245, 0) 0%,
+    rgba(76, 139, 245, 0) 58%,
+    rgba(76, 139, 245, 0.34) 76%,
+    rgba(107, 164, 255, 0.52) 86%,
+    rgba(76, 139, 245, 0) 100%
+  );
 }
