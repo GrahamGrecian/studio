@@ -207,7 +207,131 @@
     return res.json();
   }
 
+  let _lastUserInteractionMs = 0;
+  let _interactionListenersBound = false;
+  let _pendingUpdateVersion = "";
+  let _pendingUpdateData = null;
+  let _pendingUpdateOpts = null;
+  let _pendingIdleTimer = null;
+
+  function recordUserInteraction(ts) {
+    _lastUserInteractionMs = Number.isFinite(ts) ? ts : Date.now();
+  }
+
+  function bindInteractionTrackers() {
+    if (_interactionListenersBound || typeof document === "undefined") return;
+    _interactionListenersBound = true;
+    const onAct = () => { _lastUserInteractionMs = Date.now(); };
+    ["pointerdown", "keydown", "input", "touchstart"].forEach((evt) => {
+      document.addEventListener(evt, onAct, { passive: true, capture: true });
+    });
+  }
+
+  function isElementVisiblyOpen(el) {
+    if (!el || !el.classList) return false;
+    if (el.classList.contains("hidden")) return false;
+    if (el.hasAttribute("hidden")) return false;
+    try {
+      const cs = window.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  function isAppBusyForUpdate(options) {
+    if (typeof document === "undefined") return false;
+    const opts = options || {};
+    const idleMs = Number.isFinite(opts.idleMs) ? opts.idleMs : 10000;
+
+    // 1. Active editable field
+    const ae = document.activeElement;
+    if (ae && ae.tagName) {
+      const tag = ae.tagName.toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || ae.isContentEditable) {
+        return true;
+      }
+    }
+
+    // 2. Open modal / overlay
+    const modalSel = '[aria-modal="true"], #whiteboardModalBackdrop, #wbModal, #tasksFullscreenOverlay, #tasksFullOverlay, #dropModal, #goDropModal, #backupModal, .sync-modal-backdrop, .modal-backdrop, .modal-overlay';
+    const modals = document.querySelectorAll(modalSel);
+    for (let i = 0; i < modals.length; i++) {
+      if (isElementVisiblyOpen(modals[i])) return true;
+    }
+
+    // 3. Dictation / recording / STUDIO polish / transcription in flight
+    const micBtn = document.getElementById("wbMicBtn");
+    if (micBtn && (micBtn.classList.contains("is-listening") || micBtn.classList.contains("is-recording") || micBtn.classList.contains("is-polishing") || micBtn.classList.contains("is-processing"))) {
+      return true;
+    }
+    if (document.body && document.body.dataset && document.body.dataset.studioBusy === "1") {
+      return true;
+    }
+
+    // 4. Recent user interaction within idleMs (skip only on initial load before first touch)
+    if (_lastUserInteractionMs > 0 && (Date.now() - _lastUserInteractionMs) < idleMs) {
+      return true;
+    }
+    return false;
+  }
+
+  function executeGuardedReload(remoteVer, data, opts) {
+    try {
+      if (sessionStorage.getItem(UPDATE_GUARD_KEY) === remoteVer) {
+        _pendingUpdateVersion = "";
+        _pendingUpdateData = null;
+        return { checked: true, updated: false, reason: "already_reloaded", remoteVersion: remoteVer };
+      }
+      sessionStorage.setItem(UPDATE_GUARD_KEY, remoteVer);
+    } catch {}
+    _pendingUpdateVersion = "";
+    _pendingUpdateData = null;
+    if (_pendingIdleTimer) {
+      clearInterval(_pendingIdleTimer);
+      _pendingIdleTimer = null;
+    }
+    if (opts && typeof opts.onReload === "function") {
+      opts.onReload(remoteVer, data);
+    } else if (typeof location !== "undefined" && typeof location.reload === "function") {
+      location.reload();
+    }
+    return { checked: true, updated: true, remoteVersion: remoteVer };
+  }
+
+  function flushPendingUpdate() {
+    if (!_pendingUpdateVersion) {
+      if (_pendingIdleTimer) {
+        clearInterval(_pendingIdleTimer);
+        _pendingIdleTimer = null;
+      }
+      return { checked: false, updated: false, reason: "no_pending_update" };
+    }
+    if (isAppBusyForUpdate(_pendingUpdateOpts)) {
+      return { checked: true, updated: false, deferred: true, reason: "busy", remoteVersion: _pendingUpdateVersion };
+    }
+    return executeGuardedReload(_pendingUpdateVersion, _pendingUpdateData, _pendingUpdateOpts);
+  }
+
+  function queuePendingUpdate(remoteVer, data, opts) {
+    _pendingUpdateVersion = remoteVer;
+    _pendingUpdateData = data;
+    _pendingUpdateOpts = opts || {};
+    if (!_pendingIdleTimer && typeof setInterval === "function") {
+      _pendingIdleTimer = setInterval(() => {
+        flushPendingUpdate();
+      }, 2500);
+    }
+  }
+
+  function getPendingUpdateVersion() {
+    return _pendingUpdateVersion;
+  }
+
   async function checkForAppUpdate(currentVersion, options) {
+    bindInteractionTrackers();
     const opts = options || {};
     const curVer = String(currentVersion || "").trim();
     if (!curVer) return { checked: false, updated: false, reason: "no_current_version" };
@@ -232,15 +356,14 @@
         if (sessionStorage.getItem(UPDATE_GUARD_KEY) === remoteVer) {
           return { checked: true, updated: false, reason: "already_reloaded", remoteVersion: remoteVer };
         }
-        sessionStorage.setItem(UPDATE_GUARD_KEY, remoteVer);
       } catch {}
 
-      if (typeof opts.onReload === "function") {
-        opts.onReload(remoteVer, data);
-      } else if (typeof location !== "undefined" && typeof location.reload === "function") {
-        location.reload();
+      if (isAppBusyForUpdate(opts)) {
+        queuePendingUpdate(remoteVer, data, opts);
+        return { checked: true, updated: false, deferred: true, reason: "busy", remoteVersion: remoteVer };
       }
-      return { checked: true, updated: true, remoteVersion: remoteVer };
+
+      return executeGuardedReload(remoteVer, data, opts);
     } catch {
       return { checked: false, updated: false, reason: "network_error" };
     }
@@ -248,9 +371,14 @@
 
   let _lastUpdateCheckMs = 0;
   function startAutoUpdateWatcher(currentVersion, options) {
+    bindInteractionTrackers();
     const opts = options || {};
     const throttleMs = Number.isFinite(opts.throttleMs) ? opts.throttleMs : 60000;
     const run = (force) => {
+      if (_pendingUpdateVersion) {
+        flushPendingUpdate();
+        return;
+      }
       const now = Date.now();
       if (!force && now - _lastUpdateCheckMs < throttleMs) return;
       _lastUpdateCheckMs = now;
@@ -290,6 +418,10 @@
     normalizeEventTitle,
     isDuplicateCalendarEvent,
     fetchPrivateFeedJson,
+    recordUserInteraction,
+    isAppBusyForUpdate,
+    getPendingUpdateVersion,
+    flushPendingUpdate,
     checkForAppUpdate,
     startAutoUpdateWatcher,
   };
