@@ -872,10 +872,10 @@
       const rawDx = fromCx - toCx;
       const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       const smallDx = isNew ? clamp(rawDx * 0.12, -16, 16) : clamp(rawDx * 0.16, -24, 24);
-      const startY = isNew ? -18 : -26;
-      const smallTilt = isNew ? -1.2 : clamp(rawDx * 0.015, -2.5, 2.5);
-      const startScale = isNew ? 0.96 : 0.94;
-      const duration = 340;
+      const startY = isNew ? -20 : -28;
+      const smallTilt = isNew ? -1.0 : clamp(rawDx * 0.015, -2.2, 2.2);
+      const startScale = isNew ? 0.96 : 0.95;
+      const duration = 320;
       const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
 
       const isDay = document.documentElement.getAttribute("data-theme") === "day";
@@ -884,30 +884,26 @@
         : "0 18px 34px rgba(0, 0, 0, 0.52), 0 0 18px rgba(255, 224, 102, 0.18)";
       const restShadow = csTarget.boxShadow && csTarget.boxShadow !== "none" ? csTarget.boxShadow : "0 4px 12px rgba(0,0,0,0.12)";
 
+      underSheet.style.opacity = "1";
+      targetCard.style.opacity = "1";
+
       let cleaned = false;
       const cleanup = () => {
         if (cleaned) return;
         cleaned = true;
         if (underSheet.isConnected) underSheet.remove();
         targetCard.classList.remove("studio-wb-stack-incoming");
+        targetCard.style.opacity = "";
       };
 
-      if (typeof underSheet.animate === "function") {
-        underSheet.animate(
-          [
-            { transform: "translate3d(0, 0, 0) scale(1)", filter: "brightness(1)" },
-            { transform: "translate3d(0, 3px, 0) scale(0.975)", filter: "brightness(0.94)" },
-          ],
-          { duration, easing, fill: "forwards" }
-        );
-      }
+      // Under-sheet stays completely solid (opacity: 1, no darkening) until covered by the new sheet
       if (typeof targetCard.animate === "function") {
         const anim = targetCard.animate(
           [
             {
               transform: `translate3d(${smallDx.toFixed(1)}px, ${startY}px, 0) scale(${startScale}) rotate(${smallTilt.toFixed(2)}deg)`,
               boxShadow: liftedShadow,
-              opacity: 0.96,
+              opacity: 1,
             },
             {
               transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)",
@@ -919,7 +915,7 @@
         );
         anim.onfinish = cleanup;
         anim.oncancel = cleanup;
-        setTimeout(cleanup, 400);
+        setTimeout(cleanup, 380);
       } else {
         setTimeout(cleanup, duration);
       }
