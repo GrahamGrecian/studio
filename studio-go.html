@@ -7306,7 +7306,9 @@ Content-Type: application/json
         const data = await res.json().catch(() => null);
         if (this._aiSeq !== seq || (this._inputRev || 0) !== inputStamp) return;
         if (!res.ok || !data || data.error || typeof data.text !== "string" || !data.text.trim()) {
-          if (typeof UI !== "undefined" && UI.toast) UI.toast("AI polish unavailable \u2014 kept live note.");
+          const rawErr = (data && data.error) ? String(data.error) : (!res.ok ? `HTTP ${res.status}` : "empty response");
+          const errMsg = rawErr.replace(/\s+/g, " ").trim().slice(0, 90);
+          if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO polish unavailable (${errMsg}) \u2014 kept live note.`);
           return;
         }
         const nextText = data.text.trim().slice(0, 160);
@@ -7320,8 +7322,9 @@ Content-Type: application/json
         if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
         if (this._saveTimer) clearTimeout(this._saveTimer);
         this.saveNote(nextText);
-      } catch {
-        if (this._aiSeq === seq) if (typeof UI !== "undefined" && UI.toast) UI.toast("AI polish unavailable \u2014 kept live note.");
+      } catch (err) {
+        const errMsg = String((err && err.message) || err || "network error").replace(/\s+/g, " ").trim().slice(0, 90);
+        if (this._aiSeq === seq) { if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO polish unavailable (${errMsg}) \u2014 kept live note.`); }
       } finally {
         if (this._aiSeq === seq) this.setAiStatus("");
       }
@@ -7342,7 +7345,9 @@ Content-Type: application/json
         const data = await res.json().catch(() => null);
         if (this._aiSeq !== seq || (this._inputRev || 0) !== inputStamp) return;
         if (!res.ok || !data || data.error || typeof data.text !== "string" || !data.text.trim()) {
-          if (typeof UI !== "undefined" && UI.toast) UI.toast("AI transcription unavailable \u2014 kept live note.");
+          const rawErr = (data && data.error) ? String(data.error) : (!res.ok ? `HTTP ${res.status}` : "empty response");
+          const errMsg = rawErr.replace(/\s+/g, " ").trim().slice(0, 90);
+          if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO transcription unavailable (${errMsg}) \u2014 kept live note.`);
           return;
         }
         const prefix = baseText || "";
@@ -7357,8 +7362,9 @@ Content-Type: application/json
         if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
         if (this._saveTimer) clearTimeout(this._saveTimer);
         this.saveNote(nextText);
-      } catch {
-        if (this._aiSeq === seq) if (typeof UI !== "undefined" && UI.toast) UI.toast("AI transcription unavailable \u2014 kept live note.");
+      } catch (err) {
+        const errMsg = String((err && err.message) || err || "network error").replace(/\s+/g, " ").trim().slice(0, 90);
+        if (this._aiSeq === seq) { if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO transcription unavailable (${errMsg}) \u2014 kept live note.`); }
       } finally {
         if (this._aiSeq === seq) this.setAiStatus("");
       }
