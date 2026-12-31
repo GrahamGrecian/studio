@@ -6570,7 +6570,7 @@
 </div>
 
 <!-- Floating Bottom-Right Theme + Bubble Controls (pinned above everything) -->
-<div class="wb-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Whiteboard">
+<div class="wb-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Sticky">
   <div class="wb-modal-card">
     <div class="wb-modal-head">
       <button type="button" class="wb-close-x" id="btnCloseWhiteboard" aria-label="Close">×</button>
@@ -6597,7 +6597,7 @@
 
 <div class="corner-fab-dock" id="cornerFabDock" aria-label="Quick controls">
   <div class="corner-fab-fan" id="cornerFabFan">
-    <button type="button" class="corner-wb-fab" id="desktopWhiteboardBtn" aria-label="Whiteboard sticky note" title="Whiteboard sticky note">+</button>
+    <button type="button" class="corner-wb-fab" id="desktopWhiteboardBtn" aria-label="Sticky note" title="Sticky note">+</button>
     <button type="button" class="brand-mark corner-fab-btn corner-theme-fab" id="brandDayNightMark" title="Night (auto) · Click to switch" aria-label="Night (auto) · Click to switch"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
   </div>
   <span class="wb-bubble-peek" id="wbBubblePeek" aria-hidden="true">!</span>
@@ -13371,20 +13371,20 @@ Content-Type: application/json
       let isWarning = false;
       if (!active) {
         btn.textContent = "+";
-        btn.title = "Whiteboard — click to jot a note";
-        btn.setAttribute("aria-label", "Whiteboard empty. Click to add a note.");
+        btn.title = "Sticky — click to jot a note";
+        btn.setAttribute("aria-label", "Sticky empty. Click to add a note.");
       } else if (!this.data.keep && this.data.expiresAt > 0 && (this.data.expiresAt - Date.now()) > 0 && (this.data.expiresAt - Date.now()) <= this.WARN_MS) {
         isWarning = true;
         const rem = this.data.expiresAt - Date.now();
         btn.textContent = "!";
         btn.classList.add("is-warning");
-        btn.title = `Whiteboard expiring soon (${this.formatRemaining(rem)})`;
-        btn.setAttribute("aria-label", `Whiteboard expiring soon: ${this.formatRemaining(rem)}`);
+        btn.title = `Sticky expiring soon (${this.formatRemaining(rem)})`;
+        btn.setAttribute("aria-label", `Sticky expiring soon: ${this.formatRemaining(rem)}`);
       } else {
         btn.textContent = "";
         btn.classList.add("is-filled");
-        btn.title = this.data.keep ? "Whiteboard note (Kept)" : "Whiteboard note";
-        btn.setAttribute("aria-label", this.data.keep ? "Whiteboard note kept. Click to view." : "Whiteboard note active. Click to view.");
+        btn.title = this.data.keep ? "Sticky note (Kept)" : "Sticky note";
+        btn.setAttribute("aria-label", this.data.keep ? "Sticky note kept. Click to view." : "Sticky note active. Click to view.");
       }
       if (dock) dock.classList.toggle("has-wb-warning", isWarning);
     },
@@ -13432,7 +13432,7 @@ Content-Type: application/json
       this.persist(true);
       this.renderButton();
       this.syncModalUI();
-      if (typeof showToast === "function") showToast("Whiteboard cleared.");
+      if (typeof showToast === "function") showToast("Sticky cleared.");
     },
     isOpen() {
       const bd = document.getElementById("whiteboardModalBackdrop");
@@ -13501,7 +13501,7 @@ Content-Type: application/json
         const val = ta ? ta.value : this.data.text;
         this.saveNote(val, this.data.keep);
         this.close();
-        if (typeof showToast === "function") showToast(this.hasText() ? "Saved to Whiteboard." : "Whiteboard cleared.");
+        if (typeof showToast === "function") showToast(this.hasText() ? "Saved to Sticky." : "Sticky cleared.");
       });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
