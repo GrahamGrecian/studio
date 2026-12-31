@@ -2865,6 +2865,9 @@
     color: #60A5FA;
     border-color: rgba(96, 165, 250, 0.65);
   }
+  .go-news-detail-link.hidden {
+    display: none !important;
+  }
   @media (prefers-reduced-motion: reduce) {
     .go-feed-dot { animation: none !important; }
     .go-feed-track { animation: none !important; }
@@ -4158,6 +4161,14 @@
           >Open STUDIO Sync ↗</a>
         </div>
         <div class="drive-msg" id="driveStatusMsg">Offline</div>
+        <div style="margin-top:8px; padding-top:8px; border-top:1px solid rgba(128,128,128,0.18); display:flex; flex-direction:column; gap:6px;">
+          <label for="goPrivateFeedUrlInput" style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Private Feed URL</label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="password" class="drive-input" id="goPrivateFeedUrlInput" placeholder="https://script.google.com/macros/s/.../exec?key=..." autocomplete="off" style="flex:1; min-width:0;" aria-label="Private Feed URL">
+            <button type="button" class="drive-btn quiet" id="btnToggleGoPrivateFeedUrl" style="padding:0 9px;" aria-label="Show or hide Private Feed URL">Show</button>
+            <button type="button" class="drive-btn connect" id="btnSaveGoPrivateFeedUrl" style="padding:0 11px;">Save</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -4372,6 +4383,7 @@
     newsFileName: "news.json",
     newsFileId: "1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt",
     newsCacheKey: "studio_go_news_cache_v1",
+    privateFeedUrlKey: "studio_go_private_feed_url_v1",
     autoPushDebounceMs: 1200,
     autoPullIntervalMs: 30000,
     focusSyncThrottleMs: 5000,
@@ -7114,14 +7126,15 @@ Content-Type: application/json
     activeItem: null,
     defaultHeadlines() {
       const connected = (typeof DriveSync !== "undefined" && typeof DriveSync.hasValidToken === "function" && DriveSync.hasValidToken());
-      if (connected) {
+      const hasPrivate = Boolean(this.getPrivateFeedUrl());
+      if (connected || hasPrivate) {
         return [
           {
             id: "default-feed-connected",
             tag: "",
-            text: "No feed items yet — tap Sync or check news.json",
-            detail: "Google Drive is connected, but no readable news.json headlines were returned yet. Make sure news.json is inside STUDIO Sync and accessible to this app, then tap Sync.",
-            url: STUDIO_CONFIG.syncFolderUrl || ""
+            text: "No feed items yet — tap Sync or check feed URL",
+            detail: "No readable news.json headlines were returned yet. Add your Private Feed URL in Sync or verify news.json inside STUDIO Sync, then tap Sync.",
+            url: ""
           }
         ];
       }
@@ -7129,9 +7142,9 @@ Content-Type: application/json
         {
           id: "default-feed-1",
           tag: "",
-          text: "Connect Drive to load live feed",
-          detail: "Connect Google Drive from the sync button to pull the latest headlines from STUDIO Sync/news.json.",
-          url: STUDIO_CONFIG.syncFolderUrl || ""
+          text: "Connect Drive or add Private Feed URL",
+          detail: "Open Sync to connect Google Drive or paste your Private Feed URL to load live headlines.",
+          url: ""
         }
       ];
     },
@@ -7212,7 +7225,40 @@ Content-Type: application/json
       const secs = Math.max(24, Math.min(90, items.length * 14));
       track.style.animationDuration = `${secs}s`;
     },
+    getPrivateFeedUrl() {
+      try { return String(localStorage.getItem(STUDIO_CONFIG.privateFeedUrlKey) || "").trim(); } catch { return ""; }
+    },
+    setPrivateFeedUrl(url) {
+      const clean = String(url || "").trim();
+      try {
+        if (clean) localStorage.setItem(STUDIO_CONFIG.privateFeedUrlKey, clean);
+        else localStorage.removeItem(STUDIO_CONFIG.privateFeedUrlKey);
+      } catch {}
+    },
+    async pullPrivateFeed() {
+      const url = this.getPrivateFeedUrl();
+      if (!url || !/^https?:\/\//i.test(url)) return false;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return false;
+        const rawText = await res.text();
+        if (!rawText || !rawText.trim()) return false;
+        const parsed = JSON.parse(rawText);
+        const list = Array.isArray(parsed)
+          ? parsed
+          : (parsed && Array.isArray(parsed.headlines) ? parsed.headlines : []);
+        if (this.saveCache(list)) {
+          this.render();
+          this._lastFetchMs = Date.now();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    },
     async syncFromDrive(driveSync) {
+      // 1. Try Private Feed URL first (works even without Drive OAuth)
+      if (await this.pullPrivateFeed()) return true;
+      // 2. Fallback to Drive news.json if connected
       if (!driveSync || !driveSync.hasValidToken || !driveSync.hasValidToken()) return false;
       const folderId = STUDIO_CONFIG.driveFolderId || "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ";
       const fileName = STUDIO_CONFIG.newsFileName || "news.json";
@@ -7277,10 +7323,12 @@ Content-Type: application/json
       if (headEl) headEl.textContent = item.text || "";
       if (bodyEl) bodyEl.textContent = item.detail || item.text || "";
       if (linkEl) {
-        if (item.url && /^https?:\/\//i.test(item.url)) {
-          linkEl.href = item.url;
+        const cleanUrl = typeof item.url === "string" ? item.url.trim() : "";
+        if (cleanUrl && /^https?:\/\//i.test(cleanUrl)) {
+          linkEl.href = cleanUrl;
           linkEl.classList.remove("hidden");
         } else {
+          linkEl.removeAttribute("href");
           linkEl.classList.add("hidden");
         }
       }
@@ -7311,9 +7359,40 @@ Content-Type: application/json
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && this.isOpen()) this.closeDetail();
       });
-      // Immediately pull news.json on load if Drive is already connected
+      const pfInput = document.getElementById("goPrivateFeedUrlInput");
+      if (pfInput) pfInput.value = this.getPrivateFeedUrl();
+      document.getElementById("btnToggleGoPrivateFeedUrl")?.addEventListener("click", (e) => {
+        if (!pfInput) return;
+        const show = pfInput.type === "password";
+        pfInput.type = show ? "text" : "password";
+        e.currentTarget.textContent = show ? "Hide" : "Show";
+      });
+      document.getElementById("btnSaveGoPrivateFeedUrl")?.addEventListener("click", async () => {
+        const val = pfInput ? pfInput.value.trim() : "";
+        this.setPrivateFeedUrl(val);
+        if (!val) {
+          this.render();
+          if (typeof UI !== "undefined" && UI.toast) UI.toast("Private Feed URL cleared");
+          return;
+        }
+        const ok = await this.pullPrivateFeed();
+        if (typeof UI !== "undefined" && UI.toast) UI.toast(ok ? "Private feed loaded" : "Saved URL (could not fetch feed yet)");
+      });
+      this._lastFetchMs = 0;
+      const maybeRefreshFeed = () => {
+        if (Date.now() - (this._lastFetchMs || 0) < 15000) return;
+        if (this.getPrivateFeedUrl()) this.pullPrivateFeed().catch(() => {});
+        else if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken && DriveSync.hasValidToken()) {
+          this.syncFromDrive(DriveSync).catch(() => {});
+        }
+      };
+      window.addEventListener("focus", maybeRefreshFeed);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) maybeRefreshFeed(); });
+      // Immediately pull Private Feed URL or news.json on load
       setTimeout(() => {
-        if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken && DriveSync.hasValidToken()) {
+        if (this.getPrivateFeedUrl()) {
+          this.pullPrivateFeed().catch(() => {});
+        } else if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken && DriveSync.hasValidToken()) {
           this.syncFromDrive(DriveSync).catch(() => {});
         }
       }, 0);
