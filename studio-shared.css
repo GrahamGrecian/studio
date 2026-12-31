@@ -364,3 +364,16 @@ body.go-scroll-unlocked {
   overflow-y: auto !important;
   overscroll-behavior-y: contain;
 }
+
+/* Shared circular wave theme transition (used by StudioCore.toggleThemeWithWave) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
