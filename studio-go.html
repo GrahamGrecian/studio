@@ -4182,12 +4182,86 @@
       transition: none !important;
     }
   }
+
+  /* Minimal GPU-composited Pull-to-Refresh indicator (works when scroll-locked or at top) */
+  .go-ptr-indicator {
+    position: fixed;
+    top: calc(max(10px, env(safe-area-inset-top)) - 48px);
+    left: 50%;
+    z-index: 160;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(-50%, 0px, 0) scale(0.72);
+    background: rgba(255, 255, 255, 0.88);
+    border: 1.5px solid rgba(30, 95, 212, 0.30);
+    color: #1E5FD4;
+    box-shadow: 0 8px 20px rgba(24, 52, 102, 0.16);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, border-color 180ms ease, color 180ms ease, background 180ms ease;
+    will-change: transform, opacity;
+  }
+  .go-ptr-indicator.is-dragging {
+    transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
+  }
+  .go-ptr-indicator.is-ready {
+    background: rgba(255, 244, 179, 0.96);
+    border-color: rgba(194, 134, 0, 0.62);
+    color: #A86D00;
+    box-shadow: 0 8px 22px rgba(194, 134, 0, 0.22);
+  }
+  html[data-theme="night"] .go-ptr-indicator {
+    background: rgba(8, 12, 22, 0.94);
+    border-color: rgba(76, 139, 245, 0.56);
+    color: #7ab0ff;
+    box-shadow: 0 0 14px rgba(76, 139, 245, 0.26), 0 8px 22px rgba(0, 0, 0, 0.65);
+  }
+  html[data-theme="night"] .go-ptr-indicator.is-ready {
+    background: rgba(14, 11, 4, 0.96);
+    border-color: #FFE066;
+    color: #FFE066;
+    box-shadow: 0 0 16px rgba(255, 224, 102, 0.36), 0 8px 22px rgba(0, 0, 0, 0.72);
+  }
+  .go-ptr-icon {
+    width: 20px;
+    height: 20px;
+    display: block;
+    transform-origin: center center;
+  }
+  .go-ptr-indicator.is-refreshing .go-ptr-icon {
+    animation: goPtrSpin 650ms linear infinite;
+  }
+  @keyframes goPtrSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .go-ptr-indicator {
+      transition: none !important;
+    }
+    .go-ptr-indicator.is-refreshing .go-ptr-icon {
+      animation: none !important;
+    }
+  }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=33">
   <script src="./studio-shared.js?v=34"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T20:54:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:07:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
+<div class="go-ptr-indicator" id="goPtrIndicator" aria-hidden="true">
+  <svg class="go-ptr-icon" id="goPtrIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+    <polyline points="21 3 21 9 15 9"/>
+  </svg>
+</div>
+
   <div class="go-feed-ticker" id="goFeedTicker" role="region" aria-label="STUDIO Feed">
     <div class="go-feed-inner">
       <span class="go-feed-lead" id="goFeedBadge" aria-hidden="true"><span class="go-feed-dot"></span>FEED</span>
@@ -8248,6 +8322,157 @@ Content-Type: application/json
   if (typeof MutationObserver === "function") {
     new MutationObserver(schedule).observe(backdrop, { attributes: true, attributeFilter: ["class"] });
   }
+})();
+</script>
+
+
+<script id="goPullToRefreshScript">
+(function () {
+  const indicator = document.getElementById("goPtrIndicator");
+  const icon = document.getElementById("goPtrIcon");
+  if (!indicator || !icon) return;
+
+  const THRESHOLD = 68;
+  const MAX_PULL = 84;
+  const SLOP = 8;
+
+  let armed = false;
+  let engaged = false;
+  let refreshing = false;
+  let startX = 0;
+  let startY = 0;
+  let currentPull = 0;
+
+  function isAnyModalOpen() {
+    const sel = '[aria-modal="true"], #whiteboardModalBackdrop, .sync-modal-backdrop, .modal-backdrop, .modal-overlay';
+    const els = document.querySelectorAll(sel);
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (el.classList.contains("hidden") || el.hasAttribute("hidden")) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function isBlockedTarget(target) {
+    if (!target || !target.closest) return false;
+    return Boolean(target.closest('input, textarea, select, [contenteditable="true"], .go-wb-modal, input[type="range"]'));
+  }
+
+  function isAtTop() {
+    return (window.scrollY || 0) <= 0 && (document.documentElement.scrollTop || 0) <= 0;
+  }
+
+  function setVisual(pull, ready, dragging) {
+    const clamped = Math.max(0, Math.min(MAX_PULL, pull));
+    const ratio = clamped / THRESHOLD;
+    const opacity = Math.min(1, ratio * 1.15);
+    const scale = 0.72 + (Math.min(1, ratio) * 0.28);
+    const yOffset = clamped > 0 ? (clamped + 18) : 0;
+    indicator.classList.toggle("is-dragging", Boolean(dragging));
+    indicator.classList.toggle("is-ready", Boolean(ready));
+    indicator.style.opacity = clamped > 0 ? opacity.toFixed(3) : "0";
+    indicator.style.transform = `translate3d(-50%, ${yOffset.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+    if (!refreshing) {
+      icon.style.transform = `rotate(${Math.round(Math.min(1.25, ratio) * 240)}deg)`;
+    }
+  }
+
+  function reset() {
+    armed = false;
+    engaged = false;
+    currentPull = 0;
+    indicator.classList.remove("is-dragging", "is-ready");
+    if (!refreshing) {
+      indicator.style.opacity = "0";
+      indicator.style.transform = "translate3d(-50%, 0px, 0) scale(0.72)";
+      icon.style.transform = "rotate(0deg)";
+    }
+  }
+
+  function triggerRefresh() {
+    refreshing = true;
+    indicator.classList.remove("is-dragging");
+    indicator.classList.add("is-ready", "is-refreshing");
+    indicator.style.opacity = "1";
+    indicator.style.transform = "translate3d(-50%, 76px, 0) scale(1)";
+    try {
+      const guardKey = (window.StudioCore && window.StudioCore.UPDATE_GUARD_KEY) || "studio_reloaded_for_version_v1";
+      sessionStorage.removeItem(guardKey);
+    } catch {}
+    setTimeout(() => {
+      if (typeof window.__goPtrReload === "function") {
+        window.__goPtrReload();
+      } else if (typeof location !== "undefined" && typeof location.reload === "function") {
+        location.reload();
+      }
+    }, 180);
+  }
+
+  document.addEventListener("touchstart", (e) => {
+    if (refreshing || !e.touches || e.touches.length !== 1) return;
+    if (!isAtTop() || isAnyModalOpen() || isBlockedTarget(e.target)) {
+      armed = false;
+      return;
+    }
+    armed = true;
+    engaged = false;
+    currentPull = 0;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!armed || refreshing || !e.touches || e.touches.length !== 1) return;
+    if (!isAtTop() && !engaged) {
+      reset();
+      return;
+    }
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+
+    if (!engaged) {
+      if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+      // Never hijack horizontal swipe-to-delete or upward scrolling
+      if (dy <= 0 || dy <= Math.abs(dx) * 1.4) {
+        reset();
+        return;
+      }
+      engaged = true;
+    }
+
+    // Apply gentle elastic resistance capped at MAX_PULL
+    const resisted = Math.min(MAX_PULL, dy * 0.72);
+    currentPull = resisted;
+    setVisual(resisted, resisted >= THRESHOLD, true);
+  }, { passive: true });
+
+  function finish() {
+    if (!armed) return;
+    const shouldRefresh = engaged && currentPull >= THRESHOLD && !refreshing;
+    if (shouldRefresh) {
+      armed = false;
+      engaged = false;
+      triggerRefresh();
+    } else {
+      reset();
+    }
+  }
+
+  document.addEventListener("touchend", finish, { passive: true });
+  document.addEventListener("touchcancel", reset, { passive: true });
+
+  window.__goPtrDebug = {
+    isEngaged: () => engaged,
+    isReady: () => indicator.classList.contains("is-ready"),
+    isRefreshing: () => refreshing,
+    getPull: () => currentPull,
+    reset: () => { refreshing = false; indicator.classList.remove("is-refreshing"); reset(); }
+  };
 })();
 </script>
 
