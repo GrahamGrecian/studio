@@ -875,8 +875,8 @@
       const startY = isNew ? -20 : -28;
       const smallTilt = isNew ? -1.0 : clamp(rawDx * 0.015, -2.2, 2.2);
       const startScale = isNew ? 0.96 : 0.95;
-      const duration = 320;
-      const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+      const duration = isNew ? 440 : 500;
+      const easing = "cubic-bezier(0.16, 1, 0.3, 1)";
 
       const isDay = document.documentElement.getAttribute("data-theme") === "day";
       const liftedShadow = isDay
@@ -915,7 +915,7 @@
         );
         anim.onfinish = cleanup;
         anim.oncancel = cleanup;
-        setTimeout(cleanup, 380);
+        setTimeout(cleanup, duration + 80);
       } else {
         setTimeout(cleanup, duration);
       }
