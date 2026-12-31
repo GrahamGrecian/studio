@@ -3883,7 +3883,7 @@
     width: 100%;
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     gap: 8px;
   }
   .go-wb-keep-toggle {
@@ -4295,9 +4295,6 @@
   <!-- Ephemeral Whiteboard / Sticky Note Sheet -->
   <div class="sync-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Sticky">
     <div class="sync-modal go-wb-modal">
-      <div class="sync-modal-head go-wb-head">
-        <button type="button" class="sync-modal-close" id="btnCloseWhiteboard" aria-label="Close">×</button>
-      </div>
       <textarea class="go-wb-textarea" id="wbTextarea" maxlength="160" placeholder="New note..." aria-label="Sticky note text"></textarea>
       <div class="go-wb-meta-row">
         <span id="wbCountdown">Auto-clears in 24h</span>
@@ -4307,9 +4304,6 @@
         <div class="go-wb-keep-toggle" role="group" aria-label="Note expiration">
           <button type="button" class="go-wb-keep-opt is-active" id="wbMode24h" data-wb-keep="0">24h</button>
           <button type="button" class="go-wb-keep-opt" id="wbModeKeep" data-wb-keep="1">Keep</button>
-        </div>
-        <div class="go-wb-btn-group">
-          <button type="button" class="go-wb-btn is-save" id="wbSaveBtn">Save</button>
         </div>
       </div>
       <div class="go-wb-trash-row">
@@ -7066,6 +7060,13 @@ Content-Type: application/json
     },
     close() {
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      const ta = document.getElementById("wbTextarea");
+      if (ta) {
+        const cur = String(ta.value || "").slice(0, 160);
+        if (cur !== String(this.data.text || "")) {
+          this.saveNote(cur, this.data.keep);
+        }
+      }
       const bd = document.getElementById("whiteboardModalBackdrop");
       if (bd) bd.classList.add("hidden");
       this.renderButton();
@@ -7074,7 +7075,6 @@ Content-Type: application/json
       this.load();
       this.renderButton();
       document.getElementById("goWhiteboardBtn")?.addEventListener("click", () => this.open());
-      document.getElementById("btnCloseWhiteboard")?.addEventListener("click", () => this.close());
       document.getElementById("whiteboardModalBackdrop")?.addEventListener("click", (e) => {
         if (e.target === e.currentTarget) this.close();
       });
@@ -7105,12 +7105,6 @@ Content-Type: application/json
         else this.syncModalUI();
       });
       document.getElementById("wbClearBtn")?.addEventListener("click", () => this.clear());
-      document.getElementById("wbSaveBtn")?.addEventListener("click", () => {
-        const val = ta ? ta.value : this.data.text;
-        this.saveNote(val, this.data.keep);
-        this.close();
-        if (typeof UI !== "undefined" && UI.toast) UI.toast(this.hasText() ? "Saved to Sticky" : "Sticky cleared");
-      });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
           this.renderButton();
