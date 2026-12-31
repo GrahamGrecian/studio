@@ -1,0 +1,38 @@
+/* STUDIO Shared Design Tokens & Primitives (v30)
+ * Loaded by both desktop STUDIO (index.html / studio.html) and mobile STUDIO Go (studio-go.html).
+ * Zero duplicate overrides — app-specific layouts stay in each app's stylesheet.
+ */
+:root {
+  --studio-blue: #60A5FA;
+  --studio-blue-day: #1E5FD4;
+  --studio-yellow: #FFE066;
+  --studio-yellow-card: #FFF199;
+  --studio-ink-day: #1d1a10;
+  --studio-amber-night: #0c0a04;
+  --studio-radius-card: 12px;
+  --studio-radius-pill: 999px;
+}
+
+.studio-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-trash-btn,
+  .wb-mic-btn,
+  .wb-mic-icon,
+  .go-wb-trash-btn,
+  .go-wb-mic-btn,
+  .go-wb-mic-icon {
+    transition: none !important;
+    animation: none !important;
+  }
+}
