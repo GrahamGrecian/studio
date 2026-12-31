@@ -396,6 +396,105 @@
     }
   }
 
+
+  let _themeWaveActive = false;
+  function toggleThemeWithWave(triggerEl, applyThemeFn, options) {
+    if (typeof applyThemeFn !== "function") return;
+    const opts = options || {};
+    const duration = Number.isFinite(opts.duration) ? opts.duration : 520;
+    const easing = opts.easing || "cubic-bezier(0.22, 1, 0.36, 1)";
+
+    const reduced = typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduced || _themeWaveActive) {
+      applyThemeFn();
+      return;
+    }
+
+    let x = typeof window !== "undefined" ? window.innerWidth / 2 : 0;
+    let y = typeof window !== "undefined" ? window.innerHeight / 2 : 0;
+    if (triggerEl && typeof triggerEl.getBoundingClientRect === "function") {
+      const r = triggerEl.getBoundingClientRect();
+      if (r.width > 0 || r.height > 0) {
+        x = r.left + r.width / 2;
+        y = r.top + r.height / 2;
+      }
+    }
+    const vw = typeof window !== "undefined" ? window.innerWidth : 0;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 0;
+    const endRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
+
+    if (typeof document !== "undefined" && typeof document.startViewTransition === "function") {
+      _themeWaveActive = true;
+      try {
+        const vt = document.startViewTransition(() => {
+          applyThemeFn();
+        });
+        vt.ready.then(() => {
+          try {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${endRadius}px at ${x}px ${y}px)`,
+                ],
+              },
+              {
+                duration,
+                easing,
+                pseudoElement: "::view-transition-new(root)",
+              }
+            );
+          } catch {}
+        }).catch(() => {});
+        vt.finished.finally(() => {
+          _themeWaveActive = false;
+        });
+        return;
+      } catch {
+        _themeWaveActive = false;
+      }
+    }
+
+    // Graceful fallback pulse for browsers without View Transitions API
+    applyThemeFn();
+    try {
+      const isNight = document.documentElement.dataset.theme === "night";
+      const pulse = document.createElement("div");
+      const size = Math.ceil(endRadius * 2);
+      pulse.setAttribute("aria-hidden", "true");
+      pulse.style.cssText = [
+        "position:fixed",
+        `left:${x - endRadius}px`,
+        `top:${y - endRadius}px`,
+        `width:${size}px`,
+        `height:${size}px`,
+        "border-radius:50%",
+        "pointer-events:none",
+        "z-index:9999",
+        `background:${isNight ? "rgba(8,12,22,0.42)" : "rgba(255,248,214,0.48)"}`,
+        "transform:scale(0)",
+        "opacity:1",
+      ].join(";");
+      document.body.appendChild(pulse);
+      if (typeof pulse.animate === "function") {
+        const anim = pulse.animate(
+          [
+            { transform: "scale(0)", opacity: 0.72 },
+            { transform: "scale(1)", opacity: 0 },
+          ],
+          { duration, easing }
+        );
+        anim.onfinish = () => pulse.remove();
+        anim.oncancel = () => pulse.remove();
+      } else {
+        setTimeout(() => pulse.remove(), duration);
+      }
+    } catch {}
+  }
+
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_DEFAULT_HOURS,
@@ -424,5 +523,6 @@
     flushPendingUpdate,
     checkForAppUpdate,
     startAutoUpdateWatcher,
+    toggleThemeWithWave,
   };
 })(window);
