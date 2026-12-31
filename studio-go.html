@@ -4146,30 +4146,27 @@
     }
   }
 
-  /* Sticky modal soft-keyboard lift (visualViewport-aware so timeframe bar & trash/mic stay above keyboard) */
+  /* Sticky modal soft-keyboard lift: GPU-composited translate3d, zero layout jitter */
   #whiteboardModalBackdrop {
-    top: var(--wb-vv-top, 0px) !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: auto !important;
-    height: var(--wb-vv-height, 100dvh) !important;
+    inset: 0 !important;
     padding: 16px !important;
     box-sizing: border-box !important;
-    transition: top 160ms cubic-bezier(0.22, 1, 0.36, 1), height 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-  }
-  #whiteboardModalBackdrop.is-kb-open {
-    padding: 10px 14px !important;
+    transition: opacity 0.22s ease;
   }
   #whiteboardModalBackdrop .go-wb-modal-shell {
     max-height: 100%;
     width: min(92vw, 396px);
+    transform: translate3d(0, var(--wb-lift-y, 0px), 0);
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #whiteboardModalBackdrop:not(.hidden) .go-wb-modal-shell {
+    will-change: transform;
   }
   #whiteboardModalBackdrop .go-wb-modal {
     width: 100%;
     max-height: 100%;
     overflow-y: auto;
     box-sizing: border-box;
-    transition: padding 160ms cubic-bezier(0.22, 1, 0.36, 1), gap 160ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   #whiteboardModalBackdrop.is-kb-open .go-wb-modal {
     padding: 12px 16px 14px;
@@ -4180,10 +4177,15 @@
     max-height: clamp(84px, calc(var(--wb-vv-height, 500px) - 196px), 160px);
     overflow-y: auto;
   }
+  @media (prefers-reduced-motion: reduce) {
+    #whiteboardModalBackdrop .go-wb-modal-shell {
+      transition: none !important;
+    }
+  }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=33">
   <script src="./studio-shared.js?v=34"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T20:51:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T20:54:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
   <div class="go-feed-ticker" id="goFeedTicker" role="region" aria-label="STUDIO Feed">
@@ -8163,12 +8165,14 @@ Content-Type: application/json
 <script id="goWbKeyboardLiftScript">
 (function () {
   const backdrop = document.getElementById("whiteboardModalBackdrop");
+  const shell = backdrop && backdrop.querySelector(".go-wb-modal-shell");
   const textarea = document.getElementById("wbTextarea");
-  if (!backdrop) return;
+  if (!backdrop || !shell) return;
 
   let baseFullHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
   let lastOrientation = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
   let rafId = 0;
+  let debounceTimer = 0;
 
   function syncKeyboardLift() {
     rafId = 0;
@@ -8189,19 +8193,25 @@ Content-Type: application/json
 
     if (!isOpen) {
       backdrop.classList.remove("is-kb-open");
-      backdrop.style.removeProperty("--wb-vv-top");
+      backdrop.style.setProperty("--wb-lift-y", "0px");
       backdrop.style.removeProperty("--wb-vv-height");
       return;
     }
 
     if (isKbOpen) {
       backdrop.classList.add("is-kb-open");
-      backdrop.style.setProperty("--wb-vv-top", Math.max(0, Math.round(vvTop)) + "px");
       backdrop.style.setProperty("--wb-vv-height", Math.max(240, Math.round(vvH)) + "px");
+      // Compute GPU-composited delta so card centers cleanly inside [vvTop, vvTop + vvH]
+      // without double-lifting when interactive-widget=resizes-content already shrinks backdrop.
+      const bdRect = backdrop.getBoundingClientRect();
+      const baseCenterY = bdRect.top + (bdRect.height / 2);
+      const targetCenterY = vvTop + (vvH / 2);
+      const rawLift = Math.round(targetCenterY - baseCenterY);
+      backdrop.style.setProperty("--wb-lift-y", rawLift + "px");
     } else {
       backdrop.classList.remove("is-kb-open");
-      backdrop.style.setProperty("--wb-vv-top", "0px");
-      backdrop.style.setProperty("--wb-vv-height", "100dvh");
+      backdrop.style.setProperty("--wb-vv-height", Math.round(vvH) + "px");
+      backdrop.style.setProperty("--wb-lift-y", "0px");
     }
   }
 
@@ -8210,24 +8220,28 @@ Content-Type: application/json
     rafId = window.requestAnimationFrame(syncKeyboardLift);
   }
 
+  function scheduleSettled() {
+    schedule();
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(schedule, 90);
+  }
+
   window.syncGoWbKeyboardLift = schedule;
 
   if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", schedule, { passive: true });
-    window.visualViewport.addEventListener("scroll", schedule, { passive: true });
+    window.visualViewport.addEventListener("resize", scheduleSettled, { passive: true });
+    window.visualViewport.addEventListener("scroll", scheduleSettled, { passive: true });
   }
-  window.addEventListener("resize", schedule, { passive: true });
-  window.addEventListener("orientationchange", () => setTimeout(schedule, 120), { passive: true });
+  window.addEventListener("resize", scheduleSettled, { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(scheduleSettled, 120), { passive: true });
 
   if (textarea) {
     textarea.addEventListener("focus", () => {
-      schedule();
-      setTimeout(schedule, 120);
-      setTimeout(schedule, 300);
+      scheduleSettled();
+      setTimeout(schedule, 220);
     });
     textarea.addEventListener("blur", () => {
-      setTimeout(schedule, 80);
-      setTimeout(schedule, 260);
+      setTimeout(scheduleSettled, 90);
     });
   }
 
