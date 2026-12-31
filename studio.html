@@ -4119,8 +4119,10 @@
   }
   .studio-drop-note.hidden { display: none !important; }
   .studio-dropzone-rect {
-    width: 100%;
-    height: 118px;
+    width: 220px;
+    height: 220px;
+    max-width: 100%;
+    margin: 0 auto;
     border-radius: 14px;
     border: 1.5px dashed rgba(255, 255, 255, 0.22);
     background: rgba(255, 255, 255, 0.03);
@@ -4129,10 +4131,24 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: border-color 0.16s ease, background 0.16s ease;
+    transition: width 0.28s ease, height 0.28s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+  .studio-dropzone-rect.has-files {
+    width: 100%;
+    height: 118px;
   }
   .studio-dropzone-rect.studio-dropzone-mini {
+    width: 118px;
+    height: 118px;
+  }
+  .studio-dropzone-rect.studio-dropzone-mini.has-files {
+    width: 100%;
     height: 76px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .studio-dropzone-rect {
+      transition: none !important;
+    }
   }
   .studio-dropzone-rect:hover,
   .studio-dropzone-rect.is-dragover {
@@ -10423,8 +10439,8 @@
               ? `<span class="tile-select-dot" aria-hidden="true">${isSelected ? "✓" : ""}</span>`
               : `<span class="tool-dot"></span>`;
             const reqBadge = t.requested ? `<span class="tile-req-badge">Requested</span>` : "";
-            const dropBadge = (t.id === "drop" && typeof DropSync !== "undefined" && DropSync.files.length > 0)
-              ? `<span class="drop-wait-badge">${DropSync.files.length}</span>` : "";
+            const _dropCount = (t.id === "drop" && typeof DropSync !== "undefined") ? DropSync.visibleFiles().length : 0;
+            const dropBadge = _dropCount > 0 ? `<span class="drop-wait-badge">${_dropCount}</span>` : "";
             const swapBtn = (!appSelectMode && t.widgetId && WIDGET_META[t.widgetId])
               ? `<button type="button" class="tool-swap-btn" data-swap-widget="${escapeHtml(t.widgetId)}" title="Swap into top widget slot" aria-label="Swap ${escapeHtml(t.name)} into active widget slot">⇄</button>`
               : "";
@@ -12081,6 +12097,14 @@ Content-Type: application/json
       if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
       return (n / 1048576).toFixed(1) + " MB";
     },
+    isVisibleFile(f) {
+      if (!f || !f.id) return false;
+      if (f.size !== undefined && f.size !== null && f.size !== "" && Number(f.size) === 0) return false;
+      return true;
+    },
+    visibleFiles() {
+      return (Array.isArray(this.files) ? this.files : []).filter(f => this.isVisibleFile(f));
+    },
     async _extractDriveError(res, fallback) {
       let detail = "";
       try {
@@ -12202,7 +12226,7 @@ Content-Type: application/json
       const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,size,mimeType,createdTime,appProperties)&orderBy=createdTime%20desc&pageSize=30`);
       if (res.status === 401 || !res.ok) return;
       const data = await res.json();
-      this.files = Array.isArray(data.files) ? data.files : [];
+      this.files = (Array.isArray(data.files) ? data.files : []).filter(f => this.isVisibleFile(f));
       this.render();
     },
     async uploadFiles(driveSync, fileInput) {
@@ -12280,7 +12304,7 @@ Content-Type: application/json
               throw new Error(await this._extractDriveError(mediaRes, `Upload media failed for ${snap.name}`));
             }
             const uploaded = await mediaRes.json();
-            this.files.unshift(uploaded);
+            if (this.isVisibleFile(uploaded)) this.files.unshift(uploaded);
             uploadedCount++;
           } catch (fileErr) {
             if (stubId) {
@@ -12332,14 +12356,16 @@ Content-Type: application/json
       }
     },
     async deleteFile(driveSync, fileId) {
-      if (!driveSync.hasValidToken()) return;
+      const targetId = String(fileId || "").trim();
+      if (!targetId || !driveSync || !driveSync.hasValidToken()) return;
       try {
-        await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
-        this.files = this.files.filter(f => f.id !== fileId);
+        const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(targetId)}`, { method: "DELETE" });
+        if (!res.ok && res.status !== 404) throw new Error(`Delete failed (${res.status})`);
+        this.files = this.files.filter(f => String(f && f.id || "") !== targetId);
         this.render();
         showToast("Removed from Drop.");
       } catch (err) {
-        showToast("Could not remove file.");
+        showToast(err && err.message ? err.message : "Could not remove file.");
       }
     },
     renderListInto(el, connected) {
@@ -12348,11 +12374,12 @@ Content-Type: application/json
         el.innerHTML = `<div class="studio-drop-empty">Sign in to Google Drive to send &amp; receive files.</div>`;
         return;
       }
-      if (!this.files.length) {
+      const shownFiles = this.visibleFiles();
+      if (!shownFiles.length) {
         el.innerHTML = `<div class="studio-drop-empty">No waiting files</div>`;
         return;
       }
-      el.innerHTML = this.files.map(f => {
+      el.innerHTML = shownFiles.map(f => {
         const safeName = escapeHtml(f.name || "file");
         const safeId = escapeHtml(f.id || "");
         return `<div class="studio-drop-row">
@@ -12369,9 +12396,13 @@ Content-Type: application/json
       const connected = typeof DriveSync !== "undefined" && DriveSync.hasValidToken();
       const note = document.getElementById("desktopDropAuthNote");
       if (note) note.classList.toggle("hidden", connected);
+      const hasWaiting = this.visibleFiles().length > 0;
       ["desktopDropzoneBtn", "miniDropzoneBtn"].forEach(id => {
         const btn = document.getElementById(id);
-        if (btn) btn.classList.toggle("is-uploading", this.uploading);
+        if (btn) {
+          btn.classList.toggle("is-uploading", this.uploading);
+          btn.classList.toggle("has-files", hasWaiting);
+        }
       });
       ["desktopDropzonePlus", "miniDropzonePlus"].forEach(id => {
         const el = document.getElementById(id);
