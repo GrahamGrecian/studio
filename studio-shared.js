@@ -1,4 +1,4 @@
-/* STUDIO Shared Core (v47)
+/* STUDIO Shared Core (v48)
  * Single source of truth for escaping, storage, timestamps, Sticky normalization,
  * STUDIO polish/transcription POST client, calendar dedupe, private feed fetching,
  * zero-loop version.json auto-refresh, and liquid ripple theme wave transition.
@@ -759,11 +759,11 @@
   }
 
 
-  const MAX_KEPT_STICKIES_MOBILE = 4;
-  const MAX_KEPT_STICKIES_DESKTOP = 10;
-  const MAX_KEPT_STICKIES = MAX_KEPT_STICKIES_MOBILE;
-  function getKeptCap(isDesktop) {
-    return isDesktop ? MAX_KEPT_STICKIES_DESKTOP : MAX_KEPT_STICKIES_MOBILE;
+  const MAX_KEPT_STICKIES = 10;
+  const MAX_KEPT_STICKIES_MOBILE = MAX_KEPT_STICKIES;
+  const MAX_KEPT_STICKIES_DESKTOP = MAX_KEPT_STICKIES;
+  function getKeptCap() {
+    return MAX_KEPT_STICKIES;
   }
 
   function normalizeKeptStickies(arr, maxCap) {
@@ -886,7 +886,7 @@
   function renderKeptStickiesRow(containerEl, items, activeId, onSelect, options) {
     if (!containerEl) return;
     const opts = options || {};
-    const maxCap = Number.isFinite(opts.maxCap) && opts.maxCap > 0 ? opts.maxCap : MAX_KEPT_STICKIES_MOBILE;
+    const maxCap = Number.isFinite(opts.maxCap) && opts.maxCap > 0 ? opts.maxCap : MAX_KEPT_STICKIES;
     const list = normalizeKeptStickies(items, maxCap);
     if (!list.length) {
       containerEl.classList.add("hidden");
@@ -897,11 +897,12 @@
     }
     containerEl.classList.remove("hidden");
     containerEl.classList.toggle("is-multi-row", Boolean(opts.isDesktop && list.length > 5));
+    containerEl.classList.toggle("is-mobile-scroll", !opts.isDesktop);
     containerEl.setAttribute("data-count", String(list.length));
     containerEl.style.setProperty("--wb-kept-max", String(opts.isDesktop ? Math.min(5, maxCap) : maxCap));
     containerEl.innerHTML = "";
     list.forEach((item, idx) => {
-      const isDesktopOnly = Boolean(opts.showDesktopOnlyBadge && idx >= MAX_KEPT_STICKIES_MOBILE);
+      const isDesktopOnly = false;
       const btn = document.createElement("button");
       const isActive = Boolean(activeId && item.id === activeId);
       btn.type = "button";
