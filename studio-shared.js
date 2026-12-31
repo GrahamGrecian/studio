@@ -1,6 +1,7 @@
-/* STUDIO Shared Core (v30)
+/* STUDIO Shared Core (v32)
  * Single source of truth for escaping, storage, timestamps, Sticky normalization,
- * STUDIO polish/transcription POST client, calendar dedupe, and private feed fetching.
+ * STUDIO polish/transcription POST client, calendar dedupe, private feed fetching,
+ * and zero-loop version.json auto-refresh.
  * Zero hardcoded secrets or URLs.
  */
 (function (global) {
@@ -9,6 +10,7 @@
   const STICKY_MAX_CHARS = 160;
   const STICKY_DEFAULT_HOURS = 24;
   const STICKY_ALLOWED_HOURS = [2, 12, 24];
+  const UPDATE_GUARD_KEY = "studio_reloaded_for_version_v1";
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -205,10 +207,71 @@
     return res.json();
   }
 
+  async function checkForAppUpdate(currentVersion, options) {
+    const opts = options || {};
+    const curVer = String(currentVersion || "").trim();
+    if (!curVer) return { checked: false, updated: false, reason: "no_current_version" };
+    if (typeof location !== "undefined" && location.protocol === "file:" && !opts.allowFileProtocol) {
+      return { checked: false, updated: false, reason: "file_protocol" };
+    }
+    const manifestUrl = opts.url || `./version.json?t=${Date.now()}`;
+    try {
+      const res = await fetch(manifestUrl, { method: "GET", cache: "no-store" });
+      if (!res.ok) return { checked: true, updated: false, reason: `http_${res.status}` };
+      const data = await res.json().catch(() => null);
+      const remoteVer = data && data.version ? String(data.version).trim() : "";
+      if (!remoteVer) return { checked: true, updated: false, reason: "missing_remote_version" };
+
+      const curTs = parseTs(curVer);
+      const remTs = parseTs(remoteVer);
+      const isNewer = remTs > 0 && curTs > 0 ? remTs > curTs : remoteVer !== curVer;
+      if (!isNewer) return { checked: true, updated: false, reason: "up_to_date", remoteVersion: remoteVer };
+
+      try {
+        if (sessionStorage.getItem(UPDATE_GUARD_KEY) === remoteVer) {
+          return { checked: true, updated: false, reason: "already_reloaded", remoteVersion: remoteVer };
+        }
+        sessionStorage.setItem(UPDATE_GUARD_KEY, remoteVer);
+      } catch {}
+
+      if (typeof opts.onReload === "function") {
+        opts.onReload(remoteVer, data);
+      } else if (typeof location !== "undefined" && typeof location.reload === "function") {
+        location.reload();
+      }
+      return { checked: true, updated: true, remoteVersion: remoteVer };
+    } catch {
+      return { checked: false, updated: false, reason: "network_error" };
+    }
+  }
+
+  let _lastUpdateCheckMs = 0;
+  function startAutoUpdateWatcher(currentVersion, options) {
+    const opts = options || {};
+    const throttleMs = Number.isFinite(opts.throttleMs) ? opts.throttleMs : 60000;
+    const run = (force) => {
+      const now = Date.now();
+      if (!force && now - _lastUpdateCheckMs < throttleMs) return;
+      _lastUpdateCheckMs = now;
+      checkForAppUpdate(currentVersion, opts);
+    };
+    if (typeof document !== "undefined") {
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => setTimeout(() => run(true), 1200), { once: true });
+      } else {
+        setTimeout(() => run(true), 1200);
+      }
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") run(false);
+      });
+    }
+  }
+
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_DEFAULT_HOURS,
     STICKY_ALLOWED_HOURS,
+    UPDATE_GUARD_KEY,
     escapeHtml,
     clampText,
     readJsonStorage,
@@ -226,5 +289,7 @@
     normalizeEventTitle,
     isDuplicateCalendarEvent,
     fetchPrivateFeedJson,
+    checkForAppUpdate,
+    startAutoUpdateWatcher,
   };
 })(window);
