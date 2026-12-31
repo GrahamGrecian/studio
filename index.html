@@ -4118,10 +4118,42 @@
     padding: 2px 6px;
   }
   .studio-drop-note.hidden { display: none !important; }
+  .studio-drop-head {
+    justify-content: center !important;
+    width: 100%;
+    border-bottom: none !important;
+    padding-bottom: 4px !important;
+  }
+  .studio-drop-close-x {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text, #e8edf5);
+    font-size: 18px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .studio-drop-close-x:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  html[data-theme="day"] .studio-drop-close-x {
+    border-color: rgba(24, 34, 53, 0.16);
+    background: rgba(24, 34, 53, 0.05);
+    color: #182235;
+  }
+  .studio-drop-list {
+    width: 100%;
+  }
   .studio-dropzone-rect {
     width: 220px;
     height: 220px;
-    max-width: 100%;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
     margin: 0 auto;
     border-radius: 14px;
     border: 1.5px dashed rgba(255, 255, 255, 0.22);
@@ -4136,14 +4168,17 @@
   .studio-dropzone-rect.has-files {
     width: 100%;
     height: 118px;
+    aspect-ratio: auto;
   }
   .studio-dropzone-rect.studio-dropzone-mini {
     width: 118px;
     height: 118px;
+    aspect-ratio: 1 / 1;
   }
   .studio-dropzone-rect.studio-dropzone-mini.has-files {
     width: 100%;
     height: 76px;
+    aspect-ratio: auto;
   }
   @media (prefers-reduced-motion: reduce) {
     .studio-dropzone-rect {
@@ -6461,13 +6496,12 @@
 </div>
 
 <!-- Modal: STUDIO Drop Two-Way File Transfer -->
-<div class="modal-backdrop" id="dropModal" role="dialog" aria-modal="true" aria-labelledby="dropModalTitle">
-  <div class="modal" style="max-width:460px;">
-    <div class="modal-head">
-      <h3 class="modal-title" id="dropModalTitle">Drop</h3>
-      <button type="button" class="btn-ghost btn-sm" data-close-modal="dropModal">Close</button>
+<div class="modal-backdrop" id="dropModal" role="dialog" aria-modal="true" aria-label="STUDIO Drop">
+  <div class="modal studio-drop-modal" style="width:min(92vw, 460px); max-width:460px;">
+    <div class="modal-head studio-drop-head">
+      <button type="button" class="studio-drop-close-x" data-close-modal="dropModal" aria-label="Close">×</button>
     </div>
-    <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+    <div class="modal-body" style="display:flex; flex-direction:column; align-items:center; gap:12px; width:100%;">
       <div class="studio-drop-note hidden" id="desktopDropAuthNote">Sign in to Google Drive to send &amp; receive files.</div>
       <button type="button" class="studio-dropzone-rect" id="desktopDropzoneBtn" aria-label="Upload file to STUDIO Drop">
         <input type="file" id="desktopDropFileInput" multiple hidden>
