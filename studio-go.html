@@ -2,7 +2,7 @@
 <html lang="en" data-theme="day">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, interactive-widget=overlays-content">
 <meta name="theme-color" content="#EEF2F8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4161,7 +4161,7 @@
     max-height: 100%;
     width: min(92vw, 396px);
     transform: translate3d(0, var(--wb-lift-y, 0px), 0);
-    transition: transform 440ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   #whiteboardModalBackdrop:not(.hidden) .go-wb-modal-shell {
     will-change: transform;
@@ -4187,14 +4187,14 @@
     }
   }
 
-  /* Thin symmetrical Pull-to-Refresh bar directly below ticker: narrows to centered dot, expands on release */
+  /* Thin symmetrical Pull-to-Refresh bar directly below ticker: stretchy progressive resistance + rubber-band snap */
   .go-ptr-bar-wrap {
     position: fixed;
     top: var(--ptr-top, 38px);
     left: 0;
     right: 0;
     z-index: 72;
-    height: 10px;
+    height: 12px;
     padding: 0 10px;
     display: flex;
     align-items: center;
@@ -4210,22 +4210,28 @@
     /* Exact symmetrical mirror of desktop STUDIO progress bar gradient (#4C8BF5 -> #F6C945) */
     background: linear-gradient(90deg, #4C8BF5 0%, #F6C945 50%, #4C8BF5 100%);
     box-shadow: 0 0 8px rgba(76, 139, 245, 0.30);
-    transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1), height 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 220ms ease, background 180ms ease, box-shadow 180ms ease;
-    will-change: width, opacity;
+    /* Rubber-band cancel snap-back */
+    transition:
+      width 380ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      height 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      opacity 260ms ease,
+      background 180ms ease,
+      box-shadow 180ms ease;
+    will-change: width, height, opacity;
   }
   .go-ptr-bar.is-dragging {
-    transition: background 180ms ease, box-shadow 180ms ease;
+    transition: background 160ms ease, box-shadow 160ms ease;
   }
   .go-ptr-bar.is-ready {
     background: #F6C945;
-    box-shadow: 0 0 12px rgba(246, 201, 69, 0.65);
+    box-shadow: 0 0 14px rgba(246, 201, 69, 0.72);
   }
   html[data-theme="night"] .go-ptr-bar {
     box-shadow: 0 0 10px rgba(76, 139, 245, 0.42);
   }
   html[data-theme="night"] .go-ptr-bar.is-ready {
     background: #FFE066;
-    box-shadow: 0 0 14px rgba(255, 224, 102, 0.78);
+    box-shadow: 0 0 16px rgba(255, 224, 102, 0.85);
   }
   .go-ptr-bar.is-refreshing {
     width: 100% !important;
@@ -4233,6 +4239,12 @@
     opacity: 1 !important;
     background: linear-gradient(90deg, #4C8BF5 0%, #F6C945 50%, #4C8BF5 100%);
     box-shadow: 0 0 12px rgba(246, 201, 69, 0.48);
+    /* Rubber-band release snap-out to full width */
+    transition:
+      width 340ms cubic-bezier(0.22, 1.4, 0.36, 1),
+      height 260ms cubic-bezier(0.22, 1.4, 0.36, 1),
+      opacity 200ms ease,
+      box-shadow 200ms ease;
   }
   @media (prefers-reduced-motion: reduce) {
     .go-ptr-bar {
@@ -4242,7 +4254,7 @@
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=33">
   <script src="./studio-shared.js?v=34"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:20:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:26:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -8328,8 +8340,7 @@ Content-Type: application/json
   const ticker = document.getElementById("goFeedTicker");
   if (!wrap || !bar) return;
 
-  const THRESHOLD = 68;
-  const MAX_PULL = 84;
+  const READY_DY = 120;   // Deliberate raw finger pull required to hit ready dot
   const SLOP = 8;
   const DOT_SIZE = 7;
 
@@ -8338,7 +8349,8 @@ Content-Type: application/json
   let refreshing = false;
   let startX = 0;
   let startY = 0;
-  let currentPull = 0;
+  let currentDy = 0;
+  let currentProgress = 0;
 
   function syncTopOffset() {
     if (!ticker) {
@@ -8381,26 +8393,35 @@ Content-Type: application/json
     return (window.scrollY || 0) <= 0 && (document.documentElement.scrollTop || 0) <= 0;
   }
 
-  function setVisual(pull, ready, dragging) {
-    const clamped = Math.max(0, Math.min(MAX_PULL, pull));
-    const progress = Math.min(1, clamped / THRESHOLD);
+  function computeResistance(dy) {
+    const raw = Math.min(1, Math.max(0, dy) / READY_DY);
+    // Strong progressive damping: early pull yields smoothly, final stretch feels taut like rubber
+    return 1 - Math.pow(1 - raw, 2.35);
+  }
+
+  function setVisual(dy, ready, dragging) {
+    const eased = computeResistance(dy);
+    currentProgress = eased;
     const wrapW = Math.max(40, wrap.clientWidth - 20);
-    // Narrow smoothly from 100% full width down to a crisp centered dot at threshold
-    const barW = Math.max(DOT_SIZE, Math.round(wrapW - (progress * (wrapW - DOT_SIZE))));
-    const barH = progress >= 0.92 ? DOT_SIZE : (3.5 + (progress * 3.5));
-    const opacity = clamped > 0 ? Math.min(1, 0.25 + progress * 0.9) : 0;
+    const barW = Math.max(DOT_SIZE, Math.round(wrapW - (eased * (wrapW - DOT_SIZE))));
+    // Subtle thickening as tension builds toward the dot (and tiny extra taut swell if over-pulled)
+    const over = Math.max(0, dy - READY_DY);
+    const overSwell = over > 0 ? 1.5 * (1 - Math.exp(-over / 80)) : 0;
+    const barH = (ready ? DOT_SIZE : (3.5 + (eased * 3.5))) + overSwell;
+    const opacity = dy > 0 ? Math.min(1, 0.25 + eased * 0.9) : 0;
 
     bar.classList.toggle("is-dragging", Boolean(dragging));
     bar.classList.toggle("is-ready", Boolean(ready));
     bar.style.opacity = opacity.toFixed(3);
     bar.style.width = barW + "px";
-    bar.style.height = barH.toFixed(1) + "px";
+    bar.style.height = barH.toFixed(2) + "px";
   }
 
   function reset() {
     armed = false;
     engaged = false;
-    currentPull = 0;
+    currentDy = 0;
+    currentProgress = 0;
     bar.classList.remove("is-dragging", "is-ready");
     if (!refreshing) {
       bar.style.opacity = "0";
@@ -8426,7 +8447,7 @@ Content-Type: application/json
       } else if (typeof location !== "undefined" && typeof location.reload === "function") {
         location.reload();
       }
-    }, 340);
+    }, 360);
   }
 
   document.addEventListener("touchstart", (e) => {
@@ -8438,7 +8459,8 @@ Content-Type: application/json
     syncTopOffset();
     armed = true;
     engaged = false;
-    currentPull = 0;
+    currentDy = 0;
+    currentProgress = 0;
     startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
   }, { passive: true });
@@ -8461,14 +8483,13 @@ Content-Type: application/json
       engaged = true;
     }
 
-    const resisted = Math.min(MAX_PULL, dy * 0.72);
-    currentPull = resisted;
-    setVisual(resisted, resisted >= THRESHOLD, true);
+    currentDy = Math.max(0, dy);
+    setVisual(currentDy, currentDy >= READY_DY, true);
   }, { passive: true });
 
   function finish() {
     if (!armed) return;
-    const shouldRefresh = engaged && currentPull >= THRESHOLD && !refreshing;
+    const shouldRefresh = engaged && currentDy >= READY_DY && !refreshing;
     if (shouldRefresh) {
       armed = false;
       engaged = false;
@@ -8485,10 +8506,12 @@ Content-Type: application/json
     isEngaged: () => engaged,
     isReady: () => bar.classList.contains("is-ready"),
     isRefreshing: () => refreshing,
-    getPull: () => currentPull,
+    getDy: () => currentDy,
+    getProgress: () => currentProgress,
     getBarWidth: () => bar.style.width,
     getBarHeight: () => bar.style.height,
     getGradient: () => getComputedStyle(bar).backgroundImage,
+    getCancelTransition: () => getComputedStyle(bar).transition,
     reset: () => { refreshing = false; bar.classList.remove("is-refreshing"); reset(); }
   };
 })();
