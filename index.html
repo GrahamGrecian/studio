@@ -8772,7 +8772,7 @@
       const chk = document.getElementById("chkStartAsBubble");
       if (chk) chk.checked = Boolean(state.startAsBubble);
       switchHelpHubTab(tab);
-      openHelpHubModal("backup");
+      openModal("backupModal");
     }
     document.querySelectorAll(".help-hub-tab").forEach((btn) => {
       btn.addEventListener("click", () => switchHelpHubTab(btn.dataset.helpTab));
