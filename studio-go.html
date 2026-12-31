@@ -2658,8 +2658,213 @@
 
   /* ── Enlarged Capture Field + Unified Bottom-Right Sync/Theme Dock ── */
   .app {
-    padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
+    padding-top: calc(48px + env(safe-area-inset-top, 0px)) !important;
   }
+  /* ── Fixed Top • FEED Ticker Bar (STUDIO Go) ── */
+  .go-feed-ticker {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 70;
+    padding-top: env(safe-area-inset-top, 0px);
+    background: rgba(248, 250, 253, 0.80);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    border-bottom: 1px solid rgba(24, 34, 53, 0.10);
+    box-shadow: 0 2px 12px rgba(24, 34, 53, 0.05);
+  }
+  html[data-theme="night"] .go-feed-ticker {
+    background: #000000;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: none;
+  }
+  .go-feed-inner {
+    height: 34px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px 0 8px;
+    overflow: hidden;
+  }
+  .go-feed-lead {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #1E5FD4;
+    background: rgba(30, 95, 212, 0.10);
+    border: 1px solid rgba(30, 95, 212, 0.24);
+  }
+  html[data-theme="night"] .go-feed-lead {
+    color: #FFE066;
+    background: rgba(255, 224, 102, 0.08);
+    border-color: rgba(255, 224, 102, 0.32);
+  }
+  .go-feed-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: goFeedPulse 2s ease-in-out infinite;
+  }
+  @keyframes goFeedPulse {
+    0%, 100% { opacity: 0.45; transform: scale(0.88); }
+    50% { opacity: 1; transform: scale(1.15); }
+  }
+  .go-feed-viewport {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    position: relative;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  }
+  .go-feed-track {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    width: max-content;
+    animation: goTickerScroll 42s linear infinite;
+    will-change: transform;
+  }
+  .go-feed-ticker:hover .go-feed-track,
+  .go-feed-ticker:focus-within .go-feed-track,
+  .go-feed-ticker.is-paused .go-feed-track {
+    animation-play-state: paused;
+  }
+  @keyframes goTickerScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .go-feed-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .go-feed-item:active {
+    background: rgba(128, 128, 128, 0.16);
+  }
+  .go-feed-sep {
+    color: var(--text-muted);
+    opacity: 0.45;
+    font-size: 10px;
+    padding: 0 2px;
+    user-select: none;
+  }
+  .go-feed-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #1E5FD4;
+    background: rgba(30, 95, 212, 0.10);
+    border: 1px solid rgba(30, 95, 212, 0.25);
+  }
+  .go-feed-tag.tag-trend,
+  .go-feed-tag.tag-idea,
+  .go-feed-tag.tag-tip {
+    color: #9E6B00;
+    background: rgba(246, 201, 69, 0.22);
+    border-color: rgba(185, 125, 0, 0.34);
+  }
+  .go-feed-tag.tag-deadline {
+    color: #DC2626;
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(220, 38, 38, 0.30);
+  }
+  html[data-theme="night"] .go-feed-tag {
+    color: #60A5FA;
+    background: rgba(96, 165, 250, 0.12);
+    border-color: rgba(96, 165, 250, 0.36);
+  }
+  html[data-theme="night"] .go-feed-tag.tag-trend,
+  html[data-theme="night"] .go-feed-tag.tag-idea,
+  html[data-theme="night"] .go-feed-tag.tag-tip {
+    color: #FFE066;
+    background: rgba(255, 224, 102, 0.10);
+    border-color: rgba(255, 224, 102, 0.38);
+  }
+  html[data-theme="night"] .go-feed-tag.tag-deadline {
+    color: #FB7185;
+    background: rgba(244, 63, 94, 0.14);
+    border-color: rgba(244, 63, 94, 0.38);
+  }
+  .go-news-detail-card {
+    width: min(92vw, 390px);
+    max-width: 390px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .go-news-detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .go-news-detail-headline {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.38;
+    color: var(--text);
+  }
+  .go-news-detail-body {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    white-space: pre-wrap;
+  }
+  .go-news-detail-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    color: #FFFFFF;
+    background: #1E5FD4;
+    border: 1px solid #1E5FD4;
+  }
+  html[data-theme="night"] .go-news-detail-link {
+    background: #000000;
+    color: #60A5FA;
+    border-color: rgba(96, 165, 250, 0.65);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .go-feed-dot { animation: none !important; }
+    .go-feed-track { animation: none !important; }
+    .go-feed-viewport { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  }
+
   .capture-input-wrap .capture-input {
     height: 58px !important;
     font-size: 16.5px !important;
@@ -3814,6 +4019,14 @@
 </style>
 </head>
 <body>
+  <div class="go-feed-ticker" id="goFeedTicker" role="region" aria-label="STUDIO Feed">
+    <div class="go-feed-inner">
+      <span class="go-feed-lead" aria-hidden="true"><span class="go-feed-dot"></span>FEED</span>
+      <div class="go-feed-viewport">
+        <div class="go-feed-track" id="goFeedTrack"></div>
+      </div>
+    </div>
+  </div>
   <div class="app">
     <!-- Single-row capture with inline robot/smiley toggle (left), circular + button (right), and Drop paperclip -->
     <form class="capture-card" id="captureForm" data-target="me" autocomplete="off">
@@ -4088,6 +4301,19 @@
     </div>
   </div>
 
+
+  <!-- Headline Detail Modal (STUDIO Go Feed) -->
+  <div class="sync-modal-backdrop hidden" id="newsDetailModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="newsDetailHeadline">
+    <div class="sync-modal-card go-news-detail-card">
+      <div class="go-news-detail-head">
+        <span class="go-feed-tag" id="newsDetailTag">FEED</span>
+        <button type="button" class="sync-modal-close" id="btnCloseNewsDetail" aria-label="Close">×</button>
+      </div>
+      <h3 class="go-news-detail-headline" id="newsDetailHeadline"></h3>
+      <p class="go-news-detail-body" id="newsDetailBody"></p>
+      <a class="go-news-detail-link hidden" id="newsDetailLink" href="#" target="_blank" rel="noopener">Open source ↗</a>
+    </div>
+  </div>
   <div class="go-floating-dock" id="goFloatingDock" aria-label="Sync and theme controls">
     <button type="button" class="sync-status-pill go-sync-dot-btn" id="syncStatusPill" title="Google Drive sync: Offline" aria-label="Google Drive sync: Offline">
       <span class="sync-dot" aria-hidden="true"></span><span id="syncStatusText" class="go-sr-only">Offline</span>
@@ -4137,6 +4363,9 @@
     driveFolderId: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
     driveFileId: "1ckmcTCbZCOPHkBWq4UYaCTtL9SP_8n5u",
     driveFileName: "prep.json",
+    newsFileName: "news.json",
+    newsFileId: "1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt",
+    newsCacheKey: "studio_go_news_cache_v1",
     autoPushDebounceMs: 1200,
     autoPullIntervalMs: 30000,
     focusSyncThrottleMs: 5000,
@@ -5223,6 +5452,11 @@ Content-Type: application/json
           } catch (calErr) {
             // Never break Drive task sync if Calendar API or scope isn't enabled yet
           }
+        }
+        if (typeof FeedTicker !== "undefined" && typeof FeedTicker.syncFromDrive === "function") {
+          try {
+            await FeedTicker.syncFromDrive(this);
+          } catch (_) {}
         }
         if (typeof DropSync !== "undefined") {
           try { await DropSync.listFiles(this, false); } catch (_) {}
@@ -6864,6 +7098,187 @@ Content-Type: application/json
     }
   };
   WhiteboardSheet.init();
+
+  /* =====================================================================
+   * FeedTicker — Scrolling • FEED ticker powered by STUDIO Sync/news.json
+   * Caches latest headlines in localStorage; tap opens detail modal.
+   * ===================================================================== */
+  const FeedTicker = {
+    headlines: [],
+    activeItem: null,
+    defaultHeadlines() {
+      return [
+        {
+          id: "default-feed-1",
+          tag: "FEED",
+          text: "Connect Drive to load live feed",
+          detail: "Connect Google Drive from the sync button to pull the latest headlines from STUDIO Sync/news.json.",
+          url: STUDIO_CONFIG.syncFolderUrl || ""
+        }
+      ];
+    },
+    tagClass(tag) {
+      const t = String(tag || "FEED").trim().toLowerCase();
+      if (["trend", "idea", "tip", "deadline", "inbox", "client", "news", "studio"].includes(t)) return "tag-" + t;
+      return "";
+    },
+    loadCache() {
+      try {
+        const raw = localStorage.getItem(STUDIO_CONFIG.newsCacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed)
+            ? parsed
+            : (parsed && Array.isArray(parsed.headlines) ? parsed.headlines : []);
+          const valid = list.filter(h => h && (h.text || h.title));
+          if (valid.length > 0) {
+            this.headlines = valid.map((h, i) => ({
+              id: h.id || `n-${i}`,
+              tag: String(h.tag || "NEWS").toUpperCase(),
+              text: String(h.text || h.title || "").trim(),
+              detail: String(h.detail || h.summary || h.text || h.title || "").trim(),
+              url: typeof h.url === "string" ? h.url.trim() : ""
+            }));
+            return;
+          }
+        }
+      } catch (_) {}
+      this.headlines = this.defaultHeadlines();
+    },
+    saveCache(list) {
+      const clean = (Array.isArray(list) ? list : [])
+        .filter(h => h && (h.text || h.title))
+        .map((h, i) => ({
+          id: h.id || `n-${i}`,
+          tag: String(h.tag || "NEWS").toUpperCase(),
+          text: String(h.text || h.title || "").trim(),
+          detail: String(h.detail || h.summary || h.text || h.title || "").trim(),
+          url: typeof h.url === "string" ? h.url.trim() : ""
+        }));
+      if (clean.length === 0) return false;
+      this.headlines = clean;
+      try {
+        localStorage.setItem(STUDIO_CONFIG.newsCacheKey, JSON.stringify({
+          schemaVersion: 1,
+          updatedAt: new Date().toISOString(),
+          headlines: clean
+        }));
+      } catch (_) {}
+      return true;
+    },
+    escape(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    },
+    render() {
+      const track = document.getElementById("goFeedTrack");
+      if (!track) return;
+      const items = (this.headlines && this.headlines.length > 0) ? this.headlines : this.defaultHeadlines();
+      const single = items.map((h, idx) => {
+        const tag = String(h.tag || "NEWS").toUpperCase();
+        return `<button type="button" class="go-feed-item" data-feed-idx="${idx}">`
+          + `<span class="go-feed-tag ${this.tagClass(tag)}">${this.escape(tag)}</span>`
+          + `<span>${this.escape(h.text)}</span>`
+          + `</button><span class="go-feed-sep" aria-hidden="true">•</span>`;
+      }).join("");
+      // Duplicate for seamless infinite loop
+      track.innerHTML = single + single;
+      const secs = Math.max(24, Math.min(90, items.length * 14));
+      track.style.animationDuration = `${secs}s`;
+    },
+    async syncFromDrive(driveSync) {
+      if (!driveSync || !driveSync.hasValidToken || !driveSync.hasValidToken()) return false;
+      const folderId = STUDIO_CONFIG.driveFolderId || "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ";
+      const fileName = STUDIO_CONFIG.newsFileName || "news.json";
+      let fileId = "";
+      try {
+        const q = encodeURIComponent(`name='${fileName.replace(/'/g, "\'")}' and '${folderId}' in parents and trashed=false`);
+        const findRes = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&pageSize=5`);
+        if (findRes.ok) {
+          const data = await findRes.json();
+          if (data && Array.isArray(data.files) && data.files[0] && data.files[0].id) {
+            fileId = data.files[0].id;
+          }
+        }
+      } catch (_) {}
+      if (!fileId) fileId = STUDIO_CONFIG.newsFileId || "";
+      if (!fileId) return false;
+      const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+      if (!res.ok) return false;
+      const rawText = await res.text();
+      if (!rawText || !rawText.trim()) return false;
+      const parsed = JSON.parse(rawText);
+      const list = Array.isArray(parsed)
+        ? parsed
+        : (parsed && Array.isArray(parsed.headlines) ? parsed.headlines : []);
+      if (this.saveCache(list)) {
+        this.render();
+        return true;
+      }
+      return false;
+    },
+    isOpen() {
+      const bd = document.getElementById("newsDetailModalBackdrop");
+      return Boolean(bd && !bd.classList.contains("hidden"));
+    },
+    openDetail(idx) {
+      const items = (this.headlines && this.headlines.length > 0) ? this.headlines : this.defaultHeadlines();
+      const item = items[Number(idx)];
+      if (!item) return;
+      this.activeItem = item;
+      const tagEl = document.getElementById("newsDetailTag");
+      const headEl = document.getElementById("newsDetailHeadline");
+      const bodyEl = document.getElementById("newsDetailBody");
+      const linkEl = document.getElementById("newsDetailLink");
+      const tag = String(item.tag || "NEWS").toUpperCase();
+      if (tagEl) {
+        tagEl.textContent = tag;
+        tagEl.className = `go-feed-tag ${this.tagClass(tag)}`.trim();
+      }
+      if (headEl) headEl.textContent = item.text || "";
+      if (bodyEl) bodyEl.textContent = item.detail || item.text || "";
+      if (linkEl) {
+        if (item.url && /^https?:\/\//i.test(item.url)) {
+          linkEl.href = item.url;
+          linkEl.classList.remove("hidden");
+        } else {
+          linkEl.classList.add("hidden");
+        }
+      }
+      document.getElementById("newsDetailModalBackdrop")?.classList.remove("hidden");
+    },
+    closeDetail() {
+      document.getElementById("newsDetailModalBackdrop")?.classList.add("hidden");
+    },
+    init() {
+      this.loadCache();
+      this.render();
+      const bar = document.getElementById("goFeedTicker");
+      const track = document.getElementById("goFeedTrack");
+      if (track) {
+        track.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-feed-idx]");
+          if (btn) this.openDetail(btn.dataset.feedIdx);
+        });
+      }
+      if (bar) {
+        bar.addEventListener("touchstart", () => bar.classList.add("is-paused"), { passive: true });
+        bar.addEventListener("touchend", () => setTimeout(() => bar.classList.remove("is-paused"), 1200), { passive: true });
+      }
+      document.getElementById("btnCloseNewsDetail")?.addEventListener("click", () => this.closeDetail());
+      document.getElementById("newsDetailModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) this.closeDetail();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.isOpen()) this.closeDetail();
+      });
+    }
+  };
+  FeedTicker.init();
 
   ScheduleSheet.init();
   DriveSync.initUI();
