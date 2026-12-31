@@ -895,12 +895,29 @@
       containerEl.removeAttribute("data-count");
       return;
     }
+    const showNewBtn = Boolean(opts.showNewButton && typeof opts.onNew === "function");
+    const totalCount = list.length + (showNewBtn ? 1 : 0);
     containerEl.classList.remove("hidden");
-    containerEl.classList.toggle("is-multi-row", Boolean(opts.isDesktop && list.length > 5));
+    containerEl.classList.toggle("is-multi-row", Boolean(opts.isDesktop && totalCount > 5));
     containerEl.classList.toggle("is-mobile-scroll", !opts.isDesktop);
-    containerEl.setAttribute("data-count", String(list.length));
+    containerEl.setAttribute("data-count", String(totalCount));
     containerEl.style.setProperty("--wb-kept-max", String(opts.isDesktop ? Math.min(5, maxCap) : maxCap));
     containerEl.innerHTML = "";
+    if (showNewBtn) {
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "studio-wb-kept-new";
+      addBtn.setAttribute("role", "listitem");
+      addBtn.setAttribute("data-kept-new", "true");
+      addBtn.setAttribute("aria-label", "Start a new sticky");
+      addBtn.title = "New sticky";
+      addBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
+      addBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        opts.onNew();
+      });
+      containerEl.appendChild(addBtn);
+    }
     list.forEach((item, idx) => {
       const isDesktopOnly = false;
       const btn = document.createElement("button");
