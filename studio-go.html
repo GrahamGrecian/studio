@@ -3548,6 +3548,190 @@
   .go-icon-btn:hover { color: var(--text); background: rgba(128, 128, 128, 0.14); }
   .go-icon-btn.is-del:hover { color: #EF4444; background: rgba(239, 68, 68, 0.12); }
 
+  /* ── Ephemeral Whiteboard / Sticky Note (bottom-left) ── */
+  .go-whiteboard-btn {
+    position: fixed;
+    left: 28px;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    z-index: 95;
+    width: 46px;
+    height: 46px;
+    border-radius: 4px;
+    padding: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font, system-ui, sans-serif);
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    /* Day mode: squared-off warm sticky note */
+    background: rgba(255, 241, 150, 0.96);
+    border: 1.5px solid rgba(185, 125, 0, 0.42);
+    color: #000000;
+    box-shadow: 0 6px 18px rgba(158, 107, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    transition: transform 0.14s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+  }
+  .go-whiteboard-btn:active {
+    transform: scale(0.93);
+  }
+  .go-whiteboard-btn.is-warning {
+    border-color: #9E6B00;
+    color: #7A4F00;
+    font-size: 25px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(185, 125, 0, 0.34), 0 0 10px rgba(246, 201, 69, 0.45);
+  }
+  .go-whiteboard-btn.is-filled {
+    background: rgba(255, 244, 168, 0.98);
+    border-color: rgba(185, 125, 0, 0.56);
+  }
+  /* Night mode: pure AMOLED black + crisp neon outline */
+  html[data-theme="night"] .go-whiteboard-btn {
+    background: #000000;
+    border: 1.5px solid #FFE066;
+    color: #FFE066;
+    box-shadow: 0 0 14px rgba(255, 224, 102, 0.32), inset 0 0 6px rgba(255, 224, 102, 0.10);
+  }
+  html[data-theme="night"] .go-whiteboard-btn.is-filled {
+    border-color: rgba(255, 224, 102, 0.44);
+    box-shadow: 0 0 10px rgba(255, 224, 102, 0.16);
+  }
+  html[data-theme="night"] .go-whiteboard-btn.is-warning {
+    border-color: #FFE066;
+    color: #FFE066;
+    box-shadow: 0 0 16px rgba(255, 224, 102, 0.58), inset 0 0 8px rgba(255, 224, 102, 0.18);
+  }
+
+  .go-wb-modal {
+    width: min(92vw, 390px);
+    max-width: 390px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .go-wb-head {
+    width: 100%;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    margin-bottom: 2px !important;
+  }
+  .go-wb-textarea {
+    width: 100%;
+    min-height: 132px;
+    resize: none;
+    border-radius: 6px;
+    padding: 12px 13px;
+    font-family: var(--font, system-ui, sans-serif);
+    font-size: 16px;
+    line-height: 1.45;
+    outline: none;
+    background: rgba(255, 248, 200, 0.85);
+    border: 1.5px solid rgba(185, 125, 0, 0.34);
+    color: #182235;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .go-wb-textarea:focus {
+    border-color: #B97D00;
+  }
+  .go-wb-textarea::placeholder {
+    color: rgba(24, 34, 53, 0.45);
+  }
+  html[data-theme="night"] .go-wb-textarea {
+    background: #000000;
+    border: 1.5px solid rgba(255, 224, 102, 0.36);
+    color: #F8FAFC;
+    box-shadow: none;
+  }
+  html[data-theme="night"] .go-wb-textarea:focus {
+    border-color: #FFE066;
+    box-shadow: 0 0 12px rgba(255, 224, 102, 0.22);
+  }
+  html[data-theme="night"] .go-wb-textarea::placeholder {
+    color: rgba(248, 250, 252, 0.36);
+  }
+  .go-wb-meta-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .go-wb-actions-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .go-wb-keep-toggle {
+    display: inline-flex;
+    border-radius: 999px;
+    padding: 2px;
+    background: rgba(24, 34, 53, 0.08);
+    border: 1px solid rgba(24, 34, 53, 0.12);
+  }
+  html[data-theme="night"] .go-wb-keep-toggle {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+  .go-wb-keep-opt {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+  .go-wb-keep-opt.is-active {
+    background: #1E5FD4;
+    color: #FFFFFF;
+  }
+  html[data-theme="night"] .go-wb-keep-opt.is-active {
+    background: #FFE066;
+    color: #000000;
+  }
+  .go-wb-btn-group {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .go-wb-btn {
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(24, 34, 53, 0.16);
+    background: rgba(255, 255, 255, 0.72);
+    color: #182235;
+  }
+  .go-wb-btn.is-save {
+    background: #9E6B00;
+    border-color: #9E6B00;
+    color: #FFFFFF;
+  }
+  html[data-theme="night"] .go-wb-btn {
+    background: #000000;
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #E2E8F0;
+  }
+  html[data-theme="night"] .go-wb-btn.is-save {
+    background: #FFE066;
+    border-color: #FFE066;
+    color: #000000;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn {
       transition: none !important;
@@ -3820,6 +4004,32 @@
     </div>
   </div>
 
+  <button type="button" class="go-whiteboard-btn" id="goWhiteboardBtn" aria-label="Whiteboard sticky note" title="Whiteboard sticky note">+</button>
+
+  <!-- Ephemeral Whiteboard / Sticky Note Sheet -->
+  <div class="sync-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Whiteboard">
+    <div class="sync-modal go-wb-modal">
+      <div class="sync-modal-head go-wb-head">
+        <button type="button" class="sync-modal-close" id="btnCloseWhiteboard" aria-label="Close">×</button>
+      </div>
+      <textarea class="go-wb-textarea" id="wbTextarea" maxlength="160" placeholder="Jot a quick note…" aria-label="Sticky note text"></textarea>
+      <div class="go-wb-meta-row">
+        <span id="wbCountdown">Auto-clears in 24h</span>
+        <span id="wbCharCount">0/160</span>
+      </div>
+      <div class="go-wb-actions-row">
+        <div class="go-wb-keep-toggle" role="group" aria-label="Note expiration">
+          <button type="button" class="go-wb-keep-opt is-active" id="wbMode24h" data-wb-keep="0">24h</button>
+          <button type="button" class="go-wb-keep-opt" id="wbModeKeep" data-wb-keep="1">Keep</button>
+        </div>
+        <div class="go-wb-btn-group">
+          <button type="button" class="go-wb-btn" id="wbClearBtn">Clear</button>
+          <button type="button" class="go-wb-btn is-save" id="wbSaveBtn">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="go-floating-dock" id="goFloatingDock" aria-label="Sync and theme controls">
     <button type="button" class="sync-status-pill go-sync-dot-btn" id="syncStatusPill" title="Google Drive sync: Offline" aria-label="Google Drive sync: Offline">
       <span class="sync-dot" aria-hidden="true"></span><span id="syncStatusText" class="go-sr-only">Offline</span>
@@ -3959,6 +4169,7 @@
         scheduleOverrides: (state.scheduleOverrides && typeof state.scheduleOverrides === "object") ? state.scheduleOverrides : {},
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
         recurringBlocks: Array.isArray(state.recurringBlocks) ? state.recurringBlocks : [],
+        whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         deletedIds: DriveSync.pruneDeletedIds(state.deletedIds)
       };
     },
@@ -3990,6 +4201,7 @@
           ? parsed.scheduleOverrides
           : null,
         customSprints: Array.isArray(parsed.customSprints) ? parsed.customSprints : null,
+        whiteboard: (parsed.whiteboard && typeof parsed.whiteboard === "object" && !Array.isArray(parsed.whiteboard)) ? parsed.whiteboard : null,
         deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
           ? parsed.deletedIds
           : {}
@@ -4887,6 +5099,9 @@ Content-Type: application/json
           state.userTasks = this.mergeItems(state.userTasks, remote.userTasks, i => SyncCodec.normalizeUserTask(i), state.deletedIds);
           if (remote.goals && remote.goals.length > 0 && state.goals.length === 0) state.goals = remote.goals;
           if (remote.notes && !state.notes) state.notes = remote.notes;
+          if (remote.whiteboard && typeof WhiteboardSheet !== "undefined") {
+            WhiteboardSheet.mergeRemote(remote.whiteboard);
+          }
           if (remote.customSprints) {
             const spMap = new Map();
             remote.customSprints.forEach(s => {
@@ -6330,6 +6545,230 @@ Content-Type: application/json
       });
     }
   };
+  /* =====================================================================
+   * WhiteboardSheet — Single-slot 160-char ephemeral sticky note (24h / Keep)
+   * ===================================================================== */
+  const WhiteboardSheet = {
+    STORAGE_KEY: "studio_go_whiteboard_v1",
+    DAY_MS: 24 * 60 * 60 * 1000,
+    WARN_MS: 60 * 60 * 1000,
+    data: { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: 0 },
+    _saveTimer: null,
+    load() {
+      try {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            this.data = {
+              text: typeof p.text === "string" ? p.text.slice(0, 160) : "",
+              createdAt: Number(p.createdAt) || 0,
+              expiresAt: Number(p.expiresAt) || 0,
+              keep: Boolean(p.keep),
+              updatedAt: Number(p.updatedAt) || 0
+            };
+          }
+        }
+      } catch {}
+      this.checkExpiry(true);
+    },
+    persist(scheduleSync = true) {
+      try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data)); } catch {}
+      if (state && typeof state === "object") state.whiteboard = { ...this.data };
+      if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+    getPayload() {
+      if (!this.data || !this.data.updatedAt) return null;
+      return { ...this.data };
+    },
+    mergeRemote(remote) {
+      if (!remote || typeof remote !== "object") return;
+      const rUpd = Number(remote.updatedAt) || 0;
+      const lUpd = Number(this.data.updatedAt) || 0;
+      if (rUpd > lUpd) {
+        this.data = {
+          text: typeof remote.text === "string" ? remote.text.slice(0, 160) : "",
+          createdAt: Number(remote.createdAt) || 0,
+          expiresAt: Number(remote.expiresAt) || 0,
+          keep: Boolean(remote.keep),
+          updatedAt: rUpd
+        };
+        this.checkExpiry(false);
+        this.persist(false);
+        this.renderButton();
+        if (this.isOpen()) this.syncModalUI();
+      }
+    },
+    hasText() {
+      return Boolean(this.data && typeof this.data.text === "string" && this.data.text.trim().length > 0);
+    },
+    checkExpiry(doPersist = true) {
+      if (this.hasText() && !this.data.keep && this.data.expiresAt > 0 && Date.now() >= this.data.expiresAt) {
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
+        if (doPersist) this.persist(false);
+        return true;
+      }
+      return false;
+    },
+    formatRemaining(ms) {
+      if (ms <= 0) return "Expired";
+      const totalMin = Math.ceil(ms / 60000);
+      const hrs = Math.floor(totalMin / 60);
+      const mins = totalMin % 60;
+      if (hrs > 0) return `${hrs}h ${mins}m left`;
+      return `${Math.max(1, mins)}m left`;
+    },
+    renderButton() {
+      this.checkExpiry(true);
+      const btn = document.getElementById("goWhiteboardBtn");
+      if (!btn) return;
+      const active = this.hasText();
+      btn.classList.remove("is-filled", "is-warning");
+      if (!active) {
+        btn.textContent = "+";
+        btn.title = "Whiteboard — tap to jot a note";
+        btn.setAttribute("aria-label", "Whiteboard empty. Tap to add a note.");
+        return;
+      }
+      if (!this.data.keep && this.data.expiresAt > 0) {
+        const rem = this.data.expiresAt - Date.now();
+        if (rem > 0 && rem <= this.WARN_MS) {
+          btn.textContent = "!";
+          btn.classList.add("is-warning");
+          btn.title = `Whiteboard expiring soon (${this.formatRemaining(rem)})`;
+          btn.setAttribute("aria-label", `Whiteboard expiring soon: ${this.formatRemaining(rem)}`);
+          return;
+        }
+      }
+      btn.textContent = "";
+      btn.classList.add("is-filled");
+      btn.title = this.data.keep ? "Whiteboard note (Kept)" : "Whiteboard note";
+      btn.setAttribute("aria-label", this.data.keep ? "Whiteboard note kept. Tap to view." : "Whiteboard note active. Tap to view.");
+    },
+    syncModalUI() {
+      const ta = document.getElementById("wbTextarea");
+      const cnt = document.getElementById("wbCharCount");
+      const cd = document.getElementById("wbCountdown");
+      const b24 = document.getElementById("wbMode24h");
+      const bKeep = document.getElementById("wbModeKeep");
+      if (ta && ta.value !== this.data.text) ta.value = this.data.text;
+      const len = (ta ? ta.value : this.data.text).length;
+      if (cnt) cnt.textContent = `${len}/160`;
+      if (b24) b24.classList.toggle("is-active", !this.data.keep);
+      if (bKeep) bKeep.classList.toggle("is-active", this.data.keep);
+      if (cd) {
+        if (this.data.keep) {
+          cd.textContent = "Kept";
+        } else if (this.hasText() && this.data.expiresAt > 0) {
+          cd.textContent = this.formatRemaining(this.data.expiresAt - Date.now());
+        } else {
+          cd.textContent = "Auto-clears in 24h";
+        }
+      }
+    },
+    saveNote(rawText, keepFlag) {
+      const text = String(rawText || "").slice(0, 160);
+      const now = Date.now();
+      const hasContent = text.trim().length > 0;
+      const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
+      if (!hasContent) {
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: now };
+      } else {
+        const isFresh = !this.hasText();
+        const createdAt = isFresh || !this.data.createdAt ? now : this.data.createdAt;
+        let expiresAt = this.data.expiresAt;
+        if (!nextKeep) {
+          if (isFresh || !expiresAt || expiresAt <= now) expiresAt = now + this.DAY_MS;
+        }
+        this.data = { text, createdAt, expiresAt: expiresAt || (now + this.DAY_MS), keep: nextKeep, updatedAt: now };
+      }
+      this.persist(true);
+      this.renderButton();
+      this.syncModalUI();
+    },
+    clear() {
+      this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
+      const ta = document.getElementById("wbTextarea");
+      if (ta) ta.value = "";
+      this.persist(true);
+      this.renderButton();
+      this.syncModalUI();
+      if (typeof UI !== "undefined" && UI.toast) UI.toast("Whiteboard cleared");
+    },
+    isOpen() {
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      return Boolean(bd && !bd.classList.contains("hidden"));
+    },
+    open() {
+      this.checkExpiry(true);
+      this.syncModalUI();
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      if (bd) bd.classList.remove("hidden");
+      this.renderButton();
+    },
+    close() {
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      if (bd) bd.classList.add("hidden");
+      this.renderButton();
+    },
+    init() {
+      this.load();
+      this.renderButton();
+      document.getElementById("goWhiteboardBtn")?.addEventListener("click", () => this.open());
+      document.getElementById("btnCloseWhiteboard")?.addEventListener("click", () => this.close());
+      document.getElementById("whiteboardModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) this.close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.isOpen()) this.close();
+      });
+      const ta = document.getElementById("wbTextarea");
+      if (ta) {
+        ta.addEventListener("input", () => {
+          const cnt = document.getElementById("wbCharCount");
+          if (cnt) cnt.textContent = `${ta.value.length}/160`;
+          if (this._saveTimer) clearTimeout(this._saveTimer);
+          this._saveTimer = setTimeout(() => { this.saveNote(ta.value); }, 350);
+        });
+      }
+      document.getElementById("wbMode24h")?.addEventListener("click", () => {
+        const val = ta ? ta.value : this.data.text;
+        this.saveNote(val, false);
+        if (!this.hasText()) {
+          this.data.keep = false;
+          this.syncModalUI();
+        }
+      });
+      document.getElementById("wbModeKeep")?.addEventListener("click", () => {
+        const val = ta ? ta.value : this.data.text;
+        this.data.keep = true;
+        if (val.trim().length > 0) this.saveNote(val, true);
+        else this.syncModalUI();
+      });
+      document.getElementById("wbClearBtn")?.addEventListener("click", () => this.clear());
+      document.getElementById("wbSaveBtn")?.addEventListener("click", () => {
+        const val = ta ? ta.value : this.data.text;
+        this.saveNote(val, this.data.keep);
+        this.close();
+        if (typeof UI !== "undefined" && UI.toast) UI.toast(this.hasText() ? "Saved to Whiteboard" : "Whiteboard cleared");
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          this.renderButton();
+          if (this.isOpen()) this.syncModalUI();
+        }
+      });
+      setInterval(() => {
+        this.renderButton();
+        if (this.isOpen()) this.syncModalUI();
+      }, 30000);
+    }
+  };
+  WhiteboardSheet.init();
+
   ScheduleSheet.init();
   DriveSync.initUI();
 })();
