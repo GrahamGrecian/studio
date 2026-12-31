@@ -1064,6 +1064,195 @@
     });
   }
 
+
+  // ── Pure offline NOAA solar sunrise/sunset calculation (privacy-local in localStorage) ──
+  const SUN_COORDS_KEY = "studio_sun_coords_v1";
+  const SUN_REFRESH_MS = 24 * 60 * 60 * 1000;
+  const SUN_GEO_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+  const SUN_GEO_TIMEOUT_MS = 6000;
+  let _sunGeoInFlight = false;
+
+  function _deg2rad(d) { return (d * Math.PI) / 180; }
+  function _rad2deg(r) { return (r * 180) / Math.PI; }
+  function _normDeg(d) { let x = d % 360; if (x < 0) x += 360; return x; }
+
+  function _calcSolarEventUtcMs(lat, lng, utcYear, utcMonth0, utcDay, isSunrise) {
+    // NOAA / US Naval Observatory zenith 90.833 deg (refraction + solar disc radius)
+    const zenith = 90.833;
+    const baseUtcMs = Date.UTC(utcYear, utcMonth0, utcDay, 0, 0, 0, 0);
+    const jan1Ms = Date.UTC(utcYear, 0, 1, 0, 0, 0, 0);
+    const N = Math.floor((baseUtcMs - jan1Ms) / 86400000) + 1;
+
+    const lngHour = lng / 15;
+    const t = N + (((isSunrise ? 6 : 18) - lngHour) / 24);
+    const M = (0.9856 * t) - 3.289;
+    let L = M + (1.916 * Math.sin(_deg2rad(M))) + (0.020 * Math.sin(_deg2rad(2 * M))) + 282.634;
+    L = _normDeg(L);
+
+    let RA = _rad2deg(Math.atan(0.91764 * Math.tan(_deg2rad(L))));
+    RA = _normDeg(RA);
+    const Lquad = Math.floor(L / 90) * 90;
+    const RAquad = Math.floor(RA / 90) * 90;
+    RA = (RA + (Lquad - RAquad)) / 15;
+
+    const sinDec = 0.39782 * Math.sin(_deg2rad(L));
+    const cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(_deg2rad(zenith)) - (sinDec * Math.sin(_deg2rad(lat)))) / (cosDec * Math.cos(_deg2rad(lat)));
+    if (!Number.isFinite(cosH) || cosH > 1 || cosH < -1) return null;
+
+    let H = isSunrise ? (360 - _rad2deg(Math.acos(cosH))) : _rad2deg(Math.acos(cosH));
+    H = H / 15;
+
+    const T = H + RA - (0.06571 * t) - 6.622;
+    let UT = (T - lngHour) % 24;
+    if (UT < 0) UT += 24;
+
+    // Anchor relative to local solar date so western-hemisphere sunset after 00:00Z stays on the right UTC day
+    let eventMs = baseUtcMs + UT * 3600000;
+    const approxLocalNoonMs = baseUtcMs + (12 - lngHour) * 3600000;
+    while (eventMs - approxLocalNoonMs > 12 * 3600000) eventMs -= 86400000;
+    while (approxLocalNoonMs - eventMs > 12 * 3600000) eventMs += 86400000;
+    return Math.round(eventMs);
+  }
+
+  function getSunTimes(lat, lng, date) {
+    const la = Number(lat);
+    const lo = Number(lng);
+    if (!Number.isFinite(la) || !Number.isFinite(lo) || la < -90 || la > 90 || lo < -180 || lo > 180) {
+      return null;
+    }
+    const dt = date instanceof Date ? date : new Date(date != null ? date : Date.now());
+    if (Number.isNaN(dt.getTime())) return null;
+    const y = dt.getUTCFullYear();
+    const m = dt.getUTCMonth();
+    const d = dt.getUTCDate();
+    const sunriseMs = _calcSolarEventUtcMs(la, lo, y, m, d, true);
+    const sunsetMs = _calcSolarEventUtcMs(la, lo, y, m, d, false);
+    if (!Number.isFinite(sunriseMs) || !Number.isFinite(sunsetMs)) return null;
+    return { sunriseMs, sunsetMs };
+  }
+
+  function _readSunCoordsCache() {
+    try {
+      const raw = localStorage.getItem(SUN_COORDS_KEY);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== "object") return null;
+      return obj;
+    } catch {
+      return null;
+    }
+  }
+
+  function _hasValidSunCoords(cache) {
+    return Boolean(
+      cache &&
+      Number.isFinite(Number(cache.lat)) &&
+      Number.isFinite(Number(cache.lng)) &&
+      Number(cache.lat) >= -90 && Number(cache.lat) <= 90 &&
+      Number(cache.lng) >= -180 && Number(cache.lng) <= 180
+    );
+  }
+
+  function _isNightFallback(nowMs) {
+    const hr = new Date(nowMs).getHours();
+    return hr < 6 || hr >= 19;
+  }
+
+  function isNightNow(nowMs) {
+    const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+    const cache = _readSunCoordsCache();
+    if (!_hasValidSunCoords(cache)) return _isNightFallback(now);
+
+    const lat = Number(cache.lat);
+    const lng = Number(cache.lng);
+    let anyValid = false;
+    for (let offset = -1; offset <= 1; offset++) {
+      const st = getSunTimes(lat, lng, new Date(now + offset * 86400000));
+      if (!st) continue;
+      anyValid = true;
+      if (now >= st.sunriseMs && now < st.sunsetMs) return false;
+    }
+    return anyValid ? true : _isNightFallback(now);
+  }
+
+  function getNextSunBoundaryMs(nowMs) {
+    const now = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+    const cache = _readSunCoordsCache();
+    const candidates = [];
+    if (_hasValidSunCoords(cache)) {
+      const lat = Number(cache.lat);
+      const lng = Number(cache.lng);
+      for (let offset = -1; offset <= 2; offset++) {
+        const st = getSunTimes(lat, lng, new Date(now + offset * 86400000));
+        if (!st) continue;
+        if (st.sunriseMs > now) candidates.push(st.sunriseMs);
+        if (st.sunsetMs > now) candidates.push(st.sunsetMs);
+      }
+      if (candidates.length > 0) {
+        return Math.min(...candidates);
+      }
+    }
+    // Fallback to next local 6:00 AM or 7:00 PM boundary
+    const d = new Date(now);
+    const d6 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 6, 0, 0, 0).getTime();
+    const d19 = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 19, 0, 0, 0).getTime();
+    const next6 = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 6, 0, 0, 0).getTime();
+    if (d6 > now) candidates.push(d6);
+    if (d19 > now) candidates.push(d19);
+    candidates.push(next6);
+    return Math.min(...candidates);
+  }
+
+  function requestSunLocation(onUpdated) {
+    if (_sunGeoInFlight) return;
+    if (typeof navigator === "undefined" || !navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== "function") {
+      return;
+    }
+    const now = Date.now();
+    const cache = _readSunCoordsCache();
+    if (_hasValidSunCoords(cache) && Number.isFinite(Number(cache.updatedAt)) && (now - Number(cache.updatedAt)) < SUN_REFRESH_MS) {
+      return;
+    }
+    if (cache && Number.isFinite(Number(cache.deniedAt)) && (now - Number(cache.deniedAt)) < SUN_REFRESH_MS) {
+      return;
+    }
+    _sunGeoInFlight = true;
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          _sunGeoInFlight = false;
+          try {
+            const lat = pos && pos.coords ? Number(pos.coords.latitude) : NaN;
+            const lng = pos && pos.coords ? Number(pos.coords.longitude) : NaN;
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            localStorage.setItem(SUN_COORDS_KEY, JSON.stringify({
+              lat: Math.round(lat * 10000) / 10000,
+              lng: Math.round(lng * 10000) / 10000,
+              updatedAt: Date.now()
+            }));
+            if (typeof onUpdated === "function") onUpdated();
+          } catch {}
+        },
+        () => {
+          _sunGeoInFlight = false;
+          try {
+            const prev = _readSunCoordsCache() || {};
+            prev.deniedAt = Date.now();
+            localStorage.setItem(SUN_COORDS_KEY, JSON.stringify(prev));
+          } catch {}
+        },
+        {
+          maximumAge: SUN_GEO_MAX_AGE_MS,
+          timeout: SUN_GEO_TIMEOUT_MS,
+          enableHighAccuracy: false
+        }
+      );
+    } catch {
+      _sunGeoInFlight = false;
+    }
+  }
+
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_DEFAULT_HOURS,
@@ -1088,6 +1277,11 @@
     normalizeKeptStickies,
     mergeKeptStickies,
     renderKeptStickiesRow,
+    SUN_COORDS_KEY,
+    getSunTimes,
+    isNightNow,
+    getNextSunBoundaryMs,
+    requestSunLocation,
     blobToBase64,
     postStudioAi,
     normalizeEventTitle,
