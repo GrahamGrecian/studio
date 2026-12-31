@@ -4290,10 +4290,10 @@
     </div>
   </div>
 
-  <button type="button" class="go-whiteboard-btn" id="goWhiteboardBtn" aria-label="Whiteboard sticky note" title="Whiteboard sticky note">+</button>
+  <button type="button" class="go-whiteboard-btn" id="goWhiteboardBtn" aria-label="Sticky note" title="Sticky note">+</button>
 
   <!-- Ephemeral Whiteboard / Sticky Note Sheet -->
-  <div class="sync-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Whiteboard">
+  <div class="sync-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Sticky">
     <div class="sync-modal go-wb-modal">
       <div class="sync-modal-head go-wb-head">
         <button type="button" class="sync-modal-close" id="btnCloseWhiteboard" aria-label="Close">×</button>
@@ -6984,8 +6984,8 @@ Content-Type: application/json
       btn.classList.remove("is-filled", "is-warning");
       if (!active) {
         btn.textContent = "+";
-        btn.title = "Whiteboard — tap to jot a note";
-        btn.setAttribute("aria-label", "Whiteboard empty. Tap to add a note.");
+        btn.title = "Sticky — tap to jot a note";
+        btn.setAttribute("aria-label", "Sticky empty. Tap to add a note.");
         return;
       }
       if (!this.data.keep && this.data.expiresAt > 0) {
@@ -6993,15 +6993,15 @@ Content-Type: application/json
         if (rem > 0 && rem <= this.WARN_MS) {
           btn.textContent = "!";
           btn.classList.add("is-warning");
-          btn.title = `Whiteboard expiring soon (${this.formatRemaining(rem)})`;
-          btn.setAttribute("aria-label", `Whiteboard expiring soon: ${this.formatRemaining(rem)}`);
+          btn.title = `Sticky expiring soon (${this.formatRemaining(rem)})`;
+          btn.setAttribute("aria-label", `Sticky expiring soon: ${this.formatRemaining(rem)}`);
           return;
         }
       }
       btn.textContent = "";
       btn.classList.add("is-filled");
-      btn.title = this.data.keep ? "Whiteboard note (Kept)" : "Whiteboard note";
-      btn.setAttribute("aria-label", this.data.keep ? "Whiteboard note kept. Tap to view." : "Whiteboard note active. Tap to view.");
+      btn.title = this.data.keep ? "Sticky note (Kept)" : "Sticky note";
+      btn.setAttribute("aria-label", this.data.keep ? "Sticky note kept. Tap to view." : "Sticky note active. Tap to view.");
     },
     syncModalUI() {
       const ta = document.getElementById("wbTextarea");
@@ -7051,7 +7051,7 @@ Content-Type: application/json
       this.persist(true);
       this.renderButton();
       this.syncModalUI();
-      if (typeof UI !== "undefined" && UI.toast) UI.toast("Whiteboard cleared");
+      if (typeof UI !== "undefined" && UI.toast) UI.toast("Sticky cleared");
     },
     isOpen() {
       const bd = document.getElementById("whiteboardModalBackdrop");
@@ -7109,7 +7109,7 @@ Content-Type: application/json
         const val = ta ? ta.value : this.data.text;
         this.saveNote(val, this.data.keep);
         this.close();
-        if (typeof UI !== "undefined" && UI.toast) UI.toast(this.hasText() ? "Saved to Whiteboard" : "Whiteboard cleared");
+        if (typeof UI !== "undefined" && UI.toast) UI.toast(this.hasText() ? "Saved to Sticky" : "Sticky cleared");
       });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
