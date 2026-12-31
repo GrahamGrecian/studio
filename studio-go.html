@@ -4316,8 +4316,8 @@
   }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=52">
-  <script src="./studio-shared.js?v=52"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:52:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script src="./studio-shared.js?v=53"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:53:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -5937,10 +5937,34 @@ Content-Type: application/json
   const THEME_OVERRIDE_KEY = "studio_go_theme_override_v1";
   let _lastThemeSignature = null;
   let _themeToggleBound = false;
+  let _sunFlipTimer = 0;
 
   function getNaturalThemeMode() {
+    if (window.StudioCore && typeof window.StudioCore.isNightNow === "function") {
+      return window.StudioCore.isNightNow() ? "night" : "day";
+    }
     const hr = new Date().getHours();
     return (hr >= 6 && hr < 19) ? "day" : "night";
+  }
+
+  function scheduleNextSunFlip() {
+    if (_sunFlipTimer) { clearTimeout(_sunFlipTimer); _sunFlipTimer = 0; }
+    if (!window.StudioCore || typeof window.StudioCore.getNextSunBoundaryMs !== "function") return;
+    const now = Date.now();
+    const nextMs = window.StudioCore.getNextSunBoundaryMs(now);
+    const delay = Math.max(1000, Math.min(24 * 3600 * 1000, nextMs - now + 1500));
+    _sunFlipTimer = setTimeout(() => {
+      const mark = document.getElementById("brandDayNightMark");
+      const prevMode = document.documentElement.dataset.theme === "night" ? "night" : "day";
+      const nextNatural = getNaturalThemeMode();
+      const applyFlip = () => updateDayNightMark(true);
+      if (document.visibilityState === "visible" && prevMode !== nextNatural && mark && window.StudioCore && typeof window.StudioCore.toggleThemeWithWave === "function") {
+        window.StudioCore.toggleThemeWithWave(mark, applyFlip);
+      } else {
+        applyFlip();
+      }
+      scheduleNextSunFlip();
+    }, delay);
   }
 
   function readThemeOverride() {
@@ -5966,10 +5990,14 @@ Content-Type: application/json
       const natural = getNaturalThemeMode();
       const current = document.documentElement.dataset.theme === "night" ? "night" : "day";
       const nextMode = current === "day" ? "night" : "day";
+      const expiresAt = (window.StudioCore && typeof window.StudioCore.getNextSunBoundaryMs === "function")
+        ? window.StudioCore.getNextSunBoundaryMs()
+        : 0;
       try {
         localStorage.setItem(THEME_OVERRIDE_KEY, JSON.stringify({
           mode: nextMode,
-          naturalAtSet: natural
+          naturalAtSet: natural,
+          expiresAt
         }));
       } catch {}
       if (window.StudioCore && typeof window.StudioCore.toggleThemeWithWave === "function") {
@@ -5977,6 +6005,7 @@ Content-Type: application/json
       } else {
         updateDayNightMark(true);
       }
+      scheduleNextSunFlip();
     });
   }
 
@@ -6383,7 +6412,11 @@ Content-Type: application/json
     bindThemeToggleButton();
     const natural = getNaturalThemeMode();
     let override = readThemeOverride();
-    if (override && override.naturalAtSet !== natural) {
+    const overrideExpired = override && (
+      (Number.isFinite(Number(override.expiresAt)) && Number(override.expiresAt) > 0 && Date.now() >= Number(override.expiresAt)) ||
+      override.naturalAtSet !== natural
+    );
+    if (overrideExpired) {
       override = null;
       try { localStorage.removeItem(THEME_OVERRIDE_KEY); } catch {}
     }
@@ -6410,6 +6443,18 @@ Content-Type: application/json
   }
   updateDayNightMark();
   setInterval(updateDayNightMark, 30000);
+  scheduleNextSunFlip();
+  if (window.StudioCore && typeof window.StudioCore.requestSunLocation === "function") {
+    window.StudioCore.requestSunLocation(() => { updateDayNightMark(true); scheduleNextSunFlip(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        window.StudioCore.requestSunLocation(() => { updateDayNightMark(true); scheduleNextSunFlip(); });
+        updateDayNightMark();
+        scheduleNextSunFlip();
+      }
+    });
+  }
+
 
   /* =====================================================================
    * CalendarSync — Two-way Google Calendar v3 REST API sync for STUDIO Go
