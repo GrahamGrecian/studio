@@ -1,7 +1,7 @@
-/* STUDIO Shared Core (v32)
+/* STUDIO Shared Core (v45)
  * Single source of truth for escaping, storage, timestamps, Sticky normalization,
  * STUDIO polish/transcription POST client, calendar dedupe, private feed fetching,
- * and zero-loop version.json auto-refresh.
+ * zero-loop version.json auto-refresh, and liquid ripple theme wave transition.
  * Zero hardcoded secrets or URLs.
  */
 (function (global) {
@@ -396,9 +396,10 @@
     }
   }
 
-
+  // ── Shared Liquid Ripple Wave Theme Transition ──
   let _themeWaveActive = false;
   let _lastThemeWaveOrigin = null;
+  let _liquidRafId = 0;
 
   function getLastThemeWaveOrigin() {
     return _lastThemeWaveOrigin;
@@ -424,33 +425,222 @@
     return { x, y };
   }
 
-  function spawnWaveCrest(x, y, endRadius, targetTheme, duration, easing) {
-    try {
-      const crest = document.createElement("div");
-      const finalR = Math.ceil(endRadius + 140);
-      const size = finalR * 2;
-      crest.className = "studio-wave-crest " + (targetTheme === "day" ? "is-to-day" : "is-to-night");
-      crest.setAttribute("aria-hidden", "true");
-      crest.style.left = x + "px";
-      crest.style.top = y + "px";
-      crest.style.width = size + "px";
-      crest.style.height = size + "px";
-      document.body.appendChild(crest);
-      if (typeof crest.animate === "function") {
-        const anim = crest.animate(
-          [
-            { transform: "translate3d(-50%, -50%, 0) scale(0)", opacity: 0.92 },
-            { transform: "translate3d(-50%, -50%, 0) scale(0.55)", opacity: 0.85, offset: 0.55 },
-            { transform: "translate3d(-50%, -50%, 0) scale(1.06)", opacity: 0 },
-          ],
-          { duration, easing }
-        );
-        anim.onfinish = () => crest.remove();
-        anim.oncancel = () => crest.remove();
-      } else {
-        setTimeout(() => crest.remove(), duration);
+  function ensureLiquidWaveFilter() {
+    if (typeof document === "undefined") return null;
+    let svg = document.getElementById("studioLiquidWaveSvg");
+    if (!svg) {
+      const ns = "http://www.w3.org/2000/svg";
+      svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("id", "studioLiquidWaveSvg");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("width", "0");
+      svg.setAttribute("height", "0");
+      svg.style.cssText = "position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;left:-9999px;top:-9999px;";
+      const defs = document.createElementNS(ns, "defs");
+      const filter = document.createElementNS(ns, "filter");
+      filter.setAttribute("id", "studioLiquidFilter");
+      filter.setAttribute("x", "-5%");
+      filter.setAttribute("y", "-5%");
+      filter.setAttribute("width", "110%");
+      filter.setAttribute("height", "110%");
+      filter.setAttribute("color-interpolation-filters", "sRGB");
+      const turb = document.createElementNS(ns, "feTurbulence");
+      turb.setAttribute("id", "studioLiquidTurb");
+      turb.setAttribute("type", "fractalNoise");
+      turb.setAttribute("baseFrequency", "0.014 0.022");
+      turb.setAttribute("numOctaves", "2");
+      turb.setAttribute("seed", "7");
+      turb.setAttribute("result", "noise");
+      const disp = document.createElementNS(ns, "feDisplacementMap");
+      disp.setAttribute("id", "studioLiquidDisp");
+      disp.setAttribute("in", "SourceGraphic");
+      disp.setAttribute("in2", "noise");
+      disp.setAttribute("scale", "0");
+      disp.setAttribute("xChannelSelector", "R");
+      disp.setAttribute("yChannelSelector", "G");
+      filter.appendChild(turb);
+      filter.appendChild(disp);
+      defs.appendChild(filter);
+      svg.appendChild(defs);
+      document.body.appendChild(svg);
+    }
+    return {
+      svg,
+      turb: document.getElementById("studioLiquidTurb"),
+      disp: document.getElementById("studioLiquidDisp"),
+    };
+  }
+
+  function animateLiquidFilter(duration) {
+    const nodes = ensureLiquidWaveFilter();
+    if (!nodes || !nodes.disp) return () => {};
+    if (_liquidRafId) {
+      cancelAnimationFrame(_liquidRafId);
+      _liquidRafId = 0;
+    }
+    const disp = nodes.disp;
+    const turb = nodes.turb;
+    const startTs = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+    let stopped = false;
+
+    const sampleScale = (t) => {
+      // Smooth liquid curve: 0 -> ~22px -> ~8px -> 0
+      if (t <= 0 || t >= 1) return 0;
+      if (t < 0.28) {
+        const u = t / 0.28;
+        return 22 * Math.sin((u * Math.PI) / 2);
       }
-    } catch {}
+      if (t < 0.65) {
+        const u = (t - 0.28) / 0.37;
+        return 22 - 14 * (u * u * (3 - 2 * u));
+      }
+      const u = (t - 0.65) / 0.35;
+      return 8 * Math.cos((u * Math.PI) / 2);
+    };
+
+    const tick = (now) => {
+      if (stopped) return;
+      const t = Math.min(1, Math.max(0, (now - startTs) / duration));
+      const scale = sampleScale(t);
+      disp.setAttribute("scale", scale.toFixed(2));
+      if (turb) {
+        const fx = (0.014 + Math.sin(t * Math.PI) * 0.008).toFixed(4);
+        const fy = (0.022 + Math.cos(t * Math.PI) * 0.006).toFixed(4);
+        turb.setAttribute("baseFrequency", `${fx} ${fy}`);
+      }
+      if (t < 1) {
+        _liquidRafId = requestAnimationFrame(tick);
+      } else {
+        _liquidRafId = 0;
+        disp.setAttribute("scale", "0");
+      }
+    };
+    _liquidRafId = requestAnimationFrame(tick);
+
+    return () => {
+      stopped = true;
+      if (_liquidRafId) {
+        cancelAnimationFrame(_liquidRafId);
+        _liquidRafId = 0;
+      }
+      try {
+        disp.setAttribute("scale", "0");
+        const existing = document.getElementById("studioLiquidWaveSvg");
+        if (existing) existing.remove();
+      } catch {}
+    };
+  }
+
+  function spawnWaveCrest(x, y, endRadius, targetTheme, duration, easing) {
+    const themeClass = targetTheme === "day" ? "is-to-day" : "is-to-night";
+    const rings = [
+      { className: "studio-wave-crest " + themeClass, delay: 0, dur: duration, peak: 0.94, mid: 0.84, scaleEnd: 1.06 },
+      { className: "studio-wave-crest studio-wave-crest-trail " + themeClass, delay: 85, dur: duration + 90, peak: 0.62, mid: 0.48, scaleEnd: 1.12 },
+    ];
+    const finalR = Math.ceil(endRadius + 145);
+    const size = finalR * 2;
+    rings.forEach((cfg) => {
+      try {
+        const crest = document.createElement("div");
+        crest.className = cfg.className;
+        crest.setAttribute("aria-hidden", "true");
+        crest.style.left = x + "px";
+        crest.style.top = y + "px";
+        crest.style.width = size + "px";
+        crest.style.height = size + "px";
+        document.body.appendChild(crest);
+        if (typeof crest.animate === "function") {
+          const anim = crest.animate(
+            [
+              { transform: "translate3d(-50%, -50%, 0) scale(0)", opacity: cfg.peak },
+              { transform: "translate3d(-50%, -50%, 0) scale(0.55)", opacity: cfg.mid, offset: 0.55 },
+              { transform: `translate3d(-50%, -50%, 0) scale(${cfg.scaleEnd})`, opacity: 0 },
+            ],
+            { duration: cfg.dur, delay: cfg.delay, easing }
+          );
+          anim.onfinish = () => crest.remove();
+          anim.oncancel = () => crest.remove();
+          setTimeout(() => { if (crest.isConnected) crest.remove(); }, cfg.dur + cfg.delay + 120);
+        } else {
+          setTimeout(() => crest.remove(), cfg.dur + cfg.delay);
+        }
+      } catch {}
+    });
+  }
+
+  function collectWaveModules() {
+    if (typeof document === "undefined") return [];
+    const maxModules = 14;
+    const isMobileApp = Boolean(document.querySelector(".app .capture-card"));
+    const candidates = isMobileApp
+      ? document.querySelectorAll(".capture-card, .go-sprint-module, .list-tabs, .list-panel.active .task-item, .list-panel.active .task-card, .list-panel.active")
+      : document.querySelectorAll(".focus-banner, .active-widget-slot, .tools-dock-shell, .workspace-col.prep-panel, .workspace-col#goalsSection, .goal-card, .prep-card, .card, .widget-slot, .panel");
+
+    const visible = [];
+    for (let i = 0; i < candidates.length; i++) {
+      const el = candidates[i];
+      if (!el || !el.getBoundingClientRect) continue;
+      if (el.closest('.hidden, [hidden], .modal-backdrop, .sync-modal-backdrop, .tasks-fs-overlay, #whiteboardModalBackdrop, #goDropModal, #dropModal, #backupModal')) {
+        continue;
+      }
+      try {
+        const cs = window.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) === 0) continue;
+      } catch {
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 24 || r.height < 24) continue;
+      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) continue;
+      visible.push(el);
+    }
+
+    // Deduplicate nested containers: if a container holds other selected containers, prefer the outer container
+    // on desktop sections OR prefer individual items if there are only 1–2 parent wrappers.
+    const topLevel = visible.filter((el) => !visible.some((other) => other !== el && other.contains(el)));
+    if (isMobileApp) {
+      // On mobile keep list-panel.active out if we have individual visible task rows so each card ripples cleanly
+      const withoutListParent = visible.filter((el) => {
+        if (el.classList.contains("list-panel")) {
+          return !visible.some((other) => other !== el && el.contains(other));
+        }
+        return true;
+      });
+      return withoutListParent.slice(0, maxModules);
+    }
+    if (topLevel.length >= 4) {
+      return topLevel.slice(0, maxModules);
+    }
+    return visible.slice(0, maxModules);
+  }
+
+  function applyModuleWaveStagger(modules, x, y, targetTheme) {
+    if (!modules || !modules.length) return () => {};
+    const themeCls = targetTheme === "day" ? "is-wave-to-day" : "is-wave-to-night";
+    const meta = modules.map((el) => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dist = Math.hypot(cx - x, cy - y);
+      return { el, dist };
+    });
+    const maxDist = Math.max(1, ...meta.map((m) => m.dist));
+
+    meta.forEach(({ el, dist }) => {
+      const delayMs = Math.min(220, (dist / maxDist) * 190);
+      el.style.setProperty("--studio-mod-delay", delayMs.toFixed(1) + "ms");
+      el.classList.add("studio-wave-module-ripple", themeCls);
+    });
+
+    let cleaned = false;
+    return () => {
+      if (cleaned) return;
+      cleaned = true;
+      meta.forEach(({ el }) => {
+        el.classList.remove("studio-wave-module-ripple", "is-wave-to-day", "is-wave-to-night");
+        el.style.removeProperty("--studio-mod-delay");
+      });
+    };
   }
 
   function supportsCssRegisterProperty() {
@@ -464,7 +654,7 @@
   function toggleThemeWithWave(triggerEl, applyThemeFn, options) {
     if (typeof applyThemeFn !== "function") return;
     const opts = options || {};
-    const duration = Number.isFinite(opts.duration) ? opts.duration : 620;
+    const duration = Number.isFinite(opts.duration) ? opts.duration : 700;
     const easing = opts.easing || "cubic-bezier(0.22, 1, 0.36, 1)";
 
     const reduced = typeof window !== "undefined" &&
@@ -484,6 +674,8 @@
       return;
     }
 
+    const waveModules = collectWaveModules();
+
     if (typeof document !== "undefined" && typeof document.startViewTransition === "function") {
       _themeWaveActive = true;
       const root = document.documentElement;
@@ -493,15 +685,37 @@
         root.style.setProperty("--studio-wave-x", x + "px");
         root.style.setProperty("--studio-wave-y", y + "px");
         root.style.setProperty("--studio-wave-r", "0px");
-        root.classList.add("studio-wave-active");
+        root.classList.add("studio-wave-active", "studio-wave-liquid");
       }
+
+      let cleanupLiquid = () => {};
+      let cleanupModules = () => {};
+      let safetyTimer = null;
+
+      const finishAll = () => {
+        if (safetyTimer) {
+          clearTimeout(safetyTimer);
+          safetyTimer = null;
+        }
+        cleanupLiquid();
+        cleanupModules();
+        root.classList.remove("studio-wave-active", "studio-wave-liquid");
+        root.style.removeProperty("--studio-wave-x");
+        root.style.removeProperty("--studio-wave-y");
+        root.style.removeProperty("--studio-wave-r");
+        _themeWaveActive = false;
+      };
 
       try {
         const vt = document.startViewTransition(() => {
           applyThemeFn();
         });
         vt.ready.then(() => {
-          spawnWaveCrest(x, y, endRadius, document.documentElement.dataset.theme || targetTheme, duration, easing);
+          const resolvedTheme = document.documentElement.dataset.theme || targetTheme;
+          cleanupLiquid = animateLiquidFilter(duration);
+          spawnWaveCrest(x, y, endRadius, resolvedTheme, duration, easing);
+          cleanupModules = applyModuleWaveStagger(waveModules, x, y, resolvedTheme);
+          safetyTimer = setTimeout(finishAll, duration + 380);
           try {
             if (useFeatheredMask) {
               const targetR = Math.ceil(endRadius + 145) + "px";
@@ -527,22 +741,21 @@
           } catch {}
         }).catch(() => {});
         vt.finished.finally(() => {
-          root.classList.remove("studio-wave-active");
-          root.style.removeProperty("--studio-wave-x");
-          root.style.removeProperty("--studio-wave-y");
-          root.style.removeProperty("--studio-wave-r");
-          _themeWaveActive = false;
+          // Wait briefly if staggered module buoy settle is still finishing
+          setTimeout(finishAll, 160);
         });
         return;
       } catch {
-        root.classList.remove("studio-wave-active");
-        _themeWaveActive = false;
+        finishAll();
       }
     }
 
     // Graceful fallback for browsers without View Transitions API
     applyThemeFn();
-    spawnWaveCrest(x, y, endRadius, document.documentElement.dataset.theme || targetTheme, duration, easing);
+    const resolvedTheme = document.documentElement.dataset.theme || targetTheme;
+    const cleanupModulesFallback = applyModuleWaveStagger(waveModules, x, y, resolvedTheme);
+    spawnWaveCrest(x, y, endRadius, resolvedTheme, duration, easing);
+    setTimeout(cleanupModulesFallback, duration + 360);
   }
 
   global.StudioCore = {
