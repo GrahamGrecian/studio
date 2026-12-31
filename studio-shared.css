@@ -1107,3 +1107,46 @@ html[data-theme="day"] .studio-wb-kept-new:hover {
     transition: none !important;
   }
 }
+
+/* ── Sticky-note stack placement animation (under-sheet + incoming real card) ── */
+.studio-wb-under-sheet {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  box-sizing: border-box;
+  padding: 20px 18px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #131007 0%, #0c0a04 100%);
+  border: 1.5px solid rgba(255, 224, 102, 0.34);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+  transform-origin: center center;
+  will-change: transform, filter;
+}
+html[data-theme="day"] .studio-wb-under-sheet {
+  background: linear-gradient(180deg, #FFF5AD 0%, #FFF08F 82%, #FBE56A 100%);
+  border: 1.5px solid rgba(158, 107, 0, 0.22);
+  box-shadow: 0 4px 14px rgba(29, 26, 16, 0.12);
+}
+.studio-wb-under-text {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(254, 249, 195, 0.52);
+  white-space: pre-wrap;
+  word-break: break-word;
+  padding-top: 26px;
+}
+html[data-theme="day"] .studio-wb-under-text {
+  color: rgba(29, 26, 16, 0.45);
+}
+.studio-wb-stack-incoming {
+  position: relative;
+  z-index: 2;
+  transform-origin: center top;
+  will-change: transform, box-shadow, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-wb-under-sheet {
+    display: none !important;
+  }
+}
