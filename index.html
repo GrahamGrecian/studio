@@ -6334,7 +6334,7 @@
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=46">
   <script src="./studio-shared.js?v=46"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:36:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:40:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -13670,10 +13670,12 @@ Content-Type: application/json
       if (bKeep) {
         const maxKept = window.StudioCore.MAX_KEPT_STICKIES;
         const isFull = Array.isArray(this.keptStickies) && this.keptStickies.length >= maxKept && !this.activeKeptId;
+        const tfGroup = document.getElementById("wbTimeframeGroup");
+        if (tfGroup) tfGroup.classList.toggle("is-max-full", isFull);
+        bKeep.classList.toggle("is-hidden-full", isFull);
+        bKeep.hidden = isFull;
         bKeep.disabled = isFull;
-        bKeep.setAttribute("aria-disabled", isFull ? "true" : "false");
-        bKeep.title = isFull ? `All ${maxKept} kept slots are full — delete or un-keep one first.` : "Keep this sticky note";
-        bKeep.classList.toggle("is-full", isFull);
+        bKeep.setAttribute("aria-hidden", isFull ? "true" : "false");
         bKeep.classList.toggle("is-active", Boolean(this.activeKeptId || (this.data.keep && !isFull)));
       }
       if (cd) {
