@@ -4150,25 +4150,31 @@
     gap: 8px;
   }
   .wb-keep-toggle {
-    display: inline-flex;
-    border-radius: 999px;
-    padding: 2px;
+    width: 100%;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    border-radius: 12px;
+    padding: 3px;
     background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.16);
   }
   html[data-theme="day"] .wb-keep-toggle {
-    background: rgba(24, 34, 53, 0.08);
-    border-color: rgba(24, 34, 53, 0.12);
+    background: rgba(24, 34, 53, 0.07);
+    border-color: rgba(24, 34, 53, 0.13);
   }
   .wb-keep-opt {
     border: 0;
     background: transparent;
     color: var(--text-muted, #94a3b8);
-    font-size: 12px;
-    font-weight: 600;
-    padding: 5px 11px;
-    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 9px;
     cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
   }
   .wb-keep-opt.is-active {
     background: #FFE066;
@@ -6578,9 +6584,11 @@
       <span id="wbCharCount">0/160</span>
     </div>
     <div class="wb-actions-row">
-      <div class="wb-keep-toggle" role="group" aria-label="Note expiration">
-        <button type="button" class="wb-keep-opt is-active" id="wbMode24h" data-wb-keep="0">24h</button>
-        <button type="button" class="wb-keep-opt" id="wbModeKeep" data-wb-keep="1">Keep</button>
+      <div class="wb-keep-toggle" id="wbTimeframeGroup" role="group" aria-label="Note expiration">
+        <button type="button" class="wb-keep-opt" id="wbMode2h" data-wb-hours="2">2h</button>
+        <button type="button" class="wb-keep-opt" id="wbMode12h" data-wb-hours="12">12h</button>
+        <button type="button" class="wb-keep-opt is-active" id="wbMode24h" data-wb-hours="24">24h</button>
+        <button type="button" class="wb-keep-opt" id="wbModeKeep" data-wb-hours="keep">Keep</button>
       </div>
     </div>
     <div class="wb-trash-row">
@@ -13279,7 +13287,7 @@ Content-Type: application/json
     STORAGE_KEY: "studio_whiteboard_v1",
     DAY_MS: 24 * 60 * 60 * 1000,
     WARN_MS: 60 * 60 * 1000,
-    data: { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: 0 },
+    data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 },
     _saveTimer: null,
     _isDirty: false,
     _lastInputMs: 0,
@@ -13300,13 +13308,26 @@ Content-Type: application/json
       }
       return 0;
     },
+    inferDurationHours(p, createdAt, expiresAt) {
+      const raw = Number(p && p.durationHours);
+      if ([2, 12, 24].includes(raw)) return raw;
+      if (createdAt > 0 && expiresAt > createdAt) {
+        const hrs = (expiresAt - createdAt) / 3600000;
+        if (hrs <= 4) return 2;
+        if (hrs <= 16) return 12;
+      }
+      return 24;
+    },
     normalize(obj) {
       const p = (obj && typeof obj === "object") ? obj : {};
+      const createdAt = this.parseTs(p.createdAt);
+      const expiresAt = this.parseTs(p.expiresAt);
       return {
         text: typeof p.text === "string" ? p.text.slice(0, 160) : "",
-        createdAt: this.parseTs(p.createdAt),
-        expiresAt: this.parseTs(p.expiresAt),
+        createdAt,
+        expiresAt,
         keep: Boolean(p.keep),
+        durationHours: this.inferDurationHours(p, createdAt, expiresAt),
         updatedAt: this.parseTs(p.updatedAt)
       };
     },
@@ -13404,35 +13425,72 @@ Content-Type: application/json
       const ta = document.getElementById("wbTextarea");
       const cnt = document.getElementById("wbCharCount");
       const cd = document.getElementById("wbCountdown");
+      const b2 = document.getElementById("wbMode2h");
+      const b12 = document.getElementById("wbMode12h");
       const b24 = document.getElementById("wbMode24h");
       const bKeep = document.getElementById("wbModeKeep");
       const canWriteTa = Boolean(ta && (allowOverwriteTextarea || !this.isActivelyEditing()));
       if (canWriteTa && ta.value !== this.data.text) ta.value = this.data.text;
       const len = (ta ? ta.value : this.data.text).length;
       if (cnt) cnt.textContent = `${len}/160`;
-      if (b24) b24.classList.toggle("is-active", !this.data.keep);
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      if (b2) b2.classList.toggle("is-active", !this.data.keep && dur === 2);
+      if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
+      if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
       if (bKeep) bKeep.classList.toggle("is-active", this.data.keep);
       if (cd) {
         if (this.data.keep) cd.textContent = "Kept";
         else if (this.hasText() && this.data.expiresAt > 0) cd.textContent = this.formatRemaining(this.data.expiresAt - Date.now());
-        else cd.textContent = "Auto-clears in 24h";
+        else cd.textContent = `Auto-clears in ${dur}h`;
       }
+    },
+    setTimeframe(mode) {
+      const ta = document.getElementById("wbTextarea");
+      const rawText = ta ? String(ta.value || "").slice(0, 160) : String(this.data.text || "");
+      const now = Date.now();
+      const hasContent = rawText.trim().length > 0;
+      if (mode === "keep") {
+        const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+        this.data = {
+          text: rawText,
+          createdAt: hasContent ? (this.data.createdAt || now) : 0,
+          expiresAt: hasContent ? (this.data.expiresAt || (now + dur * 3600000)) : 0,
+          keep: true,
+          durationHours: dur,
+          updatedAt: now
+        };
+      } else {
+        const hours = [2, 12, 24].includes(Number(mode)) ? Number(mode) : 24;
+        this.data = {
+          text: rawText,
+          createdAt: hasContent ? (this.data.createdAt || now) : 0,
+          expiresAt: now + hours * 3600000,
+          keep: false,
+          durationHours: hours,
+          updatedAt: now
+        };
+      }
+      this.persist(true);
+      this._isDirty = false;
+      this.renderButton();
+      this.syncModalUI(false);
     },
     saveNote(rawText, keepFlag) {
       const text = String(rawText || "").slice(0, 160);
       const now = Date.now();
       const hasContent = text.trim().length > 0;
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       if (!hasContent) {
-        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: now };
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: nextKeep, durationHours: dur, updatedAt: now };
       } else {
         const isFresh = !this.hasText();
         const createdAt = isFresh || !this.data.createdAt ? now : this.data.createdAt;
         let expiresAt = this.data.expiresAt;
         if (!nextKeep) {
-          if (isFresh || !expiresAt || expiresAt <= now) expiresAt = now + this.DAY_MS;
+          if (isFresh || !expiresAt || expiresAt <= now) expiresAt = now + dur * 3600000;
         }
-        this.data = { text, createdAt, expiresAt: expiresAt || (now + this.DAY_MS), keep: nextKeep, updatedAt: now };
+        this.data = { text, createdAt, expiresAt: expiresAt || (now + dur * 3600000), keep: nextKeep, durationHours: dur, updatedAt: now };
       }
       this.persist(true);
       const taNow = document.getElementById("wbTextarea");
@@ -13515,20 +13573,10 @@ Content-Type: application/json
           this._saveTimer = setTimeout(() => { this.saveNote(ta.value); }, 350);
         });
       }
-      document.getElementById("wbMode24h")?.addEventListener("click", () => {
-        const val = ta ? ta.value : this.data.text;
-        this.saveNote(val, false);
-        if (!this.hasText()) {
-          this.data.keep = false;
-          this.syncModalUI();
-        }
-      });
-      document.getElementById("wbModeKeep")?.addEventListener("click", () => {
-        const val = ta ? ta.value : this.data.text;
-        this.data.keep = true;
-        if (val.trim().length > 0) this.saveNote(val, true);
-        else this.syncModalUI();
-      });
+      document.getElementById("wbMode2h")?.addEventListener("click", () => this.setTimeframe(2));
+      document.getElementById("wbMode12h")?.addEventListener("click", () => this.setTimeframe(12));
+      document.getElementById("wbMode24h")?.addEventListener("click", () => this.setTimeframe(24));
+      document.getElementById("wbModeKeep")?.addEventListener("click", () => this.setTimeframe("keep"));
       document.getElementById("wbClearBtn")?.addEventListener("click", () => this.clear());
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
