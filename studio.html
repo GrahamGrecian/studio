@@ -13281,6 +13281,14 @@ Content-Type: application/json
     WARN_MS: 60 * 60 * 1000,
     data: { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: 0 },
     _saveTimer: null,
+    _isDirty: false,
+    _lastInputMs: 0,
+    isActivelyEditing() {
+      const ta = document.getElementById("wbTextarea");
+      const focused = Boolean(this.isOpen() && ta && document.activeElement === ta);
+      const recent = (Date.now() - (this._lastInputMs || 0)) < 5000;
+      return Boolean(this.isOpen() && (this._isDirty || focused || recent));
+    },
     _dockTimer: null,
     parseTs(v) {
       if (typeof v === "number" && Number.isFinite(v)) return v > 0 ? v : 0;
@@ -13323,6 +13331,12 @@ Content-Type: application/json
     },
     mergeRemote(remote) {
       if (!remote || typeof remote !== "object") return false;
+      // Never clobber in-progress user typing during background syncNow() pulls
+      if (this.isActivelyEditing()) {
+        this.renderButton();
+        if (this.isOpen()) this.syncModalUI(false);
+        return false;
+      }
       const r = this.normalize(remote);
       const lUpd = this.parseTs(this.data.updatedAt);
       if (r.updatedAt > lUpd) {
@@ -13330,7 +13344,7 @@ Content-Type: application/json
         const expired = this.checkExpiry(false);
         this.persist(expired);
         this.renderButton();
-        if (this.isOpen()) this.syncModalUI();
+        if (this.isOpen()) this.syncModalUI(true);
         return true;
       }
       return false;
@@ -13339,6 +13353,10 @@ Content-Type: application/json
       return Boolean(this.data && typeof this.data.text === "string" && this.data.text.trim().length > 0);
     },
     checkExpiry(doPersist = true) {
+      const ta = document.getElementById("wbTextarea");
+      if (this.isOpen() && (this._isDirty || (ta && document.activeElement === ta && ta.value.trim().length > 0))) {
+        return false;
+      }
       const exp = this.parseTs(this.data.expiresAt);
       if (this.hasText() && !this.data.keep && exp > 0 && Date.now() >= exp) {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
@@ -13382,13 +13400,14 @@ Content-Type: application/json
       }
       if (dock) dock.classList.toggle("has-wb-warning", isWarning);
     },
-    syncModalUI() {
+    syncModalUI(allowOverwriteTextarea = false) {
       const ta = document.getElementById("wbTextarea");
       const cnt = document.getElementById("wbCharCount");
       const cd = document.getElementById("wbCountdown");
       const b24 = document.getElementById("wbMode24h");
       const bKeep = document.getElementById("wbModeKeep");
-      if (ta && ta.value !== this.data.text) ta.value = this.data.text;
+      const canWriteTa = Boolean(ta && (allowOverwriteTextarea || !this.isActivelyEditing()));
+      if (canWriteTa && ta.value !== this.data.text) ta.value = this.data.text;
       const len = (ta ? ta.value : this.data.text).length;
       if (cnt) cnt.textContent = `${len}/160`;
       if (b24) b24.classList.toggle("is-active", !this.data.keep);
@@ -13416,16 +13435,23 @@ Content-Type: application/json
         this.data = { text, createdAt, expiresAt: expiresAt || (now + this.DAY_MS), keep: nextKeep, updatedAt: now };
       }
       this.persist(true);
+      const taNow = document.getElementById("wbTextarea");
+      if (!taNow || String(taNow.value || "").slice(0, 160) === this.data.text) {
+        this._isDirty = false;
+      }
       this.renderButton();
-      this.syncModalUI();
+      this.syncModalUI(false);
     },
     clear() {
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      this._isDirty = false;
+      this._lastInputMs = 0;
       this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
       const ta = document.getElementById("wbTextarea");
       if (ta) ta.value = "";
       this.persist(true);
       this.renderButton();
-      this.syncModalUI();
+      this.syncModalUI(true);
       if (typeof showToast === "function") showToast("Sticky cleared.");
     },
     isOpen() {
@@ -13433,8 +13459,9 @@ Content-Type: application/json
       return Boolean(bd && !bd.classList.contains("hidden"));
     },
     open() {
+      this._isDirty = false;
       this.checkExpiry(true);
-      this.syncModalUI();
+      this.syncModalUI(true);
       const bd = document.getElementById("whiteboardModalBackdrop");
       if (bd) bd.classList.remove("hidden");
       this.renderButton();
@@ -13444,9 +13471,10 @@ Content-Type: application/json
       const ta = document.getElementById("wbTextarea");
       if (ta) {
         const cur = String(ta.value || "").slice(0, 160);
-        if (cur !== String(this.data.text || "")) {
+        if (this._isDirty || cur !== String(this.data.text || "")) {
           this.saveNote(cur, this.data.keep);
         }
+        this._isDirty = false;
       }
       const bd = document.getElementById("whiteboardModalBackdrop");
       if (bd) bd.classList.add("hidden");
@@ -13476,6 +13504,11 @@ Content-Type: application/json
       const ta = document.getElementById("wbTextarea");
       if (ta) {
         ta.addEventListener("input", () => {
+          this._isDirty = true;
+          this._lastInputMs = Date.now();
+          if (this.data && typeof this.data === "object") {
+            this.data.updatedAt = this._lastInputMs;
+          }
           const cnt = document.getElementById("wbCharCount");
           if (cnt) cnt.textContent = `${ta.value.length}/160`;
           if (this._saveTimer) clearTimeout(this._saveTimer);
