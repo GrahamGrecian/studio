@@ -1,4 +1,4 @@
-/* STUDIO Shared Core (v45)
+/* STUDIO Shared Core (v46)
  * Single source of truth for escaping, storage, timestamps, Sticky normalization,
  * STUDIO polish/transcription POST client, calendar dedupe, private feed fetching,
  * zero-loop version.json auto-refresh, and liquid ripple theme wave transition.
@@ -758,6 +758,162 @@
     setTimeout(cleanupModulesFallback, duration + 360);
   }
 
+
+  const MAX_KEPT_STICKIES = 4;
+
+  function normalizeKeptStickies(arr) {
+    if (!Array.isArray(arr)) return [];
+    const byId = new Map();
+    for (let i = 0; i < arr.length; i++) {
+      const raw = arr[i];
+      if (!raw || typeof raw !== "object") continue;
+      const id = String(raw.id || "").trim();
+      const text = clampText(raw.text, STICKY_MAX_CHARS);
+      if (!id || !text.trim()) continue;
+      const createdAt = parseTs(raw.createdAt);
+      const updatedAt = parseTs(raw.updatedAt) || createdAt || 0;
+      const prev = byId.get(id);
+      if (!prev || updatedAt >= prev.updatedAt) {
+        byId.set(id, {
+          id,
+          text,
+          createdAt: createdAt || updatedAt,
+          updatedAt,
+        });
+      }
+    }
+    return Array.from(byId.values())
+      .sort((a, b) => (b.updatedAt - a.updatedAt) || (b.createdAt - a.createdAt))
+      .slice(0, MAX_KEPT_STICKIES);
+  }
+
+  function isKeptStickyTombstoned(item, deletedIds) {
+    if (!item || !item.id || !deletedIds || typeof deletedIds !== "object") return false;
+    const rawDel = deletedIds[item.id];
+    if (!rawDel) return false;
+    const delTs = parseTs(rawDel);
+    if (!delTs) return false;
+    const updTs = parseTs(item.updatedAt);
+    return updTs <= delTs;
+  }
+
+  function mergeKeptStickies(localArr, remoteArr, deletedIds) {
+    const del = (deletedIds && typeof deletedIds === "object") ? deletedIds : {};
+    const map = new Map();
+    normalizeKeptStickies(remoteArr).forEach((item) => {
+      if (!isKeptStickyTombstoned(item, del)) map.set(item.id, item);
+    });
+    normalizeKeptStickies(localArr).forEach((item) => {
+      if (isKeptStickyTombstoned(item, del)) return;
+      const prev = map.get(item.id);
+      if (!prev || item.updatedAt >= prev.updatedAt) {
+        map.set(item.id, item);
+      }
+    });
+    return Array.from(map.values())
+      .sort((a, b) => (b.updatedAt - a.updatedAt) || (b.createdAt - a.createdAt))
+      .slice(0, MAX_KEPT_STICKIES);
+  }
+
+  function animateKeptStickyPullOff(sourceBtn, item) {
+    try {
+      const reduced = typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced || !sourceBtn || typeof sourceBtn.getBoundingClientRect !== "function") return;
+      const targetCard = document.querySelector("#whiteboardModalBackdrop .wb-modal-card, #whiteboardModalBackdrop .go-wb-modal");
+      if (!targetCard || typeof targetCard.getBoundingClientRect !== "function") return;
+
+      const fromRect = sourceBtn.getBoundingClientRect();
+      const toRect = targetCard.getBoundingClientRect();
+      if (!fromRect.width || !fromRect.height || !toRect.width || !toRect.height) return;
+
+      const prevClone = document.querySelectorAll(".studio-wb-pull-clone");
+      prevClone.forEach((n) => n.remove());
+
+      const clone = document.createElement("div");
+      clone.className = "studio-wb-pull-clone";
+      clone.setAttribute("aria-hidden", "true");
+      clone.style.left = fromRect.left + "px";
+      clone.style.top = fromRect.top + "px";
+      clone.style.width = fromRect.width + "px";
+      clone.style.height = fromRect.height + "px";
+
+      const span = document.createElement("span");
+      span.className = "studio-wb-kept-preview";
+      span.textContent = item && item.text ? item.text : "";
+      clone.appendChild(span);
+      document.body.appendChild(clone);
+
+      const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
+      const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
+      const sx = toRect.width / fromRect.width;
+      const sy = toRect.height / fromRect.height;
+
+      const ta = document.getElementById("wbTextarea");
+      if (ta) {
+        ta.classList.remove("studio-wb-editor-landing");
+        void ta.offsetWidth;
+        ta.classList.add("studio-wb-editor-landing");
+        setTimeout(() => ta.classList.remove("studio-wb-editor-landing"), 320);
+      }
+
+      if (typeof clone.animate === "function") {
+        const anim = clone.animate(
+          [
+            { transform: "translate3d(0, 0, 0) scale(1, 1) rotate(0deg)", opacity: 0.96, borderRadius: "3px 3px 10px 10px" },
+            { transform: "translate3d(0, -10px, 0) scale(1.08, 1.08) rotate(0deg)", opacity: 1, offset: 0.22 },
+            { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(0deg)`, opacity: 0, borderRadius: "18px" },
+          ],
+          { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+        );
+        anim.onfinish = () => clone.remove();
+        anim.oncancel = () => clone.remove();
+        setTimeout(() => { if (clone.isConnected) clone.remove(); }, 460);
+      } else {
+        setTimeout(() => clone.remove(), 380);
+      }
+    } catch {}
+  }
+
+  function renderKeptStickiesRow(containerEl, items, activeId, onSelect) {
+    if (!containerEl) return;
+    const list = normalizeKeptStickies(items);
+    if (!list.length) {
+      containerEl.classList.add("hidden");
+      containerEl.innerHTML = "";
+      containerEl.removeAttribute("data-count");
+      return;
+    }
+    containerEl.classList.remove("hidden");
+    containerEl.setAttribute("data-count", String(list.length));
+    containerEl.style.setProperty("--wb-kept-max", String(MAX_KEPT_STICKIES));
+    containerEl.innerHTML = "";
+    list.forEach((item) => {
+      const btn = document.createElement("button");
+      const isActive = Boolean(activeId && item.id === activeId);
+      btn.type = "button";
+      btn.className = "studio-wb-kept-card" + (isActive ? " is-active" : "");
+      btn.setAttribute("role", "listitem");
+      btn.setAttribute("data-kept-id", item.id);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+      btn.setAttribute("aria-label", `Kept sticky: ${item.text}`);
+      btn.title = item.text;
+      const span = document.createElement("span");
+      span.className = "studio-wb-kept-preview";
+      span.textContent = item.text;
+      btn.appendChild(span);
+      if (typeof onSelect === "function") {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          animateKeptStickyPullOff(btn, item);
+          onSelect(item);
+        });
+      }
+      containerEl.appendChild(btn);
+    });
+  }
+
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_DEFAULT_HOURS,
@@ -775,6 +931,10 @@
     normalizeSticky,
     isStickyExpired,
     formatStickyCountdown,
+    MAX_KEPT_STICKIES,
+    normalizeKeptStickies,
+    mergeKeptStickies,
+    renderKeptStickiesRow,
     blobToBase64,
     postStudioAi,
     normalizeEventTitle,
