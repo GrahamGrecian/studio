@@ -7035,7 +7035,7 @@
         </div>
         <div class="drive-sync-msg" id="driveStatusMsg">Not connected. Works 100% offline with manual backup/import below.</div>
         <div class="drive-origin-note">
-          <strong>Origin note:</strong> Google OAuth requires an <code>https://</code> origin (like the GitHub Pages site hosting <strong>STUDIO Go</strong>) or <code>http://localhost</code> — not raw <code>file://</code>. Uses narrow <code>drive.file</code> + <code>calendar.events</code> scopes for Drive sync and optional two-way Google Calendar sync.
+          <strong>Live apps &amp; sync:</strong> Always open <strong>STUDIO</strong> at <code>https://grahamgrecian.github.io/studio/</code> or <strong>STUDIO Go</strong> at <code>.../studio-go.html</code>. Google Drive syncs <code>prep.json</code> two-way automatically (including <code>privateFeedUrl</code>, Sticky notes, tasks, and calendar edits) using narrow <code>drive.file</code> + <code>calendar.events</code> scopes. OAuth requires the GitHub Pages <code>https://</code> origin.
         </div>
       </div>
 
@@ -7047,12 +7047,15 @@
         <button type="button" id="btnCopyBackup">Copy Backup to Clipboard</button>
       </div>
       <div class="field" style="padding-top:10px; border-top:1px solid var(--border);">
-        <label for="privateFeedUrlInput">Private Feed URL (stored locally in this browser)</label>
+        <label for="privateFeedUrlInput">Private Feed URL (synced two-way via <code>prep.json</code>)</label>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <input type="password" id="privateFeedUrlInput" placeholder="https://script.google.com/macros/s/.../exec?key=..." autocomplete="off" style="flex:1; min-width:180px;">
           <button type="button" id="btnTogglePrivateFeedUrl" class="btn-util btn-sm" aria-label="Show or hide Private Feed URL">Show</button>
           <button type="button" id="btnSavePrivateFeedUrl" class="btn-accent btn-sm">Save</button>
         </div>
+        <p style="font-size:11.5px; color:var(--text-muted); margin:6px 0 0; line-height:1.45;">
+          Powers both the <strong>&bull; FEED</strong> ticker (<code>doGet</code>) and <strong>STUDIO polish</strong> / <strong>STUDIO transcription</strong> (<code>doPost</code> via <code>gemini-3.5-flash-lite</code>). Paste once on either device and it syncs to the other. When updating Apps Script <code>Code.gs</code>, use <strong>Manage deployments &rarr; Edit &rarr; New version</strong> to keep the same URL.
+        </p>
       </div>
       <div class="field" style="padding-top:10px; border-top:1px solid var(--border);">
         <label for="newsFileInput">News Ticker Feed (<code>news.json</code>)</label>
@@ -7080,8 +7083,8 @@
       </div>
       </div>
       <div class="help-hub-panel hidden" id="helpPanelBoot" data-help-panel="boot" role="tabpanel">
-<p style="font-size:13px; color:var(--text-muted);">
-        Save this file locally (e.g. <span class="inline-code">startup-dashboard.html</span>). Everything persists in your browser's <span class="inline-code">localStorage</span>—no server needed.
+<p style="font-size:13px; color:var(--text-muted); line-height:1.5;">
+        Both apps live on GitHub Pages &mdash; no local Documents folder needed. Install directly from Chrome or Edge (<strong>Install app</strong>) so OAuth stays on the HTTPS origin and all shared modules load together.
       </p>
 
       <div class="toggle-row">
@@ -7093,28 +7096,39 @@
       </div>
 
       <div class="step-card">
-        <h4>Windows (shell:startup)</h4>
+        <h4>App URLs &amp; Install</h4>
         <ol>
-          <li>Save <span class="inline-code">startup-dashboard.html</span> to a permanent folder (e.g. <span class="inline-code">Documents\Studio\</span>).</li>
-          <li>Press <span class="inline-code">Win + R</span>, type <span class="inline-code">shell:startup</span>, and press Enter.</li>
-          <li>Right-click inside the Startup folder → <strong>New → Shortcut</strong>, browse to your HTML file (or drag a shortcut of it in), and finish. It'll open in your default browser right after login.</li>
+          <li><strong>Desktop STUDIO:</strong> <span class="inline-code">https://grahamgrecian.github.io/studio/</span> (<span class="inline-code">index.html</span>, mirror <span class="inline-code">studio.html</span>)</li>
+          <li><strong>Mobile STUDIO Go:</strong> <span class="inline-code">https://grahamgrecian.github.io/studio/studio-go.html</span></li>
+          <li>Open either URL in Chrome or Edge and choose <strong>Install app</strong> (or <strong>Add to Home screen</strong> on mobile) to run it in its own clean window.</li>
         </ol>
       </div>
 
       <div class="step-card">
-        <h4>macOS (Login Items)</h4>
-        <ol>
-          <li>Save <span class="inline-code">startup-dashboard.html</span> to a permanent folder (e.g. <span class="inline-code">~/Documents/Studio/</span>).</li>
-          <li>Open <strong>System Settings → General → Login Items &amp; Extensions</strong>.</li>
-          <li>Under <strong>Open at Login</strong>, click <strong>+</strong>, select your HTML file, and confirm.</li>
-        </ol>
-      </div>
-
-      <div class="step-card">
-        <h4>Tip: Borderless Bubble Launch</h4>
-        <p style="font-size:12.4px; color:#d7dde3; line-height:1.45;">
-          Append <span class="inline-code">?mode=bubble</span> to force Bubble Mode on load. On Chromium/Edge shortcuts, pass <span class="inline-code">--app="file:///C:/path/to/startup-dashboard.html?mode=bubble"</span> for a clean borderless desktop window.
+        <h4>Files &amp; Auto-Deploy (STUDIO Deploy)</h4>
+        <p style="font-size:12.4px; color:var(--text-muted); line-height:1.45; margin-bottom:6px;">
+          Apps Script&rsquo;s <span class="inline-code">pushStudioUpdates()</span> watches the <span class="inline-code">STUDIO Deploy</span> folder and pushes all <strong>8</strong> files together to GitHub Pages:
         </p>
+        <p style="font-family:var(--mono); font-size:11.2px; color:#d7dde3; line-height:1.55; margin:0;">
+          index.html &middot; studio.html &middot; studio-go.html &middot; studio-shared.css &middot; studio-shared.js &middot; icon-64.png &middot; icon-180.png &middot; icon-monkey-140.png
+        </p>
+      </div>
+
+      <div class="step-card">
+        <h4>Launch at Login (Optional)</h4>
+        <ol>
+          <li><strong>Windows:</strong> Press <span class="inline-code">Win + R</span>, type <span class="inline-code">shell:startup</span>, and place a shortcut to the installed <strong>STUDIO</strong> app (or <span class="inline-code">--app="https://grahamgrecian.github.io/studio/?mode=bubble"</span>) inside.</li>
+          <li><strong>macOS:</strong> Open <strong>System Settings &rarr; General &rarr; Login Items &amp; Extensions</strong> and add the installed <strong>STUDIO</strong> app under <strong>Open at Login</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="step-card">
+        <h4>Sync, Feed &amp; Sticky Notes</h4>
+        <ol>
+          <li><strong>Two-way Drive sync:</strong> Connects via Google OAuth to sync <span class="inline-code">prep.json</span> (tasks, calendar edits, Sticky notes, and <span class="inline-code">privateFeedUrl</span>) across desktop and mobile.</li>
+          <li><strong>Private Feed URL:</strong> Your Apps Script <span class="inline-code">/exec?key=...</span> URL powers the <strong>&bull; FEED</strong> ticker (<span class="inline-code">doGet</span>) and <strong>STUDIO polish</strong> / <strong>STUDIO transcription</strong> (<span class="inline-code">doPost</span> with <span class="inline-code">gemini-3.5-flash-lite</span>).</li>
+          <li><strong>Updating Code.gs:</strong> Always use <strong>Manage deployments &rarr; Edit &rarr; New version</strong> so your endpoint URL stays unchanged.</li>
+        </ol>
       </div>
 
       <div class="step-card">
