@@ -3911,8 +3911,295 @@
     z-index: 80 !important;
     display: flex !important;
     align-items: center !important;
-    gap: 10px !important;
+    justify-content: flex-end !important;
+    gap: 0 !important;
+    padding: 8px 0 8px 10px !important;
+    margin: -8px 0 -8px 0 !important;
     pointer-events: auto !important;
+  }
+  .corner-fab-fan {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    max-width: 0 !important;
+    opacity: 0 !important;
+    margin-right: 0 !important;
+    overflow: hidden !important;
+    transform: translateX(14px) scale(0.92) !important;
+    pointer-events: none !important;
+    transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), margin-right 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  .corner-fab-dock:hover .corner-fab-fan,
+  .corner-fab-dock:focus-within .corner-fab-fan,
+  .corner-fab-dock.is-expanded .corner-fab-fan {
+    max-width: 140px !important;
+    opacity: 1 !important;
+    margin-right: 10px !important;
+    overflow: visible !important;
+    transform: translateX(0) scale(1) !important;
+    pointer-events: auto !important;
+  }
+  #btnMinimizeBubble {
+    position: relative !important;
+    z-index: 2 !important;
+  }
+  /* Expiring sticky note corner peeking out subtly behind the Bubble circle when collapsed */
+  .wb-bubble-peek {
+    position: absolute !important;
+    right: 6px !important;
+    bottom: 12px !important;
+    z-index: 0 !important;
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 4px !important;
+    display: inline-flex !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    padding: 2px 0 0 5px !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+    transform: translate(0, 0) rotate(0deg) scale(0.7) !important;
+    background: #000000 !important;
+    border: 1.5px solid #FFE066 !important;
+    color: #FFE066 !important;
+    box-shadow: 0 0 12px rgba(255, 224, 102, 0.45) !important;
+    transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  html[data-theme="day"] .wb-bubble-peek {
+    background: rgba(255, 241, 150, 0.98) !important;
+    border-color: #9E6B00 !important;
+    color: #000000 !important;
+    box-shadow: 0 4px 12px rgba(158, 107, 0, 0.32) !important;
+  }
+  .corner-fab-dock.has-wb-warning:not(:hover):not(:focus-within):not(.is-expanded) .wb-bubble-peek {
+    opacity: 1 !important;
+    transform: translate(-22px, -22px) rotate(-14deg) scale(1) !important;
+  }
+  /* Desktop Whiteboard / Sticky Note angular square button */
+  .corner-wb-fab {
+    position: relative !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    border-radius: 4px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-family: var(--font, system-ui, sans-serif) !important;
+    font-size: 24px !important;
+    font-weight: 400 !important;
+    line-height: 1 !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+    background: #000000 !important;
+    border: 1.5px solid #FFE066 !important;
+    color: #FFE066 !important;
+    box-shadow: 0 0 12px rgba(255, 224, 102, 0.32), inset 0 0 6px rgba(255, 224, 102, 0.10) !important;
+    transition: transform 0.14s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease !important;
+  }
+  .corner-wb-fab:active {
+    transform: scale(0.93) !important;
+  }
+  .corner-wb-fab.is-filled {
+    border-color: rgba(255, 224, 102, 0.44) !important;
+    box-shadow: 0 0 10px rgba(255, 224, 102, 0.16) !important;
+  }
+  .corner-wb-fab.is-warning {
+    border-color: #FFE066 !important;
+    color: #FFE066 !important;
+    font-size: 23px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 0 16px rgba(255, 224, 102, 0.58), inset 0 0 8px rgba(255, 224, 102, 0.18) !important;
+  }
+  html[data-theme="day"] .corner-wb-fab {
+    background: rgba(255, 241, 150, 0.96) !important;
+    border: 1.5px solid rgba(185, 125, 0, 0.42) !important;
+    color: #000000 !important;
+    box-shadow: 0 6px 18px rgba(158, 107, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+  }
+  html[data-theme="day"] .corner-wb-fab.is-filled {
+    background: rgba(255, 244, 168, 0.98) !important;
+    border-color: rgba(185, 125, 0, 0.56) !important;
+  }
+  html[data-theme="day"] .corner-wb-fab.is-warning {
+    border-color: #9E6B00 !important;
+    color: #7A4F00 !important;
+    box-shadow: 0 6px 18px rgba(185, 125, 0, 0.34), 0 0 10px rgba(246, 201, 69, 0.45) !important;
+  }
+  /* Whiteboard Modal */
+  .wb-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .wb-modal-backdrop.hidden {
+    display: none !important;
+  }
+  html[data-theme="day"] .wb-modal-backdrop {
+    background: rgba(220, 230, 245, 0.58);
+  }
+  .wb-modal-card {
+    width: min(92vw, 390px);
+    max-width: 390px;
+    border-radius: 20px;
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    background: rgba(8, 10, 14, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  }
+  html[data-theme="day"] .wb-modal-card {
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 20px 50px rgba(34, 54, 92, 0.22);
+  }
+  .wb-modal-head {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .wb-close-x {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    color: #E2E8F0;
+    font-size: 18px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  html[data-theme="day"] .wb-close-x {
+    border-color: rgba(24, 34, 53, 0.16);
+    background: rgba(24, 34, 53, 0.05);
+    color: #182235;
+  }
+  .wb-textarea {
+    width: 100%;
+    min-height: 132px;
+    resize: none;
+    border-radius: 6px;
+    padding: 12px 13px;
+    font-family: var(--font, system-ui, sans-serif);
+    font-size: 15.5px;
+    line-height: 1.45;
+    outline: none;
+    background: #000000;
+    border: 1.5px solid rgba(255, 224, 102, 0.36);
+    color: #F8FAFC;
+  }
+  .wb-textarea:focus {
+    border-color: #FFE066;
+    box-shadow: 0 0 12px rgba(255, 224, 102, 0.22);
+  }
+  html[data-theme="day"] .wb-textarea {
+    background: rgba(255, 248, 200, 0.85);
+    border: 1.5px solid rgba(185, 125, 0, 0.34);
+    color: #182235;
+  }
+  html[data-theme="day"] .wb-textarea:focus {
+    border-color: #B97D00;
+    box-shadow: none;
+  }
+  .wb-meta-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted, #94a3b8);
+  }
+  .wb-actions-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wb-keep-toggle {
+    display: inline-flex;
+    border-radius: 999px;
+    padding: 2px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  html[data-theme="day"] .wb-keep-toggle {
+    background: rgba(24, 34, 53, 0.08);
+    border-color: rgba(24, 34, 53, 0.12);
+  }
+  .wb-keep-opt {
+    border: 0;
+    background: transparent;
+    color: var(--text-muted, #94a3b8);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .wb-keep-opt.is-active {
+    background: #FFE066;
+    color: #000000;
+  }
+  html[data-theme="day"] .wb-keep-opt.is-active {
+    background: #1E5FD4;
+    color: #FFFFFF;
+  }
+  .wb-btn-group {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .wb-btn {
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: #000000;
+    color: #E2E8F0;
+  }
+  .wb-btn.is-save {
+    background: #FFE066;
+    border-color: #FFE066;
+    color: #000000;
+  }
+  html[data-theme="day"] .wb-btn {
+    background: rgba(255, 255, 255, 0.8);
+    border-color: rgba(24, 34, 53, 0.16);
+    color: #182235;
+  }
+  html[data-theme="day"] .wb-btn.is-save {
+    background: #9E6B00;
+    border-color: #9E6B00;
+    color: #FFFFFF;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .corner-fab-fan,
+    .wb-bubble-peek,
+    .corner-wb-fab {
+      transition: none !important;
+    }
   }
   body.bubble-mode .corner-fab-dock,
   html.bubble-mode .corner-fab-dock {
@@ -6216,8 +6503,35 @@
 </div>
 
 <!-- Floating Bottom-Right Theme + Bubble Controls (pinned above everything) -->
-<div class="corner-fab-dock" id="cornerFabDock" aria-label="Theme and Bubble controls">
-  <button type="button" class="brand-mark corner-fab-btn corner-theme-fab" id="brandDayNightMark" title="Night (auto) · Click to switch" aria-label="Night (auto) · Click to switch"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+<div class="wb-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Whiteboard">
+  <div class="wb-modal-card">
+    <div class="wb-modal-head">
+      <button type="button" class="wb-close-x" id="btnCloseWhiteboard" aria-label="Close">×</button>
+    </div>
+    <textarea class="wb-textarea" id="wbTextarea" maxlength="160" placeholder="Jot a quick note…" aria-label="Sticky note text"></textarea>
+    <div class="wb-meta-row">
+      <span id="wbCountdown">Auto-clears in 24h</span>
+      <span id="wbCharCount">0/160</span>
+    </div>
+    <div class="wb-actions-row">
+      <div class="wb-keep-toggle" role="group" aria-label="Note expiration">
+        <button type="button" class="wb-keep-opt is-active" id="wbMode24h" data-wb-keep="0">24h</button>
+        <button type="button" class="wb-keep-opt" id="wbModeKeep" data-wb-keep="1">Keep</button>
+      </div>
+      <div class="wb-btn-group">
+        <button type="button" class="wb-btn" id="wbClearBtn">Clear</button>
+        <button type="button" class="wb-btn is-save" id="wbSaveBtn">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="corner-fab-dock" id="cornerFabDock" aria-label="Quick controls">
+  <div class="corner-fab-fan" id="cornerFabFan">
+    <button type="button" class="corner-wb-fab" id="desktopWhiteboardBtn" aria-label="Whiteboard sticky note" title="Whiteboard sticky note">+</button>
+    <button type="button" class="brand-mark corner-fab-btn corner-theme-fab" id="brandDayNightMark" title="Night (auto) · Click to switch" aria-label="Night (auto) · Click to switch"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+  </div>
+  <span class="wb-bubble-peek" id="wbBubblePeek" aria-hidden="true">!</span>
   <button type="button" class="corner-fab-btn corner-bubble-fab" id="btnMinimizeBubble" aria-label="Minimize to corner bubble" title="Minimize to corner bubble">
     <span class="bubble-icon-ring" aria-hidden="true">
       <svg width="26" height="26" viewBox="0 0 36 36" fill="none">
@@ -11444,6 +11758,7 @@ Content-Type: application/json
         notes: "",
         scheduleOverrides: (state.dayOverrides && typeof state.dayOverrides === "object") ? state.dayOverrides : {},
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
+        whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         deletedIds: this.pruneDeletedIds(state.deletedIds)
       };
     },
@@ -11500,6 +11815,9 @@ Content-Type: application/json
           state.prepQueue = this.mergePrepQueue(state.prepQueue, remoteQueue, state.deletedIds);
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.userTasks)) {
             this.mergeUserTasksIntoGoals(remoteParsed.userTasks);
+          }
+          if (!Array.isArray(remoteParsed) && remoteParsed.whiteboard && typeof WhiteboardSheet !== "undefined") {
+            WhiteboardSheet.mergeRemote(remoteParsed.whiteboard);
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.customSprints)) {
             const spMap = new Map();
@@ -12711,6 +13029,238 @@ Content-Type: application/json
         });
       }
     }
+  /* =====================================================================
+   * WhiteboardSheet — Synced single-slot 160-char sticky note + hover dock
+   * ===================================================================== */
+  const WhiteboardSheet = {
+    STORAGE_KEY: "studio_whiteboard_v1",
+    DAY_MS: 24 * 60 * 60 * 1000,
+    WARN_MS: 60 * 60 * 1000,
+    data: { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: 0 },
+    _saveTimer: null,
+    _dockTimer: null,
+    load() {
+      try {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            this.data = {
+              text: typeof p.text === "string" ? p.text.slice(0, 160) : "",
+              createdAt: Number(p.createdAt) || 0,
+              expiresAt: Number(p.expiresAt) || 0,
+              keep: Boolean(p.keep),
+              updatedAt: Number(p.updatedAt) || 0
+            };
+          }
+        }
+      } catch {}
+      this.checkExpiry(true);
+    },
+    persist(scheduleSync = true) {
+      try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data)); } catch {}
+      if (typeof state === "object" && state) state.whiteboard = { ...this.data };
+      if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+    getPayload() {
+      if (!this.data || !this.data.updatedAt) return null;
+      return { ...this.data };
+    },
+    mergeRemote(remote) {
+      if (!remote || typeof remote !== "object") return;
+      const rUpd = Number(remote.updatedAt) || 0;
+      const lUpd = Number(this.data.updatedAt) || 0;
+      if (rUpd > lUpd) {
+        this.data = {
+          text: typeof remote.text === "string" ? remote.text.slice(0, 160) : "",
+          createdAt: Number(remote.createdAt) || 0,
+          expiresAt: Number(remote.expiresAt) || 0,
+          keep: Boolean(remote.keep),
+          updatedAt: rUpd
+        };
+        this.checkExpiry(false);
+        this.persist(false);
+        this.renderButton();
+        if (this.isOpen()) this.syncModalUI();
+      }
+    },
+    hasText() {
+      return Boolean(this.data && typeof this.data.text === "string" && this.data.text.trim().length > 0);
+    },
+    checkExpiry(doPersist = true) {
+      if (this.hasText() && !this.data.keep && this.data.expiresAt > 0 && Date.now() >= this.data.expiresAt) {
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
+        if (doPersist) this.persist(false);
+        return true;
+      }
+      return false;
+    },
+    formatRemaining(ms) {
+      if (ms <= 0) return "Expired";
+      const totalMin = Math.ceil(ms / 60000);
+      const hrs = Math.floor(totalMin / 60);
+      const mins = totalMin % 60;
+      if (hrs > 0) return `${hrs}h ${mins}m left`;
+      return `${Math.max(1, mins)}m left`;
+    },
+    renderButton() {
+      this.checkExpiry(true);
+      const btn = document.getElementById("desktopWhiteboardBtn");
+      const dock = document.getElementById("cornerFabDock");
+      if (!btn) return;
+      const active = this.hasText();
+      btn.classList.remove("is-filled", "is-warning");
+      let isWarning = false;
+      if (!active) {
+        btn.textContent = "+";
+        btn.title = "Whiteboard — click to jot a note";
+        btn.setAttribute("aria-label", "Whiteboard empty. Click to add a note.");
+      } else if (!this.data.keep && this.data.expiresAt > 0 && (this.data.expiresAt - Date.now()) > 0 && (this.data.expiresAt - Date.now()) <= this.WARN_MS) {
+        isWarning = true;
+        const rem = this.data.expiresAt - Date.now();
+        btn.textContent = "!";
+        btn.classList.add("is-warning");
+        btn.title = `Whiteboard expiring soon (${this.formatRemaining(rem)})`;
+        btn.setAttribute("aria-label", `Whiteboard expiring soon: ${this.formatRemaining(rem)}`);
+      } else {
+        btn.textContent = "";
+        btn.classList.add("is-filled");
+        btn.title = this.data.keep ? "Whiteboard note (Kept)" : "Whiteboard note";
+        btn.setAttribute("aria-label", this.data.keep ? "Whiteboard note kept. Click to view." : "Whiteboard note active. Click to view.");
+      }
+      if (dock) dock.classList.toggle("has-wb-warning", isWarning);
+    },
+    syncModalUI() {
+      const ta = document.getElementById("wbTextarea");
+      const cnt = document.getElementById("wbCharCount");
+      const cd = document.getElementById("wbCountdown");
+      const b24 = document.getElementById("wbMode24h");
+      const bKeep = document.getElementById("wbModeKeep");
+      if (ta && ta.value !== this.data.text) ta.value = this.data.text;
+      const len = (ta ? ta.value : this.data.text).length;
+      if (cnt) cnt.textContent = `${len}/160`;
+      if (b24) b24.classList.toggle("is-active", !this.data.keep);
+      if (bKeep) bKeep.classList.toggle("is-active", this.data.keep);
+      if (cd) {
+        if (this.data.keep) cd.textContent = "Kept";
+        else if (this.hasText() && this.data.expiresAt > 0) cd.textContent = this.formatRemaining(this.data.expiresAt - Date.now());
+        else cd.textContent = "Auto-clears in 24h";
+      }
+    },
+    saveNote(rawText, keepFlag) {
+      const text = String(rawText || "").slice(0, 160);
+      const now = Date.now();
+      const hasContent = text.trim().length > 0;
+      const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
+      if (!hasContent) {
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: now };
+      } else {
+        const isFresh = !this.hasText();
+        const createdAt = isFresh || !this.data.createdAt ? now : this.data.createdAt;
+        let expiresAt = this.data.expiresAt;
+        if (!nextKeep) {
+          if (isFresh || !expiresAt || expiresAt <= now) expiresAt = now + this.DAY_MS;
+        }
+        this.data = { text, createdAt, expiresAt: expiresAt || (now + this.DAY_MS), keep: nextKeep, updatedAt: now };
+      }
+      this.persist(true);
+      this.renderButton();
+      this.syncModalUI();
+    },
+    clear() {
+      this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
+      const ta = document.getElementById("wbTextarea");
+      if (ta) ta.value = "";
+      this.persist(true);
+      this.renderButton();
+      this.syncModalUI();
+      if (typeof showToast === "function") showToast("Whiteboard cleared.");
+    },
+    isOpen() {
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      return Boolean(bd && !bd.classList.contains("hidden"));
+    },
+    open() {
+      this.checkExpiry(true);
+      this.syncModalUI();
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      if (bd) bd.classList.remove("hidden");
+      this.renderButton();
+    },
+    close() {
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      if (bd) bd.classList.add("hidden");
+      this.renderButton();
+    },
+    init() {
+      this.load();
+      this.renderButton();
+      const dock = document.getElementById("cornerFabDock");
+      if (dock) {
+        dock.addEventListener("pointerenter", () => {
+          if (this._dockTimer) { clearTimeout(this._dockTimer); this._dockTimer = null; }
+          dock.classList.add("is-expanded");
+        });
+        dock.addEventListener("pointerleave", () => {
+          if (this._dockTimer) clearTimeout(this._dockTimer);
+          this._dockTimer = setTimeout(() => { dock.classList.remove("is-expanded"); }, 180);
+        });
+      }
+      document.getElementById("desktopWhiteboardBtn")?.addEventListener("click", () => this.open());
+      document.getElementById("btnCloseWhiteboard")?.addEventListener("click", () => this.close());
+      document.getElementById("whiteboardModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) this.close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.isOpen()) this.close();
+      });
+      const ta = document.getElementById("wbTextarea");
+      if (ta) {
+        ta.addEventListener("input", () => {
+          const cnt = document.getElementById("wbCharCount");
+          if (cnt) cnt.textContent = `${ta.value.length}/160`;
+          if (this._saveTimer) clearTimeout(this._saveTimer);
+          this._saveTimer = setTimeout(() => { this.saveNote(ta.value); }, 350);
+        });
+      }
+      document.getElementById("wbMode24h")?.addEventListener("click", () => {
+        const val = ta ? ta.value : this.data.text;
+        this.saveNote(val, false);
+        if (!this.hasText()) {
+          this.data.keep = false;
+          this.syncModalUI();
+        }
+      });
+      document.getElementById("wbModeKeep")?.addEventListener("click", () => {
+        const val = ta ? ta.value : this.data.text;
+        this.data.keep = true;
+        if (val.trim().length > 0) this.saveNote(val, true);
+        else this.syncModalUI();
+      });
+      document.getElementById("wbClearBtn")?.addEventListener("click", () => this.clear());
+      document.getElementById("wbSaveBtn")?.addEventListener("click", () => {
+        const val = ta ? ta.value : this.data.text;
+        this.saveNote(val, this.data.keep);
+        this.close();
+        if (typeof showToast === "function") showToast(this.hasText() ? "Saved to Whiteboard." : "Whiteboard cleared.");
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          this.renderButton();
+          if (this.isOpen()) this.syncModalUI();
+        }
+      });
+      setInterval(() => {
+        this.renderButton();
+        if (this.isOpen()) this.syncModalUI();
+      }, 30000);
+    }
+  };
+  WhiteboardSheet.init();
+
     DropSync.init();
     initDesktopTimelineEditor();
     NewsTicker.init();
