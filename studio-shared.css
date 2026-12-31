@@ -1,4 +1,4 @@
-/* STUDIO Shared Design Tokens & Primitives (v32)
+/* STUDIO Shared Design Tokens & Primitives (v45)
  * Loaded by both desktop STUDIO (index.html / studio.html) and mobile STUDIO Go (studio-go.html).
  * Zero duplicate overrides — app-specific layouts stay in each app's stylesheet.
  */
@@ -346,7 +346,8 @@ html[data-theme="day"] .tasks-fs-empty-btn {
   .go-wb-trash-btn,
   .go-wb-mic-btn,
   .go-wb-mic-icon,
-  .tasks-fs-trigger {
+  .tasks-fs-trigger,
+  .studio-wave-module-ripple {
     transition: none !important;
     animation: none !important;
   }
@@ -365,7 +366,7 @@ body.go-scroll-unlocked {
   overscroll-behavior-y: contain;
 }
 
-/* Shared soft feathered gradient wave theme transition (used by StudioCore.toggleThemeWithWave) */
+/* Shared liquid ripple wave theme transition (used by StudioCore.toggleThemeWithWave) */
 @property --studio-wave-r {
   syntax: "<length>";
   inherits: true;
@@ -382,6 +383,22 @@ body.go-scroll-unlocked {
 }
 ::view-transition-new(root) {
   z-index: 9999;
+}
+
+@keyframes studio-wave-old-peel {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  100% {
+    transform: scale(0.992);
+    filter: brightness(0.9);
+  }
+}
+
+html.studio-wave-active::view-transition-old(root) {
+  transform-origin: var(--studio-wave-x, 50%) var(--studio-wave-y, 50%);
+  animation: studio-wave-old-peel 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 html.studio-wave-active::view-transition-new(root) {
@@ -401,6 +418,11 @@ html.studio-wave-active::view-transition-new(root) {
   mask-repeat: no-repeat;
 }
 
+html.studio-wave-liquid::view-transition-new(root) {
+  filter: url(#studioLiquidFilter);
+}
+
+/* Concentric multi-ring liquid ripple crests */
 .studio-wave-crest {
   position: fixed;
   border-radius: 50%;
@@ -415,8 +437,8 @@ html.studio-wave-active::view-transition-new(root) {
     circle,
     rgba(255, 224, 102, 0) 0%,
     rgba(255, 224, 102, 0) 58%,
-    rgba(246, 201, 69, 0.34) 76%,
-    rgba(255, 224, 102, 0.52) 86%,
+    rgba(246, 201, 69, 0.36) 76%,
+    rgba(255, 224, 102, 0.58) 86%,
     rgba(246, 201, 69, 0) 100%
   );
 }
@@ -425,8 +447,73 @@ html.studio-wave-active::view-transition-new(root) {
     circle,
     rgba(76, 139, 245, 0) 0%,
     rgba(76, 139, 245, 0) 58%,
-    rgba(76, 139, 245, 0.34) 76%,
-    rgba(107, 164, 255, 0.52) 86%,
+    rgba(76, 139, 245, 0.36) 76%,
+    rgba(107, 164, 255, 0.58) 86%,
     rgba(76, 139, 245, 0) 100%
   );
+}
+.studio-wave-crest.studio-wave-crest-trail.is-to-day {
+  background: radial-gradient(
+    circle,
+    rgba(255, 224, 102, 0) 0%,
+    rgba(255, 224, 102, 0) 64%,
+    rgba(246, 201, 69, 0.22) 80%,
+    rgba(255, 224, 102, 0.34) 89%,
+    rgba(246, 201, 69, 0) 100%
+  );
+}
+.studio-wave-crest.studio-wave-crest-trail.is-to-night {
+  background: radial-gradient(
+    circle,
+    rgba(76, 139, 245, 0) 0%,
+    rgba(76, 139, 245, 0) 64%,
+    rgba(76, 139, 245, 0.22) 80%,
+    rgba(107, 164, 255, 0.34) 89%,
+    rgba(76, 139, 245, 0) 100%
+  );
+}
+
+/* Distance-staggered liquid wave arrival on modules/cards */
+@keyframes studio-module-buoy-day {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  38% {
+    transform: translate3d(0, -4px, 0) scale(1.012);
+    filter: brightness(1.06) drop-shadow(0 6px 14px rgba(246, 201, 69, 0.26));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes studio-module-buoy-night {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  38% {
+    transform: translate3d(0, -4px, 0) scale(1.012);
+    filter: brightness(1.12) drop-shadow(0 6px 16px rgba(76, 139, 245, 0.32));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+.studio-wave-module-ripple {
+  will-change: transform, filter;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1.35, 0.36, 1);
+  animation-delay: var(--studio-mod-delay, 0ms);
+  animation-fill-mode: both;
+}
+.studio-wave-module-ripple.is-wave-to-day {
+  animation-name: studio-module-buoy-day;
+}
+.studio-wave-module-ripple.is-wave-to-night {
+  animation-name: studio-module-buoy-night;
 }
