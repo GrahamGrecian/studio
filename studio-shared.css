@@ -1000,3 +1000,65 @@ html[data-theme="day"] .studio-pinned-grip {
   flex: 0 0 86px;
   max-width: 86px;
 }
+
+/* Compact dashed "+" mini tile at the front of #wbKeptRow to start a fresh sticky */
+.studio-wb-kept-new {
+  flex: 1 1 0;
+  min-width: 44px;
+  max-width: 60px;
+  min-height: 58px;
+  max-height: 76px;
+  padding: 6px;
+  border-radius: 3px 3px 10px 10px;
+  border: 1.5px dashed rgba(255, 224, 102, 0.52);
+  background: rgba(255, 224, 102, 0.08);
+  color: rgba(255, 224, 102, 0.92);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.studio-wb-kept-new:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 224, 102, 0.16);
+  border-color: rgba(255, 224, 102, 0.85);
+}
+.studio-wb-kept-new:active {
+  transform: scale(0.95);
+}
+html[data-theme="day"] .studio-wb-kept-new {
+  border-color: rgba(158, 107, 0, 0.48);
+  background: rgba(255, 230, 128, 0.34);
+  color: rgba(29, 26, 16, 0.82);
+}
+html[data-theme="day"] .studio-wb-kept-new:hover {
+  background: rgba(255, 224, 102, 0.62);
+  border-color: rgba(158, 107, 0, 0.82);
+}
+.studio-wb-kept-row.is-multi-row .studio-wb-kept-new {
+  max-width: none;
+  min-height: 58px;
+  max-height: 70px;
+}
+.studio-wb-kept-row.is-mobile-scroll .studio-wb-kept-new {
+  flex: 0 0 54px;
+  max-width: 54px;
+  scroll-snap-align: start;
+}
+#whiteboardModalBackdrop.is-kb-open .studio-wb-kept-new {
+  min-height: 44px;
+  max-height: 52px;
+  padding: 4px;
+  border-radius: 3px 3px 8px 8px;
+}
+#whiteboardModalBackdrop.is-kb-open .studio-wb-kept-row.is-mobile-scroll .studio-wb-kept-new {
+  flex: 0 0 46px;
+  max-width: 46px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-wb-kept-new {
+    transition: none !important;
+  }
+}
