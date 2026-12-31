@@ -1,4 +1,4 @@
-/* STUDIO Shared Design Tokens & Primitives (v45)
+/* STUDIO Shared Design Tokens & Primitives (v46)
  * Loaded by both desktop STUDIO (index.html / studio.html) and mobile STUDIO Go (studio-go.html).
  * Zero duplicate overrides — app-specific layouts stay in each app's stylesheet.
  */
@@ -516,4 +516,204 @@ html.studio-wave-liquid::view-transition-new(root) {
 }
 .studio-wave-module-ripple.is-wave-to-night {
   animation-name: studio-module-buoy-night;
+}
+
+/* ── Shared Kept Stickies Row (sticky notes on a wall, up to 4 slots) ── */
+.studio-wb-kept-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 4px;
+  padding: 2px 2px 6px;
+}
+.studio-wb-kept-row.hidden {
+  display: none !important;
+}
+.studio-wb-kept-card {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: min(118px, calc(100% / var(--wb-kept-max, 4) - 6px));
+  min-height: 64px;
+  max-height: 78px;
+  padding: 9px 9px 10px;
+  /* Flat adhesive top edge, gently curled bottom paper corners */
+  border-radius: 3px 3px 10px 10px;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.28;
+  transform-origin: center top;
+  transform: rotate(var(--kept-tilt, 0deg));
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  background: linear-gradient(180deg, #131007 0%, #0c0a04 100%);
+  color: #FEF9C3;
+  border: 1.5px solid rgba(255, 224, 102, 0.44);
+  border-top-color: rgba(255, 224, 102, 0.62);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  overflow: visible;
+  z-index: 1;
+}
+/* Whisper-subtle alternating wall tilts */
+.studio-wb-kept-card:nth-child(1) { --kept-tilt: -1.4deg; }
+.studio-wb-kept-card:nth-child(2) { --kept-tilt: 0.9deg; }
+.studio-wb-kept-card:nth-child(3) { --kept-tilt: -0.7deg; }
+.studio-wb-kept-card:nth-child(4) { --kept-tilt: 1.2deg; }
+
+/* Bottom-edge lifted wall shadow peeking out under bottom left/right corners */
+.studio-wb-kept-card::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -4px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255, 224, 102, 0.28) 0%, rgba(0, 0, 0, 0.55) 62%, transparent 100%);
+  filter: blur(4px);
+  transform: skewX(-2deg) scaleY(0.85);
+  opacity: 0.85;
+  pointer-events: none;
+  z-index: -1;
+  transition: transform 0.2s ease, opacity 0.2s ease, bottom 0.2s ease;
+}
+
+.studio-wb-kept-card:hover {
+  transform: translateY(-3px) rotate(0deg) scale(1.03);
+  border-color: rgba(255, 224, 102, 0.85);
+  z-index: 3;
+}
+.studio-wb-kept-card:hover::after {
+  bottom: -7px;
+  opacity: 1;
+  transform: skewX(-2deg) scaleY(1.08);
+}
+.studio-wb-kept-card:active {
+  transform: translateY(-1px) rotate(0deg) scale(0.98);
+}
+.studio-wb-kept-card.is-active {
+  border-width: 2px;
+  border-color: #FFE066;
+  box-shadow: 0 0 0 2px rgba(255, 224, 102, 0.36), 0 0 16px rgba(255, 224, 102, 0.26);
+  z-index: 2;
+}
+
+html[data-theme="day"] .studio-wb-kept-card {
+  background: linear-gradient(180deg, #FFF4A8 0%, #FFF08F 76%, #FCE76B 100%);
+  color: #1d1a10;
+  border: 1.5px solid rgba(158, 107, 0, 0.24);
+  border-top-color: rgba(158, 107, 0, 0.38);
+  box-shadow: 0 1px 1px rgba(29, 26, 16, 0.08);
+}
+html[data-theme="day"] .studio-wb-kept-card::after {
+  background: linear-gradient(90deg, rgba(64, 48, 12, 0.28) 0%, rgba(64, 48, 12, 0.14) 50%, rgba(64, 48, 12, 0.30) 100%);
+  filter: blur(4.5px);
+  opacity: 0.72;
+}
+html[data-theme="day"] .studio-wb-kept-card:hover {
+  border-color: rgba(158, 107, 0, 0.56);
+}
+html[data-theme="day"] .studio-wb-kept-card.is-active {
+  border-width: 2px;
+  border-color: #1d1a10;
+  box-shadow: 0 0 0 2px rgba(246, 201, 69, 0.9), 0 6px 14px rgba(29, 26, 16, 0.14);
+}
+
+.studio-wb-kept-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  width: 100%;
+}
+
+/* Temporary FLIP clone for pull-off-and-enlarge transition */
+.studio-wb-pull-clone {
+  position: fixed;
+  pointer-events: none;
+  z-index: 99999;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 3px 3px 12px 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  transform-origin: center center;
+  will-change: transform, opacity, border-radius, box-shadow;
+  background: linear-gradient(180deg, #131007 0%, #0c0a04 100%);
+  color: #FEF9C3;
+  border: 2px solid #FFE066;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 224, 102, 0.28);
+}
+html[data-theme="day"] .studio-wb-pull-clone {
+  background: linear-gradient(180deg, #FFF4A8 0%, #FFF08F 76%, #FCE76B 100%);
+  color: #1d1a10;
+  border: 2px solid rgba(158, 107, 0, 0.36);
+  box-shadow: 0 22px 46px rgba(29, 26, 16, 0.28), 0 8px 18px rgba(29, 26, 16, 0.14);
+}
+.studio-wb-pull-clone .studio-wb-kept-preview {
+  -webkit-line-clamp: 6;
+}
+
+/* Subtle fade-in pulse on the real editor textarea when a kept sticky lands */
+@keyframes studio-wb-editor-land {
+  0% { opacity: 0.35; }
+  100% { opacity: 1; }
+}
+.studio-wb-editor-landing {
+  animation: studio-wb-editor-land 280ms ease-out;
+}
+
+/* Compact mini row when Android soft keyboard is open so the editor card clears cleanly */
+#whiteboardModalBackdrop.is-kb-open .studio-wb-kept-row {
+  gap: 6px;
+  margin-bottom: 2px;
+  padding-bottom: 4px;
+}
+#whiteboardModalBackdrop.is-kb-open .studio-wb-kept-card {
+  min-height: 44px;
+  max-height: 52px;
+  padding: 6px 7px;
+  font-size: 10px;
+  border-radius: 3px 3px 8px 8px;
+}
+#whiteboardModalBackdrop.is-kb-open .studio-wb-kept-preview {
+  -webkit-line-clamp: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-wb-kept-card,
+  .studio-wb-kept-card::after,
+  .studio-wb-editor-landing {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Hide Keep button and expand 2h / 12h / 24h evenly across 3 columns when MAX_KEPT_STICKIES slots are full */
+.wb-keep-toggle.is-max-full,
+.go-wb-keep-toggle.is-max-full {
+  grid-template-columns: repeat(3, 1fr) !important;
+}
+.wb-keep-toggle.is-max-full #wbModeKeep,
+.go-wb-keep-toggle.is-max-full #wbModeKeep,
+#wbModeKeep.is-hidden-full {
+  display: none !important;
 }
