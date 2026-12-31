@@ -6332,9 +6332,9 @@
     }
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=32">
-  <script src="./studio-shared.js?v=34"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T20:42:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=43">
+  <script src="./studio-shared.js?v=43"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:45:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -12765,7 +12765,11 @@ Content-Type: application/json
           naturalAtSet: natural
         }));
       } catch {}
-      updateDayNightMark(true);
+      if (window.StudioCore && typeof window.StudioCore.toggleThemeWithWave === "function") {
+        window.StudioCore.toggleThemeWithWave(mark, () => updateDayNightMark(true));
+      } else {
+        updateDayNightMark(true);
+      }
     });
   }
 
