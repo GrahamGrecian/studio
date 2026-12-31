@@ -822,63 +822,106 @@
       .slice(0, cap);
   }
 
-  function animateKeptStickyPullOff(sourceBtn, item) {
+  function animateKeptStickyPullOff(sourceBtn, item, options) {
     try {
       const reduced = typeof window !== "undefined" &&
         typeof window.matchMedia === "function" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced || !sourceBtn || typeof sourceBtn.getBoundingClientRect !== "function") return;
       const targetCard = document.querySelector("#whiteboardModalBackdrop .wb-modal-card, #whiteboardModalBackdrop .go-wb-modal");
-      if (!targetCard || typeof targetCard.getBoundingClientRect !== "function") return;
+      if (!targetCard || !targetCard.parentElement || typeof targetCard.getBoundingClientRect !== "function") return;
 
+      const isNew = Boolean(options && options.isNew);
       const fromRect = sourceBtn.getBoundingClientRect();
       const toRect = targetCard.getBoundingClientRect();
       if (!fromRect.width || !fromRect.height || !toRect.width || !toRect.height) return;
 
-      const prevClone = document.querySelectorAll(".studio-wb-pull-clone");
-      prevClone.forEach((n) => n.remove());
+      const parent = targetCard.parentElement;
+      const parentPos = window.getComputedStyle(parent).position;
+      if (parentPos === "static") parent.style.position = "relative";
 
-      const clone = document.createElement("div");
-      clone.className = "studio-wb-pull-clone";
-      clone.setAttribute("aria-hidden", "true");
-      clone.style.left = fromRect.left + "px";
-      clone.style.top = fromRect.top + "px";
-      clone.style.width = fromRect.width + "px";
-      clone.style.height = fromRect.height + "px";
+      // Clean up any leftover under-sheet from rapid taps
+      parent.querySelectorAll(".studio-wb-under-sheet").forEach((n) => n.remove());
+      targetCard.classList.remove("studio-wb-stack-incoming");
 
-      const span = document.createElement("span");
-      span.className = "studio-wb-kept-preview";
-      span.textContent = item && item.text ? item.text : "";
-      clone.appendChild(span);
-      document.body.appendChild(clone);
-
-      const dx = (toRect.left + toRect.width / 2) - (fromRect.left + fromRect.width / 2);
-      const dy = (toRect.top + toRect.height / 2) - (fromRect.top + fromRect.height / 2);
-      const sx = toRect.width / fromRect.width;
-      const sy = toRect.height / fromRect.height;
-
+      // Snapshot the previous note text & style before state swap
       const ta = document.getElementById("wbTextarea");
-      if (ta) {
-        ta.classList.remove("studio-wb-editor-landing");
-        void ta.offsetWidth;
-        ta.classList.add("studio-wb-editor-landing");
-        setTimeout(() => ta.classList.remove("studio-wb-editor-landing"), 320);
+      const prevText = ta ? String(ta.value || "") : "";
+      const csTarget = window.getComputedStyle(targetCard);
+
+      const underSheet = document.createElement("div");
+      underSheet.className = "studio-wb-under-sheet";
+      underSheet.setAttribute("aria-hidden", "true");
+      underSheet.style.left = targetCard.offsetLeft + "px";
+      underSheet.style.top = targetCard.offsetTop + "px";
+      underSheet.style.width = toRect.width + "px";
+      underSheet.style.height = toRect.height + "px";
+      underSheet.style.borderRadius = csTarget.borderRadius || "14px";
+      if (prevText.trim().length > 0) {
+        const underText = document.createElement("div");
+        underText.className = "studio-wb-under-text";
+        underText.textContent = prevText;
+        underSheet.appendChild(underText);
       }
 
-      if (typeof clone.animate === "function") {
-        const anim = clone.animate(
+      parent.insertBefore(underSheet, targetCard);
+      targetCard.classList.add("studio-wb-stack-incoming");
+
+      const fromCx = fromRect.left + fromRect.width / 2;
+      const toCx = toRect.left + toRect.width / 2;
+      const rawDx = fromCx - toCx;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const smallDx = isNew ? clamp(rawDx * 0.12, -16, 16) : clamp(rawDx * 0.16, -24, 24);
+      const startY = isNew ? -18 : -26;
+      const smallTilt = isNew ? -1.2 : clamp(rawDx * 0.015, -2.5, 2.5);
+      const startScale = isNew ? 0.96 : 0.94;
+      const duration = 340;
+      const easing = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+      const isDay = document.documentElement.getAttribute("data-theme") === "day";
+      const liftedShadow = isDay
+        ? "0 18px 34px rgba(29, 26, 16, 0.22)"
+        : "0 18px 34px rgba(0, 0, 0, 0.52), 0 0 18px rgba(255, 224, 102, 0.18)";
+      const restShadow = csTarget.boxShadow && csTarget.boxShadow !== "none" ? csTarget.boxShadow : "0 4px 12px rgba(0,0,0,0.12)";
+
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        if (underSheet.isConnected) underSheet.remove();
+        targetCard.classList.remove("studio-wb-stack-incoming");
+      };
+
+      if (typeof underSheet.animate === "function") {
+        underSheet.animate(
           [
-            { transform: "translate3d(0, 0, 0) scale(1, 1) rotate(0deg)", opacity: 0.96, borderRadius: "3px 3px 10px 10px" },
-            { transform: "translate3d(0, -10px, 0) scale(1.08, 1.08) rotate(0deg)", opacity: 1, offset: 0.22 },
-            { transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(0deg)`, opacity: 0, borderRadius: "18px" },
+            { transform: "translate3d(0, 0, 0) scale(1)", filter: "brightness(1)" },
+            { transform: "translate3d(0, 3px, 0) scale(0.975)", filter: "brightness(0.94)" },
           ],
-          { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+          { duration, easing, fill: "forwards" }
         );
-        anim.onfinish = () => clone.remove();
-        anim.oncancel = () => clone.remove();
-        setTimeout(() => { if (clone.isConnected) clone.remove(); }, 460);
+      }
+      if (typeof targetCard.animate === "function") {
+        const anim = targetCard.animate(
+          [
+            {
+              transform: `translate3d(${smallDx.toFixed(1)}px, ${startY}px, 0) scale(${startScale}) rotate(${smallTilt.toFixed(2)}deg)`,
+              boxShadow: liftedShadow,
+              opacity: 0.96,
+            },
+            {
+              transform: "translate3d(0, 0, 0) scale(1) rotate(0deg)",
+              boxShadow: restShadow,
+              opacity: 1,
+            },
+          ],
+          { duration, easing }
+        );
+        anim.onfinish = cleanup;
+        anim.oncancel = cleanup;
+        setTimeout(cleanup, 400);
       } else {
-        setTimeout(() => clone.remove(), 380);
+        setTimeout(cleanup, duration);
       }
     } catch {}
   }
@@ -914,6 +957,7 @@
       addBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
       addBtn.addEventListener("click", (e) => {
         e.stopPropagation();
+        animateKeptStickyPullOff(addBtn, null, { isNew: true });
         opts.onNew();
       });
       containerEl.appendChild(addBtn);
