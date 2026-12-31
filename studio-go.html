@@ -3822,12 +3822,25 @@
   }
 
   .go-wb-modal {
-    width: min(92vw, 390px);
-    max-width: 390px;
+    width: min(92vw, 396px);
+    max-width: 396px;
+    border-radius: 12px;
+    padding: 18px 20px 20px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 12px;
+    box-sizing: border-box;
+    background: #FFF199;
+    border: 1.5px solid rgba(185, 125, 0, 0.36);
+    box-shadow: 0 22px 54px rgba(130, 88, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    color: #1d1a10;
+  }
+  html[data-theme="night"] .go-wb-modal {
+    background: #0c0a04;
+    border: 1.5px solid #FFE066;
+    box-shadow: 0 0 28px rgba(255, 224, 102, 0.18), 0 24px 60px rgba(0, 0, 0, 0.90);
+    color: #FEF9C3;
   }
   .go-wb-head {
     width: 100%;
@@ -3838,37 +3851,37 @@
   }
   .go-wb-textarea {
     width: 100%;
-    min-height: 132px;
+    min-height: 148px;
     resize: none;
-    border-radius: 6px;
-    padding: 12px 13px;
+    border-radius: 8px;
+    padding: 10px 10px;
     font-family: var(--font, system-ui, sans-serif);
     font-size: 16px;
-    line-height: 1.45;
+    line-height: 1.48;
     outline: none;
-    background: rgba(255, 248, 200, 0.85);
-    border: 1.5px solid rgba(185, 125, 0, 0.34);
-    color: #182235;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    box-sizing: border-box;
+    background: rgba(158, 107, 0, 0.05);
+    border: 1px solid rgba(158, 107, 0, 0.12);
+    color: #1d1a10;
+    box-shadow: none;
   }
   .go-wb-textarea:focus {
-    border-color: #B97D00;
+    border-color: rgba(158, 107, 0, 0.28);
   }
   .go-wb-textarea::placeholder {
-    color: rgba(24, 34, 53, 0.45);
+    color: rgba(29, 26, 16, 0.45);
   }
   html[data-theme="night"] .go-wb-textarea {
-    background: #000000;
-    border: 1.5px solid rgba(255, 224, 102, 0.36);
-    color: #F8FAFC;
+    background: rgba(255, 224, 102, 0.04);
+    border: 1px solid rgba(255, 224, 102, 0.14);
+    color: #FEF9C3;
     box-shadow: none;
   }
   html[data-theme="night"] .go-wb-textarea:focus {
-    border-color: #FFE066;
-    box-shadow: 0 0 12px rgba(255, 224, 102, 0.22);
+    border-color: rgba(255, 224, 102, 0.36);
   }
   html[data-theme="night"] .go-wb-textarea::placeholder {
-    color: rgba(248, 250, 252, 0.36);
+    color: rgba(254, 249, 195, 0.38);
   }
   .go-wb-meta-row {
     width: 100%;
@@ -3877,7 +3890,12 @@
     justify-content: space-between;
     gap: 8px;
     font-size: 12px;
-    color: var(--text-muted);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: rgba(29, 26, 16, 0.62);
+  }
+  html[data-theme="night"] .go-wb-meta-row {
+    color: rgba(254, 249, 195, 0.68);
   }
   .go-wb-actions-row {
     width: 100%;
@@ -3892,36 +3910,39 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 3px;
-    border-radius: 12px;
+    border-radius: 10px;
     padding: 3px;
-    background: rgba(24, 34, 53, 0.07);
-    border: 1px solid rgba(24, 34, 53, 0.13);
+    background: rgba(158, 107, 0, 0.10);
+    border: 1px solid rgba(158, 107, 0, 0.22);
   }
   html[data-theme="night"] .go-wb-keep-toggle {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 224, 102, 0.07);
+    border-color: rgba(255, 224, 102, 0.24);
   }
   .go-wb-keep-opt {
     border: 0;
     background: transparent;
-    color: var(--text-muted);
+    color: rgba(29, 26, 16, 0.70);
     font-size: 13.5px;
     font-weight: 700;
     min-height: 44px;
     padding: 0 8px;
-    border-radius: 9px;
+    border-radius: 7px;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: none;
   }
   .go-wb-keep-opt.is-active {
-    background: #1E5FD4;
-    color: #FFFFFF;
+    background: #1d1a10;
+    color: #FFF199;
+  }
+  html[data-theme="night"] .go-wb-keep-opt {
+    color: rgba(254, 249, 195, 0.72);
   }
   html[data-theme="night"] .go-wb-keep-opt.is-active {
     background: #FFE066;
-    color: #000000;
+    color: #0c0a04;
   }
   .go-wb-btn-group {
     display: inline-flex;
@@ -4302,11 +4323,11 @@
   <!-- Ephemeral Whiteboard / Sticky Note Sheet -->
   <div class="sync-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Sticky">
     <div class="sync-modal go-wb-modal">
-      <textarea class="go-wb-textarea" id="wbTextarea" maxlength="160" placeholder="New note..." aria-label="Sticky note text"></textarea>
       <div class="go-wb-meta-row">
         <span id="wbCountdown">Auto-clears in 24h</span>
         <span id="wbCharCount">0/160</span>
       </div>
+      <textarea class="go-wb-textarea" id="wbTextarea" maxlength="160" placeholder="New note..." aria-label="Sticky note text"></textarea>
       <div class="go-wb-actions-row">
         <div class="go-wb-keep-toggle" id="wbTimeframeGroup" role="group" aria-label="Note expiration">
           <button type="button" class="go-wb-keep-opt" id="wbMode2h" data-wb-hours="2">2h</button>
@@ -7048,20 +7069,18 @@ Content-Type: application/json
       const canWriteTa = Boolean(ta && (allowOverwriteTextarea || !this.isActivelyEditing()));
       if (canWriteTa && ta.value !== this.data.text) ta.value = this.data.text;
       const len = (ta ? ta.value : this.data.text).length;
-      if (cnt) cnt.textContent = `${len}/160`;
+      const nextCnt = `${len}/160`;
+      if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       if (b2) b2.classList.toggle("is-active", !this.data.keep && dur === 2);
       if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
       if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
       if (bKeep) bKeep.classList.toggle("is-active", this.data.keep);
       if (cd) {
-        if (this.data.keep) {
-          cd.textContent = "Kept";
-        } else if (this.hasText() && this.data.expiresAt > 0) {
-          cd.textContent = this.formatRemaining(this.data.expiresAt - Date.now());
-        } else {
-          cd.textContent = `Auto-clears in ${dur}h`;
-        }
+        const nextCd = this.data.keep
+          ? "Kept"
+          : (this.hasText() && this.data.expiresAt > 0 ? this.formatRemaining(this.data.expiresAt - Date.now()) : `Auto-clears in ${dur}h`);
+        if (cd.textContent !== nextCd) cd.textContent = nextCd;
       }
     },
     setTimeframe(mode) {
