@@ -5102,6 +5102,10 @@ Content-Type: application/json
           if (remote.whiteboard && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemote(remote.whiteboard);
           }
+          if (typeof WhiteboardSheet !== "undefined") {
+            WhiteboardSheet.renderButton();
+            if (WhiteboardSheet.isOpen()) WhiteboardSheet.syncModalUI();
+          }
           if (remote.customSprints) {
             const spMap = new Map();
             remote.customSprints.forEach(s => {
@@ -6186,8 +6190,30 @@ Content-Type: application/json
         });
       }
 
+      const normCalTitle = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      const isSameCalEvent = (a, b, tolMin = 5) => {
+        if (!a || !b) return false;
+        const ta = normCalTitle(a.title);
+        const tb = normCalTitle(b.title);
+        if (!ta || ta !== tb) return false;
+        return Math.abs(Number(a.startMin) - Number(b.startMin)) <= tolMin
+          && Math.abs(Number(a.endMin) - Number(b.endMin)) <= tolMin;
+      };
       CalendarSync.getEventsForDate(dateKey).forEach(ev => {
         if (!ev || !ev.gcalEventId || seenGcal.has(ev.gcalEventId)) return;
+        const matchIdx = out.findIndex(item => !item.isGcal && isSameCalEvent(item, ev, 5));
+        if (matchIdx >= 0) {
+          const prev = out[matchIdx];
+          out[matchIdx] = {
+            ...prev,
+            gcalEventId: ev.gcalEventId,
+            calendarId: ev.calendarId || CalendarSync.getCalendarId(),
+            htmlLink: ev.htmlLink || "",
+            isGcal: true
+          };
+          seenGcal.add(ev.gcalEventId);
+          return;
+        }
         out.push({
           id: `gcal-${ev.gcalEventId}`,
           gcalEventId: ev.gcalEventId,
@@ -6397,8 +6423,13 @@ Content-Type: application/json
           if (existing.gcalEventId && DriveSync.hasValidToken()) {
             try { await CalendarSync.updateEvent(existing.gcalEventId, title, this.selectedDateKey, sMin, eMin, existing.calendarId); } catch (_) {}
           }
-        } else if (st.gcalEventId && DriveSync.hasValidToken()) {
-          try { await CalendarSync.updateEvent(st.gcalEventId, title, this.selectedDateKey, sMin, eMin, st.calendarId); } catch (_) {}
+        } else if (st.gcalEventId) {
+          if (DriveSync.hasValidToken()) {
+            try { await CalendarSync.updateEvent(st.gcalEventId, title, this.selectedDateKey, sMin, eMin, st.calendarId); } catch (_) {}
+          }
+          if (this.beColor || st.isRecurring) {
+            arr.push({ id: SyncCodec.uid("ov"), fromRecId: st.recId || "", title, startMin: sMin, endMin: eMin, color: this.beColor, gcalEventId: st.gcalEventId, calendarId: st.calendarId || CalendarSync.getCalendarId(), updatedAt: nowIso });
+          }
         }
       }
       saveState();
@@ -6554,21 +6585,30 @@ Content-Type: application/json
     WARN_MS: 60 * 60 * 1000,
     data: { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: 0 },
     _saveTimer: null,
+    parseTs(v) {
+      if (typeof v === "number" && Number.isFinite(v)) return v > 0 ? v : 0;
+      if (typeof v === "string" && v.trim()) {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) return n;
+        const p = Date.parse(v);
+        if (Number.isFinite(p) && p > 0) return p;
+      }
+      return 0;
+    },
+    normalize(obj) {
+      const p = (obj && typeof obj === "object") ? obj : {};
+      return {
+        text: typeof p.text === "string" ? p.text.slice(0, 160) : "",
+        createdAt: this.parseTs(p.createdAt),
+        expiresAt: this.parseTs(p.expiresAt),
+        keep: Boolean(p.keep),
+        updatedAt: this.parseTs(p.updatedAt)
+      };
+    },
     load() {
       try {
         const raw = localStorage.getItem(this.STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          if (p && typeof p === "object") {
-            this.data = {
-              text: typeof p.text === "string" ? p.text.slice(0, 160) : "",
-              createdAt: Number(p.createdAt) || 0,
-              expiresAt: Number(p.expiresAt) || 0,
-              keep: Boolean(p.keep),
-              updatedAt: Number(p.updatedAt) || 0
-            };
-          }
-        }
+        if (raw) this.data = this.normalize(JSON.parse(raw));
       } catch {}
       this.checkExpiry(true);
     },
@@ -6580,34 +6620,32 @@ Content-Type: application/json
       }
     },
     getPayload() {
-      if (!this.data || !this.data.updatedAt) return null;
-      return { ...this.data };
+      const d = this.normalize(this.data);
+      if (!d.updatedAt) return null;
+      return d;
     },
     mergeRemote(remote) {
-      if (!remote || typeof remote !== "object") return;
-      const rUpd = Number(remote.updatedAt) || 0;
-      const lUpd = Number(this.data.updatedAt) || 0;
-      if (rUpd > lUpd) {
-        this.data = {
-          text: typeof remote.text === "string" ? remote.text.slice(0, 160) : "",
-          createdAt: Number(remote.createdAt) || 0,
-          expiresAt: Number(remote.expiresAt) || 0,
-          keep: Boolean(remote.keep),
-          updatedAt: rUpd
-        };
-        this.checkExpiry(false);
-        this.persist(false);
+      if (!remote || typeof remote !== "object") return false;
+      const r = this.normalize(remote);
+      const lUpd = this.parseTs(this.data.updatedAt);
+      if (r.updatedAt > lUpd) {
+        this.data = r;
+        const expired = this.checkExpiry(false);
+        this.persist(expired);
         this.renderButton();
         if (this.isOpen()) this.syncModalUI();
+        return true;
       }
+      return false;
     },
     hasText() {
       return Boolean(this.data && typeof this.data.text === "string" && this.data.text.trim().length > 0);
     },
     checkExpiry(doPersist = true) {
-      if (this.hasText() && !this.data.keep && this.data.expiresAt > 0 && Date.now() >= this.data.expiresAt) {
+      const exp = this.parseTs(this.data.expiresAt);
+      if (this.hasText() && !this.data.keep && exp > 0 && Date.now() >= exp) {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
-        if (doPersist) this.persist(false);
+        if (doPersist) this.persist(true);
         return true;
       }
       return false;
