@@ -3106,6 +3106,19 @@
     0%, 100% { opacity: 0.4; transform: scale(0.85); }
     50% { opacity: 1; transform: scale(1.2); }
   }
+  @keyframes studioSyncDotOrbit {
+    0% { transform: rotate(0deg) translateX(0px) rotate(0deg) scale(1); }
+    20% { transform: rotate(72deg) translateX(2.5px) rotate(-72deg) scale(1.18); }
+    50% { transform: rotate(180deg) translateX(2.5px) rotate(-180deg) scale(1.18); }
+    80% { transform: rotate(288deg) translateX(2.5px) rotate(-288deg) scale(1.18); }
+    100% { transform: rotate(360deg) translateX(0px) rotate(-360deg) scale(1); }
+  }
+  .sync-status-pill.is-orbiting .sync-dot {
+    animation: studioSyncDotOrbit 1s cubic-bezier(0.45, 0, 0.2, 1) 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sync-status-pill.is-orbiting .sync-dot { animation: none !important; }
+  }
   .drive-sync-card {
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -7653,6 +7666,15 @@
         if (ev && ev.gcalEventId) gcalMap.set(ev.gcalEventId, ev);
       });
     }
+    const normCalTitle = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    const isSameCalEvent = (a, b, tolMin = 5) => {
+      if (!a || !b) return false;
+      const ta = normCalTitle(a.title);
+      const tb = normCalTitle(b.title);
+      if (!ta || ta !== tb) return false;
+      return Math.abs(Number(a.startMin) - Number(b.startMin)) <= tolMin
+        && Math.abs(Number(a.endMin) - Number(b.endMin)) <= tolMin;
+    };
     const seenGcalIds = new Set();
     const merged = source.map(b => {
       if (b.gcalEventId) {
@@ -7662,8 +7684,24 @@
           ...b,
           calendarId: b.calendarId || (remote && remote.calendarId) || STUDIO_CONFIG.calendarId || "primary",
           htmlLink: b.htmlLink || (remote && remote.htmlLink) || "",
+          source: "gcal",
           isGcal: true
         };
+      }
+      // Smart merge unlinked STUDIO Only / recurring block with matching GCal event
+      for (const [gcalId, ev] of gcalMap.entries()) {
+        if (seenGcalIds.has(gcalId)) continue;
+        if (isSameCalEvent(b, ev, 5)) {
+          seenGcalIds.add(gcalId);
+          return {
+            ...b,
+            gcalEventId: gcalId,
+            calendarId: ev.calendarId || STUDIO_CONFIG.calendarId || "primary",
+            htmlLink: ev.htmlLink || "",
+            source: "gcal",
+            isGcal: true
+          };
+        }
       }
       return { ...b, isGcal: false };
     });
@@ -7690,6 +7728,7 @@
       gcalEventId: b.gcalEventId || "",
       calendarId: b.calendarId || "",
       htmlLink: b.htmlLink || "",
+      color: b.color || "",
       isGcal: Boolean(b.gcalEventId || b.isGcal),
       source: b.source || (b.gcalEventId ? "gcal" : "local"),
       start: b.startMin,
@@ -11451,6 +11490,19 @@
         else if (mode === "syncing") pill.classList.add("is-syncing");
         else if (mode === "error") pill.classList.add("is-error");
         txt.textContent = label;
+        const stateKey = `${mode || ""}|${label || ""}`;
+        if (!pill.dataset.orbitBound) {
+          pill.dataset.orbitBound = "1";
+          pill.addEventListener("animationend", (e) => {
+            if (e.animationName === "studioSyncDotOrbit") pill.classList.remove("is-orbiting");
+          });
+        }
+        if (this._lastOrbitKey && this._lastOrbitKey !== stateKey) {
+          pill.classList.remove("is-orbiting");
+          void pill.offsetWidth;
+          pill.classList.add("is-orbiting");
+        }
+        this._lastOrbitKey = stateKey;
       }
       const msgEl = document.getElementById("driveStatusMsg");
       if (msgEl && detailMsg !== undefined) {
@@ -11818,6 +11870,10 @@ Content-Type: application/json
           }
           if (!Array.isArray(remoteParsed) && remoteParsed.whiteboard && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemote(remoteParsed.whiteboard);
+          }
+          if (typeof WhiteboardSheet !== "undefined") {
+            WhiteboardSheet.renderButton();
+            if (WhiteboardSheet.isOpen()) WhiteboardSheet.syncModalUI();
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.customSprints)) {
             const spMap = new Map();
@@ -12958,19 +13014,46 @@ Content-Type: application/json
         const arr = state.dayOverrides[schedSelectedDateKey];
         if (st.mode === "new") {
           let gcalEventId = "";
+          let calendarId = "";
+          let htmlLink = "";
           if (_dBeTarget === "gcal" && typeof CalendarSync !== "undefined" && DriveSync.hasValidToken()) {
             try {
-              const created = await CalendarSync.createEvent(title, schedSelectedDateKey, sMin, eMin);
-              if (created && created.id) gcalEventId = created.id;
+              const created = await CalendarSync.createEvent({ dateKey: schedSelectedDateKey, title, startMin: sMin, endMin: eMin });
+              if (created && created.id) {
+                gcalEventId = created.id;
+                calendarId = created.calendarId || STUDIO_CONFIG.calendarId || "primary";
+                htmlLink = created.htmlLink || "";
+                if (typeof CalendarSync.upsertCachedEvent === "function") {
+                  CalendarSync.upsertCachedEvent(schedSelectedDateKey, { gcalEventId, calendarId, title, startMin: sMin, endMin: eMin, htmlLink, description: "" });
+                }
+              }
             } catch (_) {}
           }
-          arr.push({ id: uid("ov"), title, startMin: sMin, endMin: eMin, color: _dBeColor, gcalEventId });
+          arr.push({ id: uid("ov"), title, startMin: sMin, endMin: eMin, color: _dBeColor, gcalEventId, calendarId, htmlLink, source: gcalEventId ? "gcal" : "local" });
         } else {
-          const existing = arr.find(x => x.id === st.id);
-          if (existing) { existing.title = title; existing.startMin = sMin; existing.endMin = eMin; existing.color = _dBeColor; }
-          else arr.push({ id: st.id || uid("ov"), title, startMin: sMin, endMin: eMin, color: _dBeColor });
-          if (st.gcalEventId && typeof CalendarSync !== "undefined" && DriveSync.hasValidToken()) {
-            try { await CalendarSync.updateEvent(st.gcalEventId, title, schedSelectedDateKey, sMin, eMin, st.calendarId); } catch (_) {}
+          const gcalId = st.gcalEventId || "";
+          const calId = st.calendarId || STUDIO_CONFIG.calendarId || "primary";
+          const existing = arr.find(x => x.id === st.id || (gcalId && x.gcalEventId === gcalId));
+          if (existing) {
+            existing.title = title;
+            existing.startMin = sMin;
+            existing.endMin = eMin;
+            existing.color = _dBeColor;
+            if (gcalId) {
+              existing.gcalEventId = gcalId;
+              existing.calendarId = calId;
+              existing.source = "gcal";
+            }
+          } else {
+            arr.push({ id: st.id || uid("ov"), title, startMin: sMin, endMin: eMin, color: _dBeColor, gcalEventId: gcalId, calendarId: gcalId ? calId : "", htmlLink: st.htmlLink || "", source: gcalId ? "gcal" : "local" });
+          }
+          if (gcalId && typeof CalendarSync !== "undefined" && DriveSync.hasValidToken()) {
+            try {
+              await CalendarSync.updateEvent({ gcalEventId: gcalId, calendarId: calId, dateKey: schedSelectedDateKey, title, startMin: sMin, endMin: eMin });
+              if (typeof CalendarSync.upsertCachedEvent === "function") {
+                CalendarSync.upsertCachedEvent(schedSelectedDateKey, { gcalEventId: gcalId, calendarId: calId, title, startMin: sMin, endMin: eMin, htmlLink: st.htmlLink || "", description: "" });
+              }
+            } catch (_) {}
           }
         }
       }
@@ -13039,21 +13122,30 @@ Content-Type: application/json
     data: { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: 0 },
     _saveTimer: null,
     _dockTimer: null,
+    parseTs(v) {
+      if (typeof v === "number" && Number.isFinite(v)) return v > 0 ? v : 0;
+      if (typeof v === "string" && v.trim()) {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) return n;
+        const p = Date.parse(v);
+        if (Number.isFinite(p) && p > 0) return p;
+      }
+      return 0;
+    },
+    normalize(obj) {
+      const p = (obj && typeof obj === "object") ? obj : {};
+      return {
+        text: typeof p.text === "string" ? p.text.slice(0, 160) : "",
+        createdAt: this.parseTs(p.createdAt),
+        expiresAt: this.parseTs(p.expiresAt),
+        keep: Boolean(p.keep),
+        updatedAt: this.parseTs(p.updatedAt)
+      };
+    },
     load() {
       try {
         const raw = localStorage.getItem(this.STORAGE_KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          if (p && typeof p === "object") {
-            this.data = {
-              text: typeof p.text === "string" ? p.text.slice(0, 160) : "",
-              createdAt: Number(p.createdAt) || 0,
-              expiresAt: Number(p.expiresAt) || 0,
-              keep: Boolean(p.keep),
-              updatedAt: Number(p.updatedAt) || 0
-            };
-          }
-        }
+        if (raw) this.data = this.normalize(JSON.parse(raw));
       } catch {}
       this.checkExpiry(true);
     },
@@ -13065,34 +13157,32 @@ Content-Type: application/json
       }
     },
     getPayload() {
-      if (!this.data || !this.data.updatedAt) return null;
-      return { ...this.data };
+      const d = this.normalize(this.data);
+      if (!d.updatedAt) return null;
+      return d;
     },
     mergeRemote(remote) {
-      if (!remote || typeof remote !== "object") return;
-      const rUpd = Number(remote.updatedAt) || 0;
-      const lUpd = Number(this.data.updatedAt) || 0;
-      if (rUpd > lUpd) {
-        this.data = {
-          text: typeof remote.text === "string" ? remote.text.slice(0, 160) : "",
-          createdAt: Number(remote.createdAt) || 0,
-          expiresAt: Number(remote.expiresAt) || 0,
-          keep: Boolean(remote.keep),
-          updatedAt: rUpd
-        };
-        this.checkExpiry(false);
-        this.persist(false);
+      if (!remote || typeof remote !== "object") return false;
+      const r = this.normalize(remote);
+      const lUpd = this.parseTs(this.data.updatedAt);
+      if (r.updatedAt > lUpd) {
+        this.data = r;
+        const expired = this.checkExpiry(false);
+        this.persist(expired);
         this.renderButton();
         if (this.isOpen()) this.syncModalUI();
+        return true;
       }
+      return false;
     },
     hasText() {
       return Boolean(this.data && typeof this.data.text === "string" && this.data.text.trim().length > 0);
     },
     checkExpiry(doPersist = true) {
-      if (this.hasText() && !this.data.keep && this.data.expiresAt > 0 && Date.now() >= this.data.expiresAt) {
+      const exp = this.parseTs(this.data.expiresAt);
+      if (this.hasText() && !this.data.keep && exp > 0 && Date.now() >= exp) {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
-        if (doPersist) this.persist(false);
+        if (doPersist) this.persist(true);
         return true;
       }
       return false;
