@@ -4029,6 +4029,60 @@
     color: #EF4444;
     background: rgba(239, 68, 68, 0.2);
   }
+  .go-wb-modal-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    max-width: 92vw;
+  }
+  .go-wb-mic-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1.5px solid rgba(30, 95, 212, 0.42);
+    color: #1E5FD4;
+    box-shadow: 0 6px 18px rgba(30, 95, 212, 0.18);
+    transition: transform 0.14s ease, border-color 0.18s ease, color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .go-wb-mic-btn:active { transform: scale(0.94); }
+  .go-wb-mic-btn.is-listening {
+    background: #FFF199;
+    border-color: #B97D00;
+    color: #7A4F00;
+    animation: goWbMicPulseDay 1.4s ease-in-out infinite;
+  }
+  html[data-theme="night"] .go-wb-mic-btn {
+    background: #000000;
+    border: 1.5px solid rgba(96, 165, 250, 0.65);
+    color: #60A5FA;
+    box-shadow: 0 0 12px rgba(96, 165, 250, 0.22);
+  }
+  html[data-theme="night"] .go-wb-mic-btn.is-listening {
+    background: #000000;
+    border-color: #FFE066;
+    color: #FFE066;
+    animation: goWbMicPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes goWbMicPulse {
+    0%, 100% { box-shadow: 0 0 12px rgba(255, 224, 102, 0.35), 0 0 0 0 rgba(255, 224, 102, 0.28); }
+    50% { box-shadow: 0 0 18px rgba(255, 224, 102, 0.65), 0 0 0 8px rgba(255, 224, 102, 0); }
+  }
+  @keyframes goWbMicPulseDay {
+    0%, 100% { box-shadow: 0 6px 18px rgba(185, 125, 0, 0.28), 0 0 0 0 rgba(185, 125, 0, 0.30); }
+    50% { box-shadow: 0 6px 22px rgba(185, 125, 0, 0.46), 0 0 0 8px rgba(185, 125, 0, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .go-wb-mic-btn.is-listening { animation: none !important; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn {
@@ -4322,6 +4376,7 @@
 
   <!-- Ephemeral Whiteboard / Sticky Note Sheet -->
   <div class="sync-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Sticky">
+    <div class="go-wb-modal-shell">
     <div class="sync-modal go-wb-modal">
       <div class="go-wb-meta-row">
         <span id="wbCountdown">Auto-clears in 24h</span>
@@ -4339,6 +4394,8 @@
       <div class="go-wb-trash-row">
         <button type="button" class="go-wb-trash-btn" id="wbClearBtn" aria-label="Clear note" title="Clear note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
       </div>
+    </div>
+    <button type="button" class="go-wb-mic-btn" id="wbMicBtn" aria-label="Dictate note" title="Dictate note"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg></button>
     </div>
   </div>
 
@@ -7139,7 +7196,80 @@ Content-Type: application/json
       this.renderButton();
       this.syncModalUI(false);
     },
+    _rec: null,
+    _listening: false,
+    _dictBase: "",
+    setMicUI(on) {
+      this._listening = Boolean(on);
+      const mic = document.getElementById("wbMicBtn");
+      if (!mic) return;
+      mic.classList.toggle("is-listening", this._listening);
+      mic.setAttribute("aria-label", this._listening ? "Stop dictation" : "Dictate note");
+      mic.title = this._listening ? "Stop dictation" : "Dictate note";
+    },
+    stopDictation() {
+      const rec = this._rec;
+      this._rec = null;
+      if (rec) {
+        try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.stop(); } catch {}
+      }
+      this.setMicUI(false);
+    },
+    toggleDictation() {
+      if (this._listening) {
+        this.stopDictation();
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (typeof UI !== "undefined" && UI.toast) UI.toast("Voice dictation isn't supported in this browser.");
+        return;
+      }
+      const ta = document.getElementById("wbTextarea");
+      const existing = ta ? String(ta.value || "") : "";
+      this._dictBase = existing.length > 0 && !/\s$/.test(existing) ? existing + " " : existing;
+      try {
+        const rec = new SR();
+        rec.lang = navigator.language || "en-US";
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.onresult = (event) => {
+          let transcript = "";
+          for (let i = 0; i < event.results.length; i++) {
+            const res = event.results[i];
+            if (res && res[0] && res[0].transcript) transcript += res[0].transcript;
+          }
+          const combined = (this._dictBase + transcript).slice(0, 160);
+          if (ta) ta.value = combined;
+          this._isDirty = true;
+          this._lastInputMs = Date.now();
+          if (this.data && typeof this.data === "object") this.data.updatedAt = this._lastInputMs;
+          const cnt = document.getElementById("wbCharCount");
+          const nextCnt = `${combined.length}/160`;
+          if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
+          if (this._saveTimer) clearTimeout(this._saveTimer);
+          this._saveTimer = setTimeout(() => { this.saveNote(combined); }, 350);
+        };
+        rec.onerror = (err) => {
+          if (err && (err.error === "not-allowed" || err.error === "service-not-allowed")) {
+            if (typeof UI !== "undefined" && UI.toast) UI.toast("Microphone access blocked.");
+          }
+          this.stopDictation();
+        };
+        rec.onend = () => {
+          this._rec = null;
+          this.setMicUI(false);
+        };
+        this._rec = rec;
+        this.setMicUI(true);
+        rec.start();
+      } catch {
+        this.stopDictation();
+        if (typeof UI !== "undefined" && UI.toast) UI.toast("Microphone access blocked.");
+      }
+    },
     clear() {
+      this.stopDictation();
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
       this._isDirty = false;
       this._lastInputMs = 0;
@@ -7164,6 +7294,7 @@ Content-Type: application/json
       this.renderButton();
     },
     close() {
+      this.stopDictation();
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
       const ta = document.getElementById("wbTextarea");
       if (ta) {
@@ -7206,6 +7337,7 @@ Content-Type: application/json
       document.getElementById("wbMode24h")?.addEventListener("click", () => this.setTimeframe(24));
       document.getElementById("wbModeKeep")?.addEventListener("click", () => this.setTimeframe("keep"));
       document.getElementById("wbClearBtn")?.addEventListener("click", () => this.clear());
+      document.getElementById("wbMicBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.toggleDictation(); });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
           this.renderButton();
