@@ -2658,14 +2658,15 @@
 
   /* ── Enlarged Capture Field + Unified Bottom-Right Sync/Theme Dock ── */
   .app {
-    padding-top: calc(48px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: 14px;
   }
-  /* ── Fixed Top • FEED Ticker Bar (STUDIO Go) ── */
+  /* ── Sticky Top • FEED Ticker Bar in normal flow (STUDIO Go) ── */
   .go-feed-ticker {
-    position: fixed;
+    position: sticky;
     top: 0;
     left: 0;
     right: 0;
+    width: 100%;
     z-index: 70;
     padding-top: env(safe-area-inset-top, 0px);
     background: rgba(248, 250, 253, 0.80);
@@ -4189,15 +4190,15 @@
 
   /* Thin symmetrical Pull-to-Refresh bar: inset 80% resting width so elastic overshoot is visibly bouncy */
   .go-ptr-bar-wrap {
-    position: fixed;
-    top: var(--ptr-top, 38px);
+    position: sticky;
+    top: var(--ptr-top, 35px);
     left: 0;
     right: 0;
     z-index: 72;
-    height: 14px;
+    height: 0;
     padding: 0 10px;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     pointer-events: none;
     box-sizing: border-box;
@@ -4303,19 +4304,20 @@
     }
   }
 
-  /* Natural scrolling with zero phantom height + exact clearance below fixed ticker */
+  /* Natural document-flow sticky ticker + zero phantom height */
   html, body {
-    overflow-y: auto;
+    overflow-x: clip;
     overscroll-behavior-y: contain;
     min-height: 100dvh;
+    margin: 0;
   }
   .app {
-    padding-top: calc(var(--go-ticker-h, 36px) + 14px) !important;
+    padding-top: 14px !important;
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=51">
-  <script src="./studio-shared.js?v=51"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:51:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=52">
+  <script src="./studio-shared.js?v=52"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:52:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
