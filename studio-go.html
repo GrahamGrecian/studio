@@ -4449,10 +4449,67 @@
   html[data-theme="night"] .sync-modal-card select {
     background-image: none !important;
   }
+
+  /* ── Day Mode Atmospheric Top-to-Bottom Gradient + Fading Dots + Tactile Depth (bak59) ── */
+  html:not([data-theme="night"]) {
+    background-color: #ffffff !important;
+  }
+  html:not([data-theme="night"]) body {
+    background-color: #ffffff !important;
+    background-image:
+      radial-gradient(ellipse 95% 42% at 50% -6%, rgba(120, 162, 224, 0.24), transparent 68%),
+      linear-gradient(180deg, #e3ecf9 0%, #ebf1fa 26%, #f5f8fd 54%, #fafcff 76%, #ffffff 100%) !important;
+    background-attachment: fixed !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+  }
+  html:not([data-theme="night"]) body::before {
+    content: "" !important;
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    background-image: radial-gradient(rgba(72, 108, 168, 0.24) 1px, transparent 1px) !important;
+    background-size: 16px 16px !important;
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.65) 32%, rgba(0, 0, 0, 0.18) 58%, transparent 78%) !important;
+    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.65) 32%, rgba(0, 0, 0, 0.18) 58%, transparent 78%) !important;
+  }
+  html:not([data-theme="night"]) .app {
+    position: relative;
+    z-index: 1;
+  }
+  /* Raised surfaces get subtle 14px micro-dots */
+  html:not([data-theme="night"]) .task-card,
+  html:not([data-theme="night"]) .list-tabs .tabs-slider,
+  html:not([data-theme="night"]) .go-floating-theme-btn,
+  html:not([data-theme="night"]) .sync-modal-card:not(.go-wb-modal) {
+    background-image: radial-gradient(rgba(72, 108, 168, 0.16) 1px, transparent 1px) !important;
+    background-size: 14px 14px !important;
+  }
+  html:not([data-theme="night"]) .go-whiteboard-btn {
+    background-image: radial-gradient(rgba(184, 134, 11, 0.20) 1px, transparent 1px) !important;
+    background-size: 14px 14px !important;
+  }
+  /* Smooth / dot-free: sprint chip, outer task-list tray, and recessed wells */
+  html:not([data-theme="night"]) .go-sprint-module,
+  html:not([data-theme="night"]) .list-panel,
+  html:not([data-theme="night"]) .task-list,
+  html:not([data-theme="night"]) .capture-input-wrap .capture-input,
+  html:not([data-theme="night"]) .go-wb-textarea,
+  html:not([data-theme="night"]) .list-tabs,
+  html:not([data-theme="night"]) .sync-modal-card input[type="text"],
+  html:not([data-theme="night"]) .sync-modal-card input[type="url"],
+  html:not([data-theme="night"]) .sync-modal-card input[type="search"],
+  html:not([data-theme="night"]) .sync-modal-card input[type="number"],
+  html:not([data-theme="night"]) .sync-modal-card textarea,
+  html:not([data-theme="night"]) .sync-modal-card select {
+    background-image: none !important;
+  }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=57"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:58:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:59:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
