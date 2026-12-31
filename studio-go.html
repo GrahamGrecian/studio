@@ -2863,10 +2863,35 @@
     padding: 4px 8px;
   }
   .go-drop-note.hidden { display: none; }
+  .go-drop-modal {
+    width: min(92vw, 420px);
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .go-drop-head {
+    width: 100%;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    margin-bottom: 10px !important;
+  }
+  .go-drop-body {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .go-drop-list {
+    width: 100%;
+  }
   .go-dropzone-rect {
-    width: min(68vw, 240px);
-    height: min(68vw, 240px);
-    max-width: 100%;
+    width: 190px;
+    height: 190px;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
     margin: 0 auto;
     border-radius: 16px;
     border: 1.5px dashed rgba(38, 62, 104, 0.28);
@@ -2881,6 +2906,7 @@
   .go-dropzone-rect.has-files {
     width: 100%;
     height: 112px;
+    aspect-ratio: auto;
   }
   @media (prefers-reduced-motion: reduce) {
     .go-dropzone-rect {
@@ -3748,8 +3774,7 @@
   <!-- STUDIO Drop File Transfer Sheet -->
   <div class="sync-modal-backdrop hidden" id="dropModalBackdrop" role="dialog" aria-modal="true" aria-label="STUDIO Drop">
     <div class="sync-modal go-drop-modal">
-      <div class="sync-modal-head">
-        <h2 class="sync-modal-title">Drop</h2>
+      <div class="sync-modal-head go-drop-head">
         <button type="button" class="sync-modal-close" id="btnCloseDropModal" aria-label="Close">×</button>
       </div>
       <div class="go-drop-body">
