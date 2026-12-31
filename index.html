@@ -6332,9 +6332,9 @@
     }
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=45">
-  <script src="./studio-shared.js?v=45"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T21:55:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=46">
+  <script src="./studio-shared.js?v=46"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:36:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -6693,6 +6693,7 @@
 <!-- Floating Bottom-Right Theme + Bubble Controls (pinned above everything) -->
 <div class="wb-modal-backdrop hidden" id="whiteboardModalBackdrop" role="dialog" aria-modal="true" aria-label="Sticky">
   <div class="wb-modal-shell">
+  <div class="studio-wb-kept-row hidden" id="wbKeptRow" role="list" aria-label="Kept stickies"></div>
   <div class="wb-modal-card">
     <div class="wb-meta-row">
       <span id="wbCountdown">Auto-clears in 24h</span>
@@ -12017,6 +12018,7 @@ Content-Type: application/json
         scheduleOverrides: (state.dayOverrides && typeof state.dayOverrides === "object") ? state.dayOverrides : {},
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
+        keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
         privateFeedUrl: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrl === "function") ? NewsTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrlUpdatedAt === "function") ? NewsTicker.getPrivateFeedUrlUpdatedAt() : "",
         deletedIds: this.pruneDeletedIds(state.deletedIds)
@@ -12078,6 +12080,9 @@ Content-Type: application/json
           }
           if (!Array.isArray(remoteParsed) && remoteParsed.whiteboard && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemote(remoteParsed.whiteboard);
+          }
+          if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.keptStickies) && typeof WhiteboardSheet !== "undefined") {
+            WhiteboardSheet.mergeRemoteKept(remoteParsed.keptStickies, state.deletedIds);
           }
           if (typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.renderButton();
@@ -13427,9 +13432,12 @@ Content-Type: application/json
    * ===================================================================== */
   const WhiteboardSheet = {
     STORAGE_KEY: "studio_whiteboard_v1",
+    KEPT_STORAGE_KEY: "studio_kept_stickies_v1",
     DAY_MS: 24 * 60 * 60 * 1000,
     WARN_MS: 60 * 60 * 1000,
     data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 },
+    keptStickies: [],
+    activeKeptId: null,
     _saveTimer: null,
     _isDirty: false,
     _lastInputMs: 0,
@@ -13473,16 +13481,41 @@ Content-Type: application/json
         updatedAt: this.parseTs(p.updatedAt)
       };
     },
+    genKeptId() {
+      return "ks_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    },
+    toastMsg(msg) {
+      if (typeof showToast === "function") showToast(msg);
+    },
+    recordTombstone(id) {
+      if (!id) return;
+      if (typeof DriveSync !== "undefined" && typeof DriveSync.recordDeleted === "function") {
+        DriveSync.recordDeleted(id);
+      } else if (typeof state === "object" && state) {
+        if (!state.deletedIds || typeof state.deletedIds !== "object") state.deletedIds = {};
+        state.deletedIds[String(id)] = new Date().toISOString();
+      }
+    },
     load() {
       try {
         const raw = localStorage.getItem(this.STORAGE_KEY);
         if (raw) this.data = this.normalize(JSON.parse(raw));
       } catch {}
+      try {
+        const rawKept = localStorage.getItem(this.KEPT_STORAGE_KEY);
+        if (rawKept && window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+          this.keptStickies = window.StudioCore.normalizeKeptStickies(JSON.parse(rawKept));
+        }
+      } catch {}
       this.checkExpiry(true);
     },
     persist(scheduleSync = true) {
       try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data)); } catch {}
-      if (typeof state === "object" && state) state.whiteboard = { ...this.data };
+      try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies || [])); } catch {}
+      if (typeof state === "object" && state) {
+        state.whiteboard = { ...this.data };
+        state.keptStickies = Array.isArray(this.keptStickies) ? this.keptStickies.map(k => ({ ...k })) : [];
+      }
       if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
         DriveSync.schedulePush();
       }
@@ -13491,6 +13524,60 @@ Content-Type: application/json
       const d = this.normalize(this.data);
       if (!d.updatedAt) return null;
       return d;
+    },
+    getKeptPayload() {
+      return (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function")
+        ? window.StudioCore.normalizeKeptStickies(this.keptStickies)
+        : [];
+    },
+    mergeRemoteKept(remoteArr, deletedIds) {
+      if (!window.StudioCore || typeof window.StudioCore.mergeKeptStickies !== "function") return false;
+      const merged = window.StudioCore.mergeKeptStickies(this.keptStickies, remoteArr, deletedIds);
+      const changed = JSON.stringify(merged) !== JSON.stringify(this.keptStickies);
+      this.keptStickies = merged;
+      if (this.activeKeptId && !this.isActivelyEditing() && !this.keptStickies.some(k => k.id === this.activeKeptId)) {
+        this.activeKeptId = null;
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 };
+      }
+      if (changed) {
+        this.persist(false);
+        this.renderKeptRow();
+        if (this.isOpen()) this.syncModalUI(false);
+      }
+      return changed;
+    },
+    renderKeptRow() {
+      const row = document.getElementById("wbKeptRow");
+      if (!row || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
+      window.StudioCore.renderKeptStickiesRow(row, this.keptStickies, this.activeKeptId, (item) => {
+        this.loadKeptSticky(item);
+      });
+    },
+    loadKeptSticky(item) {
+      if (!item || !item.id) return;
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      const ta = document.getElementById("wbTextarea");
+      if (ta && this._isDirty && item.id !== this.activeKeptId) {
+        const curText = String(ta.value || "").slice(0, 160);
+        this.saveNote(curText, this.data.keep);
+      }
+      const latest = this.keptStickies.find(k => k.id === item.id) || item;
+      this.activeKeptId = latest.id;
+      this._isDirty = false;
+      this._lastInputMs = 0;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      this.data = {
+        text: latest.text,
+        createdAt: latest.createdAt || latest.updatedAt || Date.now(),
+        expiresAt: 0,
+        keep: true,
+        durationHours: dur,
+        updatedAt: latest.updatedAt || Date.now()
+      };
+      if (ta) ta.value = latest.text;
+      this.renderKeptRow();
+      this.renderButton();
+      this.syncModalUI(true);
     },
     mergeRemote(remote) {
       if (!remote || typeof remote !== "object") return false;
@@ -13580,7 +13667,15 @@ Content-Type: application/json
       if (b2) b2.classList.toggle("is-active", !this.data.keep && dur === 2);
       if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
       if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
-      if (bKeep) bKeep.classList.toggle("is-active", this.data.keep);
+      if (bKeep) {
+        const maxKept = window.StudioCore.MAX_KEPT_STICKIES;
+        const isFull = Array.isArray(this.keptStickies) && this.keptStickies.length >= maxKept && !this.activeKeptId;
+        bKeep.disabled = isFull;
+        bKeep.setAttribute("aria-disabled", isFull ? "true" : "false");
+        bKeep.title = isFull ? `All ${maxKept} kept slots are full — delete or un-keep one first.` : "Keep this sticky note";
+        bKeep.classList.toggle("is-full", isFull);
+        bKeep.classList.toggle("is-active", Boolean(this.activeKeptId || (this.data.keep && !isFull)));
+      }
       if (cd) {
         const nextCd = this.data.keep
           ? "Kept"
@@ -13593,18 +13688,46 @@ Content-Type: application/json
       const rawText = ta ? String(ta.value || "").slice(0, 160) : String(this.data.text || "");
       const now = Date.now();
       const hasContent = rawText.trim().length > 0;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       if (mode === "keep") {
-        const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
-        this.data = {
-          text: rawText,
-          createdAt: hasContent ? (this.data.createdAt || now) : 0,
-          expiresAt: hasContent ? (this.data.expiresAt || (now + dur * 3600000)) : 0,
-          keep: true,
-          durationHours: dur,
-          updatedAt: now
-        };
+        if (!hasContent) {
+          this.activeKeptId = null;
+          this.data = { text: "", createdAt: 0, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+        } else if (this.activeKeptId) {
+          const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
+          if (existing) {
+            existing.text = rawText;
+            existing.updatedAt = now;
+          } else {
+            this.keptStickies.unshift({ id: this.activeKeptId, text: rawText, createdAt: now, updatedAt: now });
+          }
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+          this.data = { text: rawText, createdAt: this.data.createdAt || now, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+        } else {
+          const maxKept = window.StudioCore.MAX_KEPT_STICKIES;
+          if (this.keptStickies.length >= maxKept) {
+            this.toastMsg(`${maxKept} kept stickies max — tap one to edit or delete.`);
+            this.renderKeptRow();
+            return;
+          }
+          const newId = this.genKeptId();
+          this.keptStickies.unshift({ id: newId, text: rawText, createdAt: now, updatedAt: now });
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+          this.activeKeptId = newId;
+          this.data = { text: rawText, createdAt: now, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+        }
       } else {
         const hours = [2, 12, 24].includes(Number(mode)) ? Number(mode) : 24;
+        if (this.activeKeptId) {
+          const oldId = this.activeKeptId;
+          this.keptStickies = this.keptStickies.filter(k => k.id !== oldId);
+          this.recordTombstone(oldId);
+          this.activeKeptId = null;
+        }
         this.data = {
           text: rawText,
           createdAt: hasContent ? (this.data.createdAt || now) : 0,
@@ -13616,6 +13739,7 @@ Content-Type: application/json
       }
       this.persist(true);
       this._isDirty = false;
+      this.renderKeptRow();
       this.renderButton();
       this.syncModalUI(false);
     },
@@ -13625,7 +13749,21 @@ Content-Type: application/json
       const hasContent = text.trim().length > 0;
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
-      if (!hasContent) {
+      if (this.activeKeptId) {
+        if (hasContent) {
+          const item = this.keptStickies.find(k => k.id === this.activeKeptId);
+          if (item) {
+            item.text = text;
+            item.updatedAt = now;
+          } else {
+            this.keptStickies.unshift({ id: this.activeKeptId, text, createdAt: now, updatedAt: now });
+          }
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+        }
+        this.data = { text, createdAt: this.data.createdAt || now, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+      } else if (!hasContent) {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: nextKeep, durationHours: dur, updatedAt: now };
       } else {
         const isFresh = !this.hasText();
@@ -13641,6 +13779,7 @@ Content-Type: application/json
       if (!taNow || String(taNow.value || "").slice(0, 160) === this.data.text) {
         this._isDirty = false;
       }
+      this.renderKeptRow();
       this.renderButton();
       this.syncModalUI(false);
     },
@@ -14103,10 +14242,17 @@ Content-Type: application/json
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
       this._isDirty = false;
       this._lastInputMs = 0;
+      if (this.activeKeptId) {
+        const oldId = this.activeKeptId;
+        this.keptStickies = this.keptStickies.filter(k => k.id !== oldId);
+        this.recordTombstone(oldId);
+        this.activeKeptId = null;
+      }
       this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
       const ta = document.getElementById("wbTextarea");
       if (ta) ta.value = "";
       this.persist(true);
+      this.renderKeptRow();
       this.renderButton();
       this.syncModalUI(true);
       if (typeof showToast === "function") showToast("Sticky cleared.");
@@ -14118,6 +14264,7 @@ Content-Type: application/json
     open() {
       this._isDirty = false;
       this.checkExpiry(true);
+      this.renderKeptRow();
       this.syncModalUI(true);
       const bd = document.getElementById("whiteboardModalBackdrop");
       if (bd) bd.classList.remove("hidden");
