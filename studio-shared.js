@@ -1,4 +1,4 @@
-/* STUDIO Shared Core (v46)
+/* STUDIO Shared Core (v47)
  * Single source of truth for escaping, storage, timestamps, Sticky normalization,
  * STUDIO polish/transcription POST client, calendar dedupe, private feed fetching,
  * zero-loop version.json auto-refresh, and liquid ripple theme wave transition.
@@ -759,9 +759,15 @@
   }
 
 
-  const MAX_KEPT_STICKIES = 4;
+  const MAX_KEPT_STICKIES_MOBILE = 4;
+  const MAX_KEPT_STICKIES_DESKTOP = 10;
+  const MAX_KEPT_STICKIES = MAX_KEPT_STICKIES_MOBILE;
+  function getKeptCap(isDesktop) {
+    return isDesktop ? MAX_KEPT_STICKIES_DESKTOP : MAX_KEPT_STICKIES_MOBILE;
+  }
 
-  function normalizeKeptStickies(arr) {
+  function normalizeKeptStickies(arr, maxCap) {
+    const cap = Number.isFinite(maxCap) && maxCap > 0 ? maxCap : MAX_KEPT_STICKIES_DESKTOP;
     if (!Array.isArray(arr)) return [];
     const byId = new Map();
     for (let i = 0; i < arr.length; i++) {
@@ -784,7 +790,7 @@
     }
     return Array.from(byId.values())
       .sort((a, b) => (b.updatedAt - a.updatedAt) || (b.createdAt - a.createdAt))
-      .slice(0, MAX_KEPT_STICKIES);
+      .slice(0, cap);
   }
 
   function isKeptStickyTombstoned(item, deletedIds) {
@@ -797,13 +803,14 @@
     return updTs <= delTs;
   }
 
-  function mergeKeptStickies(localArr, remoteArr, deletedIds) {
+  function mergeKeptStickies(localArr, remoteArr, deletedIds, maxCap) {
+    const cap = Number.isFinite(maxCap) && maxCap > 0 ? maxCap : MAX_KEPT_STICKIES_DESKTOP;
     const del = (deletedIds && typeof deletedIds === "object") ? deletedIds : {};
     const map = new Map();
-    normalizeKeptStickies(remoteArr).forEach((item) => {
+    normalizeKeptStickies(remoteArr, cap).forEach((item) => {
       if (!isKeptStickyTombstoned(item, del)) map.set(item.id, item);
     });
-    normalizeKeptStickies(localArr).forEach((item) => {
+    normalizeKeptStickies(localArr, cap).forEach((item) => {
       if (isKeptStickyTombstoned(item, del)) return;
       const prev = map.get(item.id);
       if (!prev || item.updatedAt >= prev.updatedAt) {
@@ -812,7 +819,7 @@
     });
     return Array.from(map.values())
       .sort((a, b) => (b.updatedAt - a.updatedAt) || (b.createdAt - a.createdAt))
-      .slice(0, MAX_KEPT_STICKIES);
+      .slice(0, cap);
   }
 
   function animateKeptStickyPullOff(sourceBtn, item) {
@@ -876,36 +883,121 @@
     } catch {}
   }
 
-  function renderKeptStickiesRow(containerEl, items, activeId, onSelect) {
+  function renderKeptStickiesRow(containerEl, items, activeId, onSelect, options) {
     if (!containerEl) return;
-    const list = normalizeKeptStickies(items);
+    const opts = options || {};
+    const maxCap = Number.isFinite(opts.maxCap) && opts.maxCap > 0 ? opts.maxCap : MAX_KEPT_STICKIES_MOBILE;
+    const list = normalizeKeptStickies(items, maxCap);
     if (!list.length) {
       containerEl.classList.add("hidden");
+      containerEl.classList.remove("is-multi-row");
       containerEl.innerHTML = "";
       containerEl.removeAttribute("data-count");
       return;
     }
     containerEl.classList.remove("hidden");
+    containerEl.classList.toggle("is-multi-row", Boolean(opts.isDesktop && list.length > 5));
     containerEl.setAttribute("data-count", String(list.length));
-    containerEl.style.setProperty("--wb-kept-max", String(MAX_KEPT_STICKIES));
+    containerEl.style.setProperty("--wb-kept-max", String(opts.isDesktop ? Math.min(5, maxCap) : maxCap));
     containerEl.innerHTML = "";
-    list.forEach((item) => {
+    list.forEach((item, idx) => {
+      const isDesktopOnly = Boolean(opts.showDesktopOnlyBadge && idx >= MAX_KEPT_STICKIES_MOBILE);
       const btn = document.createElement("button");
       const isActive = Boolean(activeId && item.id === activeId);
       btn.type = "button";
-      btn.className = "studio-wb-kept-card" + (isActive ? " is-active" : "");
+      btn.className = "studio-wb-kept-card" + (isActive ? " is-active" : "") + (isDesktopOnly ? " is-desktop-only" : "");
       btn.setAttribute("role", "listitem");
       btn.setAttribute("data-kept-id", item.id);
+      if (isDesktopOnly) btn.setAttribute("data-desktop-only", "true");
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-      btn.setAttribute("aria-label", `Kept sticky: ${item.text}`);
-      btn.title = item.text;
+      btn.setAttribute("aria-label", isDesktopOnly ? `Kept sticky (Desktop only): ${item.text}` : `Kept sticky: ${item.text}`);
+      btn.title = isDesktopOnly ? `${item.text} (Desktop only — first ${MAX_KEPT_STICKIES_MOBILE} sync to mobile)` : item.text;
+
       const span = document.createElement("span");
       span.className = "studio-wb-kept-preview";
       span.textContent = item.text;
       btn.appendChild(span);
+
+      if (isDesktopOnly) {
+        const badge = document.createElement("span");
+        badge.className = "studio-wb-desk-badge";
+        badge.textContent = "Desk";
+        badge.setAttribute("aria-hidden", "true");
+        btn.appendChild(badge);
+      }
+
+      if (typeof opts.onPinOut === "function") {
+        const pinBtn = document.createElement("span");
+        pinBtn.className = "studio-wb-kept-pin";
+        pinBtn.setAttribute("role", "button");
+        pinBtn.setAttribute("tabindex", "0");
+        pinBtn.setAttribute("aria-label", "Pull duplicate onto desktop");
+        pinBtn.title = "Pull duplicate onto desktop";
+        pinBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 0-2H8a1 1 0 0 0 0 2 1 1 0 0 1 1 1z"/></svg>';
+        pinBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          opts.onPinOut(item, null);
+        });
+        pinBtn.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.stopPropagation();
+            e.preventDefault();
+            opts.onPinOut(item, null);
+          }
+        });
+        btn.appendChild(pinBtn);
+
+        // Pointer drag-out to drop a duplicate anywhere on the desktop page
+        let startX = 0, startY = 0, dragging = false, ghost = null;
+        const onMove = (ev) => {
+          const dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+          if (!dragging && dist > 18) {
+            dragging = true;
+            ghost = document.createElement("div");
+            ghost.className = "studio-wb-drag-ghost";
+            ghost.textContent = item.text;
+            document.body.appendChild(ghost);
+          }
+          if (dragging && ghost) {
+            ghost.style.left = ev.clientX + "px";
+            ghost.style.top = ev.clientY + "px";
+          }
+        };
+        const onUp = (ev) => {
+          window.removeEventListener("pointermove", onMove, true);
+          window.removeEventListener("pointerup", onUp, true);
+          window.removeEventListener("pointercancel", onUp, true);
+          if (dragging) {
+            btn.dataset.skipNextClick = "1";
+            setTimeout(() => { delete btn.dataset.skipNextClick; }, 60);
+            if (ghost) { ghost.remove(); ghost = null; }
+            const rRow = containerEl.getBoundingClientRect();
+            const droppedOutsideRow = ev.clientY < rRow.top - 12 || ev.clientY > rRow.bottom + 12 || ev.clientX < rRow.left - 12 || ev.clientX > rRow.right + 12;
+            if (droppedOutsideRow) {
+              opts.onPinOut(item, {
+                x: Math.max(12, Math.round(ev.pageX - 98)),
+                y: Math.max(12, Math.round(ev.pageY - 22)),
+              });
+            }
+          }
+        };
+        btn.addEventListener("pointerdown", (e) => {
+          if (e.target && e.target.closest && e.target.closest(".studio-wb-kept-pin")) return;
+          if (e.button !== 0 && e.pointerType === "mouse") return;
+          startX = e.clientX;
+          startY = e.clientY;
+          dragging = false;
+          window.addEventListener("pointermove", onMove, true);
+          window.addEventListener("pointerup", onUp, true);
+          window.addEventListener("pointercancel", onUp, true);
+        });
+      }
+
       if (typeof onSelect === "function") {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
+          if (btn.dataset.skipNextClick) return;
           animateKeptStickyPullOff(btn, item);
           onSelect(item);
         });
@@ -931,7 +1023,10 @@
     normalizeSticky,
     isStickyExpired,
     formatStickyCountdown,
+    MAX_KEPT_STICKIES_MOBILE,
+    MAX_KEPT_STICKIES_DESKTOP,
     MAX_KEPT_STICKIES,
+    getKeptCap,
     normalizeKeptStickies,
     mergeKeptStickies,
     renderKeptStickiesRow,
