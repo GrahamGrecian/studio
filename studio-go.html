@@ -4146,9 +4146,9 @@
     }
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=32">
-  <script src="./studio-shared.js?v=32"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T20:42:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=33">
+  <script src="./studio-shared.js?v=33"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T20:47:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
   <div class="go-feed-ticker" id="goFeedTicker" role="region" aria-label="STUDIO Feed">
@@ -8033,5 +8033,96 @@ Content-Type: application/json
   DriveSync.initUI();
 })();
 </script>
+
+<script id="goScrollLockScript">
+(function () {
+  let rafId = 0;
+
+  function computeContentHeight() {
+    const appEl = document.querySelector(".app");
+    const tickerEl = document.getElementById("goFeedTicker");
+    const tickerH = tickerEl && tickerEl.offsetParent !== null ? tickerEl.getBoundingClientRect().height : 0;
+    if (!appEl) return document.documentElement.scrollHeight;
+
+    // Measure actual bottom of visible children inside .app (not stretched flex:1 height)
+    const appStyle = window.getComputedStyle(appEl);
+    const padBottom = parseFloat(appStyle.paddingBottom) || 0;
+    const padTop = parseFloat(appStyle.paddingTop) || 0;
+    let totalChildrenH = 0;
+    let visibleCount = 0;
+    const gap = parseFloat(appStyle.rowGap || appStyle.gap) || 0;
+    for (const child of appEl.children) {
+      const cs = window.getComputedStyle(child);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.position === "fixed" || cs.position === "absolute") continue;
+      totalChildrenH += child.getBoundingClientRect().height;
+      visibleCount += 1;
+    }
+    if (visibleCount > 1) totalChildrenH += gap * (visibleCount - 1);
+    return tickerH + padTop + totalChildrenH + padBottom;
+  }
+
+  function applyScrollLock() {
+    rafId = 0;
+    const doc = document.documentElement;
+    const body = document.body;
+    if (!body) return;
+    const vpH = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+    const contentH = computeContentHeight();
+    const needsScroll = contentH > (vpH + 1);
+    doc.classList.toggle("go-scroll-locked", !needsScroll);
+    body.classList.toggle("go-scroll-locked", !needsScroll);
+    doc.classList.toggle("go-scroll-unlocked", needsScroll);
+    body.classList.toggle("go-scroll-unlocked", needsScroll);
+    if (!needsScroll && (window.scrollY > 0 || doc.scrollTop > 0)) {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function schedule() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(applyScrollLock);
+  }
+
+  window.syncGoScrollLock = schedule;
+
+  function init() {
+    applyScrollLock();
+    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("orientationchange", schedule, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", schedule, { passive: true });
+    }
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(schedule);
+      const targets = [
+        document.querySelector(".app"),
+        document.getElementById("panelMe"),
+        document.getElementById("panelAssistant"),
+        document.getElementById("listMe"),
+        document.getElementById("listAssistant"),
+        document.getElementById("goalsPreview"),
+        document.getElementById("goFeedTicker"),
+      ];
+      targets.forEach(el => { if (el) ro.observe(el); });
+    }
+    if (typeof MutationObserver === "function") {
+      const mo = new MutationObserver(schedule);
+      ["listMe", "listAssistant", "goalsPreview", "listTabsSwitch"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "data-active-tab", "open", "style"] });
+      });
+    }
+    const tabs = document.getElementById("listTabsSwitch");
+    if (tabs) tabs.addEventListener("click", () => setTimeout(schedule, 60));
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();
+</script>
+
 </body>
 </html>
