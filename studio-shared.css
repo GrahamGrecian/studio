@@ -1,4 +1,4 @@
-/* STUDIO Shared Design Tokens & Primitives (v30)
+/* STUDIO Shared Design Tokens & Primitives (v32)
  * Loaded by both desktop STUDIO (index.html / studio.html) and mobile STUDIO Go (studio-go.html).
  * Zero duplicate overrides — app-specific layouts stay in each app's stylesheet.
  */
@@ -25,13 +25,328 @@
   border: 0;
 }
 
+/* ── Desktop Full-Screen 6-Module Tasks View ── */
+.tasks-fs-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  color: var(--studio-blue);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.tasks-fs-trigger:hover,
+.tasks-fs-trigger:focus-visible {
+  background: rgba(96, 165, 250, 0.14);
+  border-color: var(--studio-blue);
+  outline: none;
+}
+html[data-theme="day"] .tasks-fs-trigger {
+  border-color: rgba(30, 95, 212, 0.35);
+  color: var(--studio-blue-day);
+}
+html[data-theme="day"] .tasks-fs-trigger:hover,
+html[data-theme="day"] .tasks-fs-trigger:focus-visible {
+  background: rgba(30, 95, 212, 0.1);
+  border-color: var(--studio-blue-day);
+}
+
+.tasks-fs-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 20px;
+  box-sizing: border-box;
+  background: #000000;
+  color: #f1f5f9;
+  overflow: hidden;
+}
+.tasks-fs-overlay.hidden {
+  display: none !important;
+}
+html[data-theme="day"] .tasks-fs-overlay {
+  background: #f2f5fb;
+  color: #182235;
+}
+
+.tasks-fs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  flex: 0 0 auto;
+}
+.tasks-fs-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tasks-fs-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.tasks-fs-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: var(--studio-radius-pill);
+  border: 1px solid rgba(255, 224, 102, 0.42);
+  color: var(--studio-yellow);
+  background: rgba(255, 224, 102, 0.08);
+}
+html[data-theme="day"] .tasks-fs-pill {
+  border-color: rgba(158, 107, 0, 0.3);
+  color: #7A4F00;
+  background: #FFF199;
+}
+.tasks-fs-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tasks-fs-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: #0a0a0a;
+  color: var(--studio-blue);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+}
+.tasks-fs-close:hover {
+  background: rgba(96, 165, 250, 0.14);
+}
+html[data-theme="day"] .tasks-fs-close {
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--studio-blue-day);
+  border-color: rgba(30, 95, 212, 0.36);
+}
+
+.tasks-fs-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 1060px) {
+  .tasks-fs-overlay { overflow-y: auto; }
+  .tasks-fs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(220px, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .tasks-fs-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+  }
+}
+
+.tasks-fs-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 16px;
+  padding: 14px;
+  box-sizing: border-box;
+  background: #050505;
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  overflow: hidden;
+}
+html[data-theme="day"] .tasks-fs-card {
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(30, 95, 212, 0.18);
+  box-shadow: 0 8px 24px rgba(24, 34, 53, 0.06);
+}
+.tasks-fs-card.is-empty {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  border-color: rgba(96, 165, 250, 0.25);
+  background: rgba(96, 165, 250, 0.03);
+}
+html[data-theme="day"] .tasks-fs-card.is-empty {
+  border-color: rgba(30, 95, 212, 0.24);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.tasks-fs-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex: 0 0 auto;
+}
+.tasks-fs-card-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tasks-fs-card-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--studio-blue);
+  flex: 0 0 auto;
+}
+html[data-theme="day"] .tasks-fs-card-count {
+  color: var(--studio-blue-day);
+}
+
+.tasks-fs-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+.tasks-fs-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+html[data-theme="day"] .tasks-fs-item {
+  background: rgba(242, 245, 251, 0.85);
+  border-color: rgba(24, 34, 53, 0.08);
+}
+.tasks-fs-item.is-done .tasks-fs-item-text {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.tasks-fs-check {
+  width: 16px;
+  height: 16px;
+  accent-color: #FFE066;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+html[data-theme="day"] .tasks-fs-check {
+  accent-color: var(--studio-blue-day);
+}
+.tasks-fs-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  word-break: break-word;
+  cursor: text;
+}
+.tasks-fs-item-del {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.5;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+.tasks-fs-item-del:hover {
+  opacity: 1;
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.14);
+}
+.tasks-fs-add-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  flex: 0 0 auto;
+}
+.tasks-fs-add-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  background: #0d0d0d;
+  color: #f1f5f9;
+  border: 1px solid rgba(96, 165, 250, 0.3);
+  outline: none;
+}
+.tasks-fs-add-input:focus {
+  border-color: var(--studio-yellow);
+}
+html[data-theme="day"] .tasks-fs-add-input {
+  background: #ffffff;
+  color: #182235;
+  border-color: rgba(24, 34, 53, 0.18);
+}
+html[data-theme="day"] .tasks-fs-add-input:focus {
+  border-color: var(--studio-blue-day);
+}
+.tasks-fs-add-btn {
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 224, 102, 0.45);
+  background: rgba(255, 224, 102, 0.12);
+  color: var(--studio-yellow);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+html[data-theme="day"] .tasks-fs-add-btn {
+  border-color: rgba(158, 107, 0, 0.35);
+  background: #FFF199;
+  color: #1d1a10;
+}
+.tasks-fs-empty-btn {
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: var(--studio-blue);
+  border: 1px dashed rgba(96, 165, 250, 0.5);
+}
+html[data-theme="day"] .tasks-fs-empty-btn {
+  color: var(--studio-blue-day);
+  border-color: rgba(30, 95, 212, 0.42);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wb-trash-btn,
   .wb-mic-btn,
   .wb-mic-icon,
   .go-wb-trash-btn,
   .go-wb-mic-btn,
-  .go-wb-mic-icon {
+  .go-wb-mic-icon,
+  .tasks-fs-trigger {
     transition: none !important;
     animation: none !important;
   }
