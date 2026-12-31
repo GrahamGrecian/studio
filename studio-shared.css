@@ -538,11 +538,11 @@ html.studio-wave-liquid::view-transition-new(root) {
   flex: 1 1 0;
   min-width: 0;
   max-width: min(118px, calc(100% / var(--wb-kept-max, 4) - 6px));
-  min-height: 64px;
-  max-height: 78px;
-  padding: 9px 9px 10px;
-  /* Flat adhesive top edge, gently curled bottom paper corners */
-  border-radius: 3px 3px 10px 10px;
+  min-height: 68px;
+  max-height: 82px;
+  padding: 8px 8px 10px;
+  /* Crisp unrounded Post-it corners; paper face lives on ::before (z-index:-1), shadow on ::after (z-index:-2) */
+  border-radius: 0;
   box-sizing: border-box;
   cursor: pointer;
   display: flex;
@@ -552,17 +552,31 @@ html.studio-wave-liquid::view-transition-new(root) {
   font-family: inherit;
   font-size: 11px;
   font-weight: 500;
-  line-height: 1.28;
+  line-height: 1.3;
   transform-origin: center top;
   transform: rotate(var(--kept-tilt, 0deg));
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
-  background: linear-gradient(180deg, #131007 0%, #0c0a04 100%);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  background: transparent;
   color: #FEF9C3;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
+  z-index: 1;
+}
+/* Crisp opaque square paper face behind text (z-index: -1) and strictly in front of shadow (z-index: -2) */
+.studio-wb-kept-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #131007 0%, #0c0a04 100%);
   border: 1.5px solid rgba(255, 224, 102, 0.44);
   border-top-color: rgba(255, 224, 102, 0.62);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-  overflow: visible;
-  z-index: 1;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  z-index: -1;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 /* Whisper-subtle alternating wall tilts */
 .studio-wb-kept-card:nth-child(1) { --kept-tilt: -1.4deg; }
@@ -570,63 +584,69 @@ html.studio-wave-liquid::view-transition-new(root) {
 .studio-wb-kept-card:nth-child(3) { --kept-tilt: -0.7deg; }
 .studio-wb-kept-card:nth-child(4) { --kept-tilt: 1.2deg; }
 
-/* Bottom-edge lifted wall shadow peeking out under bottom left/right corners */
+/* Bottom-edge lifted wall shadow strictly UNDERNEATH the note face (z-index: -2) */
 .studio-wb-kept-card::after {
   content: "";
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: -4px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(255, 224, 102, 0.28) 0%, rgba(0, 0, 0, 0.55) 62%, transparent 100%);
+  left: 5px;
+  right: 5px;
+  bottom: -6px;
+  height: 11px;
+  border-radius: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 224, 102, 0.24) 0%, rgba(0, 0, 0, 0.58) 62%, transparent 100%);
   filter: blur(4px);
-  transform: skewX(-2deg) scaleY(0.85);
+  transform: scaleY(0.85);
   opacity: 0.85;
   pointer-events: none;
-  z-index: -1;
+  z-index: -2;
   transition: transform 0.2s ease, opacity 0.2s ease, bottom 0.2s ease;
 }
 
 .studio-wb-kept-card:hover {
   transform: translateY(-3px) rotate(0deg) scale(1.03);
-  border-color: rgba(255, 224, 102, 0.85);
   z-index: 3;
 }
+.studio-wb-kept-card:hover::before {
+  border-color: rgba(255, 224, 102, 0.85);
+}
 .studio-wb-kept-card:hover::after {
-  bottom: -7px;
+  bottom: -9px;
   opacity: 1;
-  transform: skewX(-2deg) scaleY(1.08);
+  transform: scaleY(1.05);
 }
 .studio-wb-kept-card:active {
   transform: translateY(-1px) rotate(0deg) scale(0.98);
 }
 .studio-wb-kept-card.is-active {
+  z-index: 2;
+}
+.studio-wb-kept-card.is-active::before {
   border-width: 2px;
   border-color: #FFE066;
-  box-shadow: 0 0 0 2px rgba(255, 224, 102, 0.36), 0 0 16px rgba(255, 224, 102, 0.26);
-  z-index: 2;
+  box-shadow: 0 0 0 2px rgba(255, 224, 102, 0.36), 0 0 14px rgba(255, 224, 102, 0.22);
 }
 
 html[data-theme="day"] .studio-wb-kept-card {
-  background: linear-gradient(180deg, #FFF4A8 0%, #FFF08F 76%, #FCE76B 100%);
   color: #1d1a10;
+}
+html[data-theme="day"] .studio-wb-kept-card::before {
+  background: linear-gradient(180deg, #FFF5AD 0%, #FFF08F 82%, #FBE56A 100%);
   border: 1.5px solid rgba(158, 107, 0, 0.24);
   border-top-color: rgba(158, 107, 0, 0.38);
-  box-shadow: 0 1px 1px rgba(29, 26, 16, 0.08);
+  box-shadow: 0 1px 1px rgba(29, 26, 16, 0.06);
 }
 html[data-theme="day"] .studio-wb-kept-card::after {
   background: linear-gradient(90deg, rgba(64, 48, 12, 0.28) 0%, rgba(64, 48, 12, 0.14) 50%, rgba(64, 48, 12, 0.30) 100%);
-  filter: blur(4.5px);
+  filter: blur(4px);
   opacity: 0.72;
 }
-html[data-theme="day"] .studio-wb-kept-card:hover {
+html[data-theme="day"] .studio-wb-kept-card:hover::before {
   border-color: rgba(158, 107, 0, 0.56);
 }
-html[data-theme="day"] .studio-wb-kept-card.is-active {
+html[data-theme="day"] .studio-wb-kept-card.is-active::before {
   border-width: 2px;
   border-color: #1d1a10;
-  box-shadow: 0 0 0 2px rgba(246, 201, 69, 0.9), 0 6px 14px rgba(29, 26, 16, 0.14);
+  box-shadow: 0 0 0 2px rgba(246, 201, 69, 0.9);
 }
 
 .studio-wb-kept-preview {
@@ -637,6 +657,10 @@ html[data-theme="day"] .studio-wb-kept-card.is-active {
   text-overflow: ellipsis;
   word-break: break-word;
   width: 100%;
+  line-height: 1.3;
+  max-height: 3.9em;
+  position: relative;
+  z-index: 1;
 }
 
 /* Temporary FLIP clone for pull-off-and-enlarge transition */
@@ -647,7 +671,7 @@ html[data-theme="day"] .studio-wb-kept-card.is-active {
   box-sizing: border-box;
   margin: 0;
   padding: 12px 14px;
-  border-radius: 3px 3px 12px 12px;
+  border-radius: 0;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
@@ -689,17 +713,21 @@ html[data-theme="day"] .studio-wb-pull-clone {
   padding-bottom: 4px;
 }
 #whiteboardModalBackdrop.is-kb-open .studio-wb-kept-card {
-  min-height: 44px;
-  max-height: 52px;
-  padding: 6px 7px;
-  font-size: 10px;
-  border-radius: 3px 3px 8px 8px;
+  min-height: 54px;
+  max-height: 62px;
+  padding: 7px 7px 8px;
+  font-size: 10.5px;
+  line-height: 1.28;
+  border-radius: 0;
 }
 #whiteboardModalBackdrop.is-kb-open .studio-wb-kept-preview {
   -webkit-line-clamp: 2;
+  line-height: 1.28;
+  max-height: 2.56em;
 }
 @media (prefers-reduced-motion: reduce) {
   .studio-wb-kept-card,
+  .studio-wb-kept-card::before,
   .studio-wb-kept-card::after,
   .studio-wb-editor-landing {
     transition: none !important;
@@ -803,7 +831,7 @@ html[data-theme="day"] .studio-wb-kept-pin {
   width: 148px;
   min-height: 78px;
   padding: 10px 11px;
-  border-radius: 3px 3px 12px 12px;
+  border-radius: 0;
   pointer-events: none;
   z-index: 100000;
   box-sizing: border-box;
@@ -842,48 +870,65 @@ html[data-theme="day"] .studio-wb-drag-ghost {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  border-radius: 3px 3px 12px 12px;
+  border-radius: 0;
   transform-origin: center top;
   transform: rotate(var(--pin-rot, -0.8deg));
-  background: linear-gradient(180deg, #141107 0%, #0c0a04 100%);
+  background: transparent;
   color: #FEF9C3;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  isolation: isolate;
+  user-select: none;
+}
+.studio-pinned-note::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, #141107 0%, #0c0a04 100%);
   border: 1.5px solid rgba(255, 224, 102, 0.52);
   border-top-color: rgba(255, 224, 102, 0.72);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  z-index: -1;
   transition: box-shadow 0.16s ease, border-color 0.16s ease;
-  user-select: none;
 }
 .studio-pinned-note::after {
   content: "";
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -6px;
-  height: 16px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(255, 224, 102, 0.24) 0%, rgba(0, 0, 0, 0.62) 60%, transparent 100%);
+  left: 8px;
+  right: 8px;
+  bottom: -7px;
+  height: 14px;
+  border-radius: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 224, 102, 0.22) 0%, rgba(0, 0, 0, 0.6) 62%, transparent 100%);
   filter: blur(5px);
   pointer-events: none;
-  z-index: -1;
+  z-index: -2;
 }
 .studio-pinned-note.is-dragging {
   z-index: 50;
+}
+.studio-pinned-note.is-dragging::before {
   box-shadow: 0 18px 34px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 224, 102, 0.26);
   border-color: #FFE066;
 }
 html[data-theme="day"] .studio-pinned-note {
-  background: linear-gradient(180deg, #FFF5AD 0%, #FFF08F 76%, #FCE76B 100%);
   color: #1d1a10;
+}
+html[data-theme="day"] .studio-pinned-note::before {
+  background: linear-gradient(180deg, #FFF5AD 0%, #FFF08F 82%, #FBE56A 100%);
   border: 1.5px solid rgba(158, 107, 0, 0.26);
   border-top-color: rgba(158, 107, 0, 0.44);
-  box-shadow: 0 2px 4px rgba(29, 26, 16, 0.10);
+  box-shadow: 0 2px 4px rgba(29, 26, 16, 0.08);
 }
 html[data-theme="day"] .studio-pinned-note::after {
   background: linear-gradient(90deg, rgba(64, 48, 12, 0.3) 0%, rgba(64, 48, 12, 0.12) 50%, rgba(64, 48, 12, 0.32) 100%);
   filter: blur(5px);
   opacity: 0.78;
 }
-html[data-theme="day"] .studio-pinned-note.is-dragging {
+html[data-theme="day"] .studio-pinned-note.is-dragging::before {
   box-shadow: 0 18px 34px rgba(29, 26, 16, 0.24);
   border-color: rgba(158, 107, 0, 0.55);
 }
@@ -975,7 +1020,7 @@ html[data-theme="day"] .studio-pinned-grip {
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   gap: 9px;
-  padding: 5px 6px 12px;
+  padding: 5px 6px 15px;
   margin-bottom: 0;
   touch-action: pan-x;
 }
@@ -1009,7 +1054,7 @@ html[data-theme="day"] .studio-pinned-grip {
   min-height: 58px;
   max-height: 76px;
   padding: 6px;
-  border-radius: 3px 3px 10px 10px;
+  border-radius: 0;
   border: 1.5px dashed rgba(255, 224, 102, 0.52);
   background: rgba(255, 224, 102, 0.08);
   color: rgba(255, 224, 102, 0.92);
@@ -1048,10 +1093,10 @@ html[data-theme="day"] .studio-wb-kept-new:hover {
   scroll-snap-align: start;
 }
 #whiteboardModalBackdrop.is-kb-open .studio-wb-kept-new {
-  min-height: 44px;
-  max-height: 52px;
+  min-height: 54px;
+  max-height: 62px;
   padding: 4px;
-  border-radius: 3px 3px 8px 8px;
+  border-radius: 0;
 }
 #whiteboardModalBackdrop.is-kb-open .studio-wb-kept-row.is-mobile-scroll .studio-wb-kept-new {
   flex: 0 0 46px;
