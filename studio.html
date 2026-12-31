@@ -6332,8 +6332,9 @@
     }
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=30">
-  <script src="./studio-shared.js?v=30"></script>
+  <link rel="stylesheet" href="./studio-shared.css?v=32">
+  <script src="./studio-shared.js?v=32"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T20:42:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -6562,7 +6563,12 @@
           <h2 class="section-title">Tasks</h2>
           <span class="section-count" id="overallProgressLabel">0 / 0 tasks done</span>
         </div>
-        <button type="button" id="btnResetCompleted" class="btn-ghost btn-sm">Uncheck All?</button>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" id="btnResetCompleted" class="btn-ghost btn-sm">Uncheck All?</button>
+          <button type="button" id="btnExpandTasksFull" class="tasks-fs-trigger" aria-label="Expand tasks full screen" title="Full-screen 6-module Tasks view">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+        </div>
       </div>
       <div class="goals-grid" id="goalsGrid"></div>
     </section>
@@ -8456,7 +8462,12 @@
   }
 
   /* ---------------- Goal Cards ---------------- */
+  window.__studioGetGoals = function () { return state.goals; };
+  window.__studioRecordDeletedId = function (id) { if (Array.isArray(state.deletedIds) && !state.deletedIds.includes(id)) state.deletedIds.push(id); };
+  window.__studioSaveAndRenderGoals = function () { saveState(); renderGoals(); };
   function renderGoals() {
+    const _fsOv = document.getElementById("tasksFullscreenOverlay");
+    if (_fsOv && !_fsOv.classList.contains("hidden") && typeof window.renderTasksFullscreen === "function") setTimeout(() => window.renderTasksFullscreen(), 0);
     const grid = document.getElementById("goalsGrid");
     let totalTasks = 0;
     let totalDone = 0;
@@ -14238,6 +14249,229 @@ Content-Type: application/json
 
   init();
   initSlidingSegmentedControls();
+})();
+</script>
+
+<!-- Full-Screen 6-Module Tasks View -->
+<div class="tasks-fs-overlay hidden" id="tasksFullscreenOverlay" role="dialog" aria-modal="true" aria-label="Full-screen Tasks">
+  <div class="tasks-fs-header">
+    <div class="tasks-fs-title-wrap">
+      <h2 class="tasks-fs-title">Tasks</h2>
+      <span class="tasks-fs-pill" id="tasksFsProgressPill">0 / 0 done</span>
+    </div>
+    <div class="tasks-fs-header-actions">
+      <button type="button" class="tasks-fs-close" id="btnCloseTasksFull" aria-label="Exit full-screen Tasks">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        <span>Exit</span>
+      </button>
+    </div>
+  </div>
+  <div class="tasks-fs-grid" id="tasksFsGrid"></div>
+</div>
+<script>
+(function () {
+  const MAX_SLOTS = 6;
+  const overlay = document.getElementById("tasksFullscreenOverlay");
+  const grid = document.getElementById("tasksFsGrid");
+  const pill = document.getElementById("tasksFsProgressPill");
+  const openBtn = document.getElementById("btnExpandTasksFull");
+  const closeBtn = document.getElementById("btnCloseTasksFull");
+  if (!overlay || !grid || !openBtn || !closeBtn) return;
+
+  function esc(s) {
+    return window.StudioCore ? window.StudioCore.escapeHtml(s) : String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  function getLiveGoals() {
+    try {
+      if (typeof window.__studioGetGoals === "function") {
+        const live = window.__studioGetGoals();
+        if (Array.isArray(live)) return live;
+      }
+      if (typeof state !== "undefined" && state && Array.isArray(state.goals)) return state.goals;
+      const saved = window.StudioCore ? window.StudioCore.readJsonStorage("startup_desk_v1", null) : null;
+      return saved && Array.isArray(saved.goals) ? saved.goals : [];
+    } catch { return []; }
+  }
+
+  function persistAndRefresh() {
+    try {
+      if (typeof window.__studioSaveAndRenderGoals === "function") {
+        window.__studioSaveAndRenderGoals();
+      } else if (typeof state !== "undefined") {
+        try { localStorage.setItem("startup_desk_v1", JSON.stringify(state)); } catch {}
+        if (typeof DriveSync !== "undefined" && DriveSync && typeof DriveSync.schedulePush === "function") DriveSync.schedulePush();
+      }
+    } catch {}
+    render();
+  }
+
+  function render() {
+    const goals = getLiveGoals();
+    let total = 0, done = 0;
+    goals.forEach(g => {
+      const tasks = Array.isArray(g.tasks) ? g.tasks : [];
+      total += tasks.length;
+      done += tasks.filter(t => t && t.done).length;
+    });
+    if (pill) pill.textContent = `${done} / ${total} done`;
+
+    const slotsHtml = [];
+    for (let i = 0; i < MAX_SLOTS; i++) {
+      const goal = goals[i];
+      if (!goal) {
+        slotsHtml.push(`
+          <div class="tasks-fs-card is-empty" data-fs-slot="${i}">
+            <button type="button" class="tasks-fs-empty-btn" data-fs-add-module="1">+ Add Module</button>
+          </div>`);
+        continue;
+      }
+      const tasks = Array.isArray(goal.tasks) ? goal.tasks : [];
+      const gDone = tasks.filter(t => t && t.done).length;
+      const itemsHtml = tasks.map(t => `
+        <div class="tasks-fs-item ${t.done ? "is-done" : ""}" data-fs-goal="${esc(goal.id)}" data-fs-task="${esc(t.id)}">
+          <input type="checkbox" class="tasks-fs-check" ${t.done ? "checked" : ""} aria-label="Toggle ${esc(t.text)}">
+          <span class="tasks-fs-item-text" title="Double-click to edit">${esc(t.text)}</span>
+          <button type="button" class="tasks-fs-item-del" aria-label="Delete task" title="Delete task">&times;</button>
+        </div>`).join("");
+
+      slotsHtml.push(`
+        <div class="tasks-fs-card" data-fs-goal="${esc(goal.id)}">
+          <div class="tasks-fs-card-head">
+            <h3 class="tasks-fs-card-title">${esc(goal.title || "Untitled Module")}</h3>
+            <span class="tasks-fs-card-count">${gDone}/${tasks.length}</span>
+          </div>
+          <div class="tasks-fs-list">${itemsHtml || '<div style="font-size:12px; opacity:0.55; padding:6px 2px;">No tasks yet.</div>'}</div>
+          <form class="tasks-fs-add-form" data-fs-add-form="${esc(goal.id)}">
+            <input type="text" class="tasks-fs-add-input" placeholder="Add task..." maxlength="120" aria-label="New task in ${esc(goal.title || "module")}">
+            <button type="submit" class="tasks-fs-add-btn" aria-label="Add task">+</button>
+          </form>
+        </div>`);
+    }
+    grid.innerHTML = slotsHtml.join("");
+  }
+
+  function openFs() {
+    render();
+    overlay.classList.remove("hidden");
+  }
+  function closeFs() {
+    overlay.classList.add("hidden");
+  }
+
+  openBtn.addEventListener("click", openFs);
+  closeBtn.addEventListener("click", closeFs);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !overlay.classList.contains("hidden")) {
+      closeFs();
+    }
+  });
+
+  grid.addEventListener("change", (e) => {
+    const chk = e.target.closest(".tasks-fs-check");
+    if (!chk) return;
+    const item = chk.closest(".tasks-fs-item");
+    if (!item) return;
+    const goal = getLiveGoals().find(g => g.id === item.dataset.fsGoal);
+    const task = goal && (goal.tasks || []).find(t => t.id === item.dataset.fsTask);
+    if (!task) return;
+    task.done = Boolean(chk.checked);
+    persistAndRefresh();
+  });
+
+  grid.addEventListener("click", (e) => {
+    const delBtn = e.target.closest(".tasks-fs-item-del");
+    if (delBtn) {
+      const item = delBtn.closest(".tasks-fs-item");
+      const goal = item && getLiveGoals().find(g => g.id === item.dataset.fsGoal);
+      if (!goal) return;
+      const tid = item.dataset.fsTask;
+      goal.tasks = (goal.tasks || []).filter(t => t.id !== tid);
+      if (typeof window.__studioRecordDeletedId === "function") {
+        window.__studioRecordDeletedId(tid);
+      } else if (typeof state !== "undefined" && state && Array.isArray(state.deletedIds) && !state.deletedIds.includes(tid)) {
+        state.deletedIds.push(tid);
+      }
+      persistAndRefresh();
+      return;
+    }
+    const addModBtn = e.target.closest("[data-fs-add-module]");
+    if (addModBtn) {
+      const card = addModBtn.closest(".tasks-fs-card");
+      if (!card) return;
+      card.innerHTML = `
+        <form class="tasks-fs-add-form" data-fs-new-module-form="1" style="width:100%; max-width:240px;">
+          <input type="text" class="tasks-fs-add-input" placeholder="Module name..." maxlength="48" aria-label="New module name">
+          <button type="submit" class="tasks-fs-add-btn" aria-label="Create module">+</button>
+        </form>`;
+      const inp = card.querySelector("input");
+      if (inp) inp.focus();
+    }
+  });
+
+  grid.addEventListener("dblclick", (e) => {
+    const txt = e.target.closest(".tasks-fs-item-text");
+    if (!txt) return;
+    const item = txt.closest(".tasks-fs-item");
+    const goal = item && getLiveGoals().find(g => g.id === item.dataset.fsGoal);
+    const task = goal && (goal.tasks || []).find(t => t.id === item.dataset.fsTask);
+    if (!task) return;
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.className = "tasks-fs-add-input";
+    inp.style.height = "26px";
+    inp.value = task.text || "";
+    inp.maxLength = 120;
+    txt.replaceWith(inp);
+    inp.focus();
+    inp.select();
+    let saved = false;
+    const finish = (commit) => {
+      if (saved) return;
+      saved = true;
+      if (commit && inp.value.trim()) {
+        task.text = inp.value.trim().slice(0, 120);
+        persistAndRefresh();
+      } else {
+        render();
+      }
+    };
+    inp.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+      else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener("blur", () => finish(true));
+  });
+
+  grid.addEventListener("submit", (e) => {
+    const addForm = e.target.closest("[data-fs-add-form]");
+    if (addForm) {
+      e.preventDefault();
+      const inp = addForm.querySelector(".tasks-fs-add-input");
+      const text = inp ? inp.value.trim() : "";
+      if (!text) return;
+      const goal = getLiveGoals().find(g => g.id === addForm.dataset.fsAddForm);
+      if (!goal) return;
+      if (!Array.isArray(goal.tasks)) goal.tasks = [];
+      goal.tasks.push({ id: "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6), text: text.slice(0, 120), done: false });
+      persistAndRefresh();
+      return;
+    }
+    const modForm = e.target.closest("[data-fs-new-module-form]");
+    if (modForm) {
+      e.preventDefault();
+      const inp = modForm.querySelector(".tasks-fs-add-input");
+      const title = inp ? inp.value.trim() : "";
+      if (!title) { render(); return; }
+      const goals = getLiveGoals();
+      goals.push({ id: "goal-" + Date.now().toString(36), title: title.slice(0, 48), color: "#60A5FA", tasks: [] });
+      persistAndRefresh();
+    }
+  });
+
+  window.openTasksFullscreen = openFs;
+  window.closeTasksFullscreen = closeFs;
+  window.renderTasksFullscreen = render;
 })();
 </script>
 </body>
