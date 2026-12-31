@@ -2864,8 +2864,10 @@
   }
   .go-drop-note.hidden { display: none; }
   .go-dropzone-rect {
-    width: 100%;
-    height: 112px;
+    width: min(68vw, 240px);
+    height: min(68vw, 240px);
+    max-width: 100%;
+    margin: 0 auto;
     border-radius: 16px;
     border: 1.5px dashed rgba(38, 62, 104, 0.28);
     background: rgba(255, 255, 255, 0.42);
@@ -2874,7 +2876,16 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+    transition: width 0.28s ease, height 0.28s ease, border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+  }
+  .go-dropzone-rect.has-files {
+    width: 100%;
+    height: 112px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .go-dropzone-rect {
+      transition: none !important;
+    }
   }
   .go-dropzone-rect:hover,
   .go-dropzone-rect.is-dragover {
@@ -5053,6 +5064,14 @@ Content-Type: application/json
       if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
       return (n / 1048576).toFixed(1) + " MB";
     },
+    isVisibleFile(f) {
+      if (!f || !f.id) return false;
+      if (f.size !== undefined && f.size !== null && f.size !== "" && Number(f.size) === 0) return false;
+      return true;
+    },
+    visibleFiles() {
+      return (Array.isArray(this.files) ? this.files : []).filter(f => this.isVisibleFile(f));
+    },
     async _extractDriveError(res, fallback) {
       let detail = "";
       try {
@@ -5174,7 +5193,7 @@ Content-Type: application/json
       const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,size,mimeType,createdTime,appProperties)&orderBy=createdTime%20desc&pageSize=30`);
       if (res.status === 401 || !res.ok) return;
       const data = await res.json();
-      this.files = Array.isArray(data.files) ? data.files : [];
+      this.files = (Array.isArray(data.files) ? data.files : []).filter(f => this.isVisibleFile(f));
       this.render();
     },
     async uploadFiles(driveSync, fileInput) {
@@ -5252,7 +5271,7 @@ Content-Type: application/json
               throw new Error(await this._extractDriveError(mediaRes, `Upload media failed for ${snap.name}`));
             }
             const uploaded = await mediaRes.json();
-            this.files.unshift(uploaded);
+            if (this.isVisibleFile(uploaded)) this.files.unshift(uploaded);
             uploadedCount++;
           } catch (fileErr) {
             if (stubId) {
@@ -5305,18 +5324,21 @@ Content-Type: application/json
       }
     },
     async deleteFile(driveSync, fileId) {
-      if (!driveSync.hasValidToken()) return;
+      const targetId = String(fileId || "").trim();
+      if (!targetId || !driveSync || !driveSync.hasValidToken()) return;
       try {
-        await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
-        this.files = this.files.filter(f => f.id !== fileId);
+        const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(targetId)}`, { method: "DELETE" });
+        if (!res.ok && res.status !== 404) throw new Error(`Delete failed (${res.status})`);
+        this.files = this.files.filter(f => String(f && f.id || "") !== targetId);
         this.render();
         UI.toast("Removed from Drop");
       } catch (err) {
-        UI.toast("Could not remove file");
+        UI.toast(err && err.message ? err.message : "Could not remove file");
       }
     },
     render() {
-      const hasWaiting = this.files.length > 0;
+      const shownFiles = this.visibleFiles();
+      const hasWaiting = shownFiles.length > 0;
       const dot = document.getElementById("goDropDot");
       if (dot) dot.classList.toggle("hidden", !hasWaiting);
       const clipBtn = document.getElementById("btnOpenDrop");
@@ -5326,7 +5348,10 @@ Content-Type: application/json
       if (authNote) authNote.classList.toggle("hidden", connected);
       const dz = document.getElementById("goDropzoneBtn");
       const plus = document.getElementById("goDropzonePlus");
-      if (dz) dz.classList.toggle("is-uploading", this.uploading);
+      if (dz) {
+        dz.classList.toggle("is-uploading", this.uploading);
+        dz.classList.toggle("has-files", hasWaiting);
+      }
       if (plus) plus.textContent = this.uploading ? "…" : "+";
       const list = document.getElementById("goDropFileList");
       if (!list) return;
@@ -5334,11 +5359,11 @@ Content-Type: application/json
         list.innerHTML = "";
         return;
       }
-      if (!this.files.length) {
+      if (!shownFiles.length) {
         list.innerHTML = `<div class="go-drop-empty">No waiting files</div>`;
         return;
       }
-      list.innerHTML = this.files.map(f => {
+      list.innerHTML = shownFiles.map(f => {
         const safeName = String(f.name || "file").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
         const safeId = String(f.id || "").replace(/"/g, "&quot;");
         return `<div class="go-drop-row">
