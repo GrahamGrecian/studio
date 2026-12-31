@@ -7387,6 +7387,7 @@
         renderGoals();
         showToast("Next Action pinned.");
       } else if (action === "delete-task") {
+        if (typeof DriveSync !== "undefined") DriveSync.recordDeleted(task.id);
         goal.tasks = goal.tasks.filter(t => t.id !== task.id);
         if (goal.pinnedTaskId === task.id) goal.pinnedTaskId = null;
         saveState();
@@ -7785,6 +7786,7 @@
         const target = arr.find(b => b.id === blockId);
         const gcalId = (target && target.gcalEventId) || rowGcalId;
         const calId = (target && target.calendarId) || rowCalId || STUDIO_CONFIG.calendarId || "primary";
+        if (typeof DriveSync !== "undefined") DriveSync.recordDeleted(blockId);
         state.dayOverrides[dateKey] = arr.filter(b => b.id !== blockId && (!gcalId || b.gcalEventId !== gcalId));
         if (gcalId) CalendarSync.removeCachedEvent(dateKey, gcalId);
         saveState();
@@ -8117,6 +8119,7 @@
       } else if (action === "edit") {
         openPrepModal(item, "single");
       } else if (action === "delete") {
+        if (typeof DriveSync !== "undefined") DriveSync.recordDeleted(item.id);
         state.prepQueue = state.prepQueue.filter(p => p.id !== item.id);
         if (openFollowUpId === item.id) openFollowUpId = null;
         saveState();
@@ -10108,10 +10111,49 @@ Content-Type: application/json
       if (!res.ok) throw new Error("Could not create prep.json in Drive.");
       return res.json();
     },
-    mergePrepQueue(localArr, remoteArr) {
+    tombstoneMaxAgeMs: 30 * 24 * 60 * 60 * 1000,
+    recordDeleted(id) {
+      if (!id) return;
+      if (!state.deletedIds || typeof state.deletedIds !== "object") state.deletedIds = {};
+      state.deletedIds[String(id)] = new Date().toISOString();
+    },
+    pruneDeletedIds(rawMap) {
+      const out = {};
+      if (!rawMap || typeof rawMap !== "object") return out;
+      const cutoff = Date.now() - this.tombstoneMaxAgeMs;
+      Object.keys(rawMap).forEach(id => {
+        const ts = Date.parse(rawMap[id] || 0) || 0;
+        if (ts > cutoff) out[id] = new Date(ts).toISOString();
+      });
+      return out;
+    },
+    mergeDeletedIds(localMap, remoteMap) {
+      const merged = {};
+      [remoteMap, localMap].forEach(src => {
+        if (!src || typeof src !== "object") return;
+        Object.keys(src).forEach(id => {
+          const ts = Date.parse(src[id] || 0) || 0;
+          const prev = merged[id] ? (Date.parse(merged[id]) || 0) : 0;
+          if (ts > prev) merged[id] = new Date(ts).toISOString();
+        });
+      });
+      return this.pruneDeletedIds(merged);
+    },
+    isTombstoned(item, deletedIds) {
+      if (!item || !item.id || !deletedIds) return false;
+      const delIso = deletedIds[item.id];
+      if (!delIso) return false;
+      const delTs = Date.parse(delIso) || 0;
+      const updTs = Date.parse(item.updatedAt || 0) || 0;
+      return updTs <= delTs;
+    },
+    mergePrepQueue(localArr, remoteArr, deletedIds = {}) {
       const map = new Map();
-      (remoteArr || []).map(normalizePrepRecord).filter(Boolean).forEach(item => map.set(item.id, item));
+      (remoteArr || []).map(normalizePrepRecord).filter(Boolean).forEach(item => {
+        if (!this.isTombstoned(item, deletedIds)) map.set(item.id, item);
+      });
       (localArr || []).map(normalizePrepRecord).filter(Boolean).forEach(item => {
+        if (this.isTombstoned(item, deletedIds)) return;
         const prev = map.get(item.id);
         if (!prev) {
           map.set(item.id, item);
@@ -10131,6 +10173,7 @@ Content-Type: application/json
       remoteUserTasks.forEach(rt => {
         if (!rt || !rt.title) return;
         const tid = String(rt.id || uid("me"));
+        if (this.isTombstoned({ id: tid, updatedAt: rt.updatedAt }, state.deletedIds)) return;
         const title = String(rt.title).trim();
         if (!title) return;
         if (allKnownIds.has(tid)) {
@@ -10172,7 +10215,7 @@ Content-Type: application/json
           }
         });
         out[dateKey] = Array.from(byId.values())
-          .filter(x => !x.deleted)
+          .filter(x => !x.deleted && !this.isTombstoned(x, state.deletedIds))
           .sort((a, b) => (a.startMin || 0) - (b.startMin || 0));
       });
       return out;
@@ -10189,7 +10232,8 @@ Content-Type: application/json
         userTasks,
         goals: (state.goals || []).map(g => ({ id: g.id, title: g.title, subtitle: g.subtitle || "", doneCount: (g.tasks || []).filter(t => t.done).length, totalCount: (g.tasks || []).length })),
         notes: "",
-        scheduleOverrides: (state.dayOverrides && typeof state.dayOverrides === "object") ? state.dayOverrides : {}
+        scheduleOverrides: (state.dayOverrides && typeof state.dayOverrides === "object") ? state.dayOverrides : {},
+        deletedIds: this.pruneDeletedIds(state.deletedIds)
       };
     },
     async syncNow() {
@@ -10198,6 +10242,7 @@ Content-Type: application/json
         return;
       }
       if (this.busy) return;
+      if (this.pushTimer) { clearTimeout(this.pushTimer); this.pushTimer = null; }
       this.busy = true;
       this.lastSyncAttemptMs = Date.now();
       this.setStatus("syncing", "Syncing…", "Pulling & merging STUDIO Sync/prep.json…");
@@ -10234,10 +10279,14 @@ Content-Type: application/json
           }
         }
         if (remoteParsed) {
+          const remoteDeleted = (!Array.isArray(remoteParsed) && remoteParsed.deletedIds && typeof remoteParsed.deletedIds === "object")
+            ? remoteParsed.deletedIds
+            : {};
+          state.deletedIds = this.mergeDeletedIds(state.deletedIds, remoteDeleted);
           const remoteQueue = Array.isArray(remoteParsed)
             ? remoteParsed
             : (Array.isArray(remoteParsed.assistantQueue) ? remoteParsed.assistantQueue : (Array.isArray(remoteParsed.prepQueue) ? remoteParsed.prepQueue : []));
-          state.prepQueue = this.mergePrepQueue(state.prepQueue, remoteQueue);
+          state.prepQueue = this.mergePrepQueue(state.prepQueue, remoteQueue, state.deletedIds);
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.userTasks)) {
             this.mergeUserTasksIntoGoals(remoteParsed.userTasks);
           }

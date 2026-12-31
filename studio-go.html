@@ -2518,7 +2518,8 @@
         userTasks: state.userTasks.map(i => this.normalizeUserTask(i)).filter(Boolean),
         goals: Array.isArray(state.goals) ? state.goals : [],
         notes: typeof state.notes === "string" ? state.notes : "",
-        scheduleOverrides: (state.scheduleOverrides && typeof state.scheduleOverrides === "object") ? state.scheduleOverrides : {}
+        scheduleOverrides: (state.scheduleOverrides && typeof state.scheduleOverrides === "object") ? state.scheduleOverrides : {},
+        deletedIds: DriveSync.pruneDeletedIds(state.deletedIds)
       };
     },
     parseImport(parsed) {
@@ -2547,7 +2548,10 @@
         notes: typeof parsed.notes === "string" ? parsed.notes : null,
         scheduleOverrides: (parsed.scheduleOverrides && typeof parsed.scheduleOverrides === "object" && !Array.isArray(parsed.scheduleOverrides))
           ? parsed.scheduleOverrides
-          : null
+          : null,
+        deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
+          ? parsed.deletedIds
+          : {}
       };
     }
   };
@@ -2585,7 +2589,8 @@
         ],
         goals: [],
         notes: "",
-        scheduleOverrides: {}
+        scheduleOverrides: {},
+        deletedIds: {}
       };
     },
     load() {
@@ -2609,6 +2614,9 @@
           notes: typeof parsed.notes === "string" ? parsed.notes : "",
           scheduleOverrides: (parsed.scheduleOverrides && typeof parsed.scheduleOverrides === "object" && !Array.isArray(parsed.scheduleOverrides))
             ? parsed.scheduleOverrides
+            : {},
+          deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
+            ? parsed.deletedIds
             : {}
         };
       } catch (e) {
@@ -2835,6 +2843,7 @@
       Store.save(state);
       UI.render();
     } else if (action === "delete") {
+      DriveSync.recordDeleted(id);
       if (listName === "assistant") state.assistantQueue = state.assistantQueue.filter(t => t.id !== id);
       else state.userTasks = state.userTasks.filter(t => t.id !== id);
       Store.save(state);
@@ -2846,6 +2855,7 @@
         const idx = state.assistantQueue.findIndex(t => t.id === id);
         if (idx !== -1) {
           const [item] = state.assistantQueue.splice(idx, 1);
+          DriveSync.recordDeleted(item.id);
           state.userTasks.unshift({ id: SyncCodec.uid("me"), title: item.title, done: item.status === "done", updatedAt: now });
           UI.toast("Moved to My Tasks");
         }
@@ -2853,6 +2863,7 @@
         const idx = state.userTasks.findIndex(t => t.id === id);
         if (idx !== -1) {
           const [item] = state.userTasks.splice(idx, 1);
+          DriveSync.recordDeleted(item.id);
           state.assistantQueue.unshift({
             id: SyncCodec.uid("prep"),
             title: item.title,
@@ -2900,6 +2911,7 @@
         const id = activeCard.dataset.id;
         activeInner.style.transform = "translateX(-110%)";
         setTimeout(() => {
+          DriveSync.recordDeleted(id);
           if (listName === "assistant") state.assistantQueue = state.assistantQueue.filter(t => t.id !== id);
           else state.userTasks = state.userTasks.filter(t => t.id !== id);
           Store.save(state);
@@ -3276,10 +3288,49 @@ Content-Type: application/json
       if (!res.ok) throw new Error("Failed to create prep.json in Drive.");
       return res.json();
     },
-    mergeItems(localArr, remoteArr, normalizeFn) {
+    tombstoneMaxAgeMs: 30 * 24 * 60 * 60 * 1000,
+    recordDeleted(id) {
+      if (!id) return;
+      if (!state.deletedIds || typeof state.deletedIds !== "object") state.deletedIds = {};
+      state.deletedIds[String(id)] = new Date().toISOString();
+    },
+    pruneDeletedIds(rawMap) {
+      const out = {};
+      if (!rawMap || typeof rawMap !== "object") return out;
+      const cutoff = Date.now() - this.tombstoneMaxAgeMs;
+      Object.keys(rawMap).forEach(id => {
+        const ts = Date.parse(rawMap[id] || 0) || 0;
+        if (ts > cutoff) out[id] = new Date(ts).toISOString();
+      });
+      return out;
+    },
+    mergeDeletedIds(localMap, remoteMap) {
+      const merged = {};
+      [remoteMap, localMap].forEach(src => {
+        if (!src || typeof src !== "object") return;
+        Object.keys(src).forEach(id => {
+          const ts = Date.parse(src[id] || 0) || 0;
+          const prev = merged[id] ? (Date.parse(merged[id]) || 0) : 0;
+          if (ts > prev) merged[id] = new Date(ts).toISOString();
+        });
+      });
+      return this.pruneDeletedIds(merged);
+    },
+    isTombstoned(item, deletedIds) {
+      if (!item || !item.id || !deletedIds) return false;
+      const delIso = deletedIds[item.id];
+      if (!delIso) return false;
+      const delTs = Date.parse(delIso) || 0;
+      const updTs = Date.parse(item.updatedAt || 0) || 0;
+      return updTs <= delTs;
+    },
+    mergeItems(localArr, remoteArr, normalizeFn, deletedIds = {}) {
       const map = new Map();
-      remoteArr.map(i => normalizeFn(i)).filter(Boolean).forEach(item => map.set(item.id, item));
+      remoteArr.map(i => normalizeFn(i)).filter(Boolean).forEach(item => {
+        if (!this.isTombstoned(item, deletedIds)) map.set(item.id, item);
+      });
       localArr.map(i => normalizeFn(i)).filter(Boolean).forEach(item => {
+        if (this.isTombstoned(item, deletedIds)) return;
         const prev = map.get(item.id);
         if (!prev) {
           map.set(item.id, item);
@@ -3313,7 +3364,7 @@ Content-Type: application/json
           }
         });
         const merged = Array.from(byId.values())
-          .filter(x => !x.deleted)
+          .filter(x => !x.deleted && !this.isTombstoned(x, state.deletedIds))
           .sort((a, b) => (a.startMin || 0) - (b.startMin || 0));
         if (merged.length > 0) out[dateKey] = merged;
       });
@@ -3325,6 +3376,7 @@ Content-Type: application/json
         return;
       }
       if (this.busy) return;
+      if (this.pushTimer) { clearTimeout(this.pushTimer); this.pushTimer = null; }
       this.busy = true;
       this.lastSyncAttemptMs = Date.now();
       this.setStatus("syncing", "Syncing…", "Pulling & merging prep.json…");
@@ -3367,8 +3419,9 @@ Content-Type: application/json
 
         if (remoteParsed) {
           const remote = SyncCodec.parseImport(remoteParsed);
-          state.assistantQueue = this.mergeItems(state.assistantQueue, remote.assistantQueue, i => SyncCodec.normalizeAssistantItem(i));
-          state.userTasks = this.mergeItems(state.userTasks, remote.userTasks, i => SyncCodec.normalizeUserTask(i));
+          state.deletedIds = this.mergeDeletedIds(state.deletedIds, remote.deletedIds);
+          state.assistantQueue = this.mergeItems(state.assistantQueue, remote.assistantQueue, i => SyncCodec.normalizeAssistantItem(i), state.deletedIds);
+          state.userTasks = this.mergeItems(state.userTasks, remote.userTasks, i => SyncCodec.normalizeUserTask(i), state.deletedIds);
           if (remote.goals && remote.goals.length > 0 && state.goals.length === 0) state.goals = remote.goals;
           if (remote.notes && !state.notes) state.notes = remote.notes;
           if (remote.scheduleOverrides) {
@@ -3529,12 +3582,14 @@ Content-Type: application/json
   bindSwipeDelete(listM);
 
   document.getElementById("btnClearDoneAssistant").addEventListener("click", () => {
+    state.assistantQueue.filter(t => t.status === "done").forEach(t => DriveSync.recordDeleted(t.id));
     state.assistantQueue = state.assistantQueue.filter(t => t.status !== "done");
     Store.save(state);
     UI.render();
     UI.toast("Cleared completed items");
   });
   document.getElementById("btnClearDoneMe").addEventListener("click", () => {
+    state.userTasks.filter(t => t.done).forEach(t => DriveSync.recordDeleted(t.id));
     state.userTasks = state.userTasks.filter(t => !t.done);
     Store.save(state);
     UI.render();
@@ -4256,7 +4311,10 @@ Content-Type: application/json
         } else if (act === "delete") {
           const idx = arr.findIndex(x => x.id === id || (gcalId && x.gcalEventId === gcalId));
           if (idx >= 0) {
+            DriveSync.recordDeleted(arr[idx].id);
             arr[idx] = { ...arr[idx], deleted: true, updatedAt: new Date().toISOString() };
+          } else {
+            DriveSync.recordDeleted(id);
           }
           if (gcalId) CalendarSync.removeCachedEvent(dateKey, gcalId);
           Store.save(state);
