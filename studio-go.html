@@ -1375,6 +1375,173 @@
     color: #182235 !important;
     letter-spacing: -0.015em !important;
   }
+  /* ── 8a-top. Centered Sprint Badge + Modal Tabs (Day Frost + Night AMOLED) ── */
+  .go-sprint-top-slot {
+    display: flex;
+    justify-content: center;
+    padding: 0 0 8px;
+  }
+  .go-sprint-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(59, 130, 246, 0.34);
+    background: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    box-shadow: 0 2px 10px rgba(34, 54, 92, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    color: #1D4ED8;
+    font-family: var(--sans);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
+  }
+  .go-sprint-badge:active { transform: scale(0.96); }
+  .go-sprint-dot {
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 999px;
+    background: #3B82F6;
+    box-shadow: 0 0 6px rgba(59, 130, 246, 0.65);
+    flex-shrink: 0;
+  }
+  html[data-theme="night"] .go-sprint-badge {
+    background: rgba(10, 14, 22, 0.88);
+    border: 1px solid rgba(96, 165, 250, 0.44);
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color: #DCEAFF;
+  }
+  html[data-theme="night"] .go-sprint-dot {
+    background: #60A5FA;
+    box-shadow: 0 0 8px rgba(96, 165, 250, 0.85);
+  }
+  .go-sched-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .go-sched-pane.hidden {
+    display: none !important;
+  }
+  .go-sprint-range {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #5E6F8A;
+    white-space: nowrap;
+  }
+  html[data-theme="night"] .go-sprint-range {
+    color: #8C97A8;
+  }
+  .go-sprint-active-chip {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    color: #0F5132;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.34);
+  }
+  html[data-theme="night"] .go-sprint-active-chip {
+    color: #6EE7B7;
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(52, 211, 153, 0.36);
+  }
+
+  /* ── 8a-0. Compact Brand Stack (STUDIO Go + v1 / Sync pill below) ── */
+  .brand-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    min-width: 0;
+  }
+  .brand-meta-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1;
+  }
+  .brand-stack .schema-pill {
+    font-size: 9.5px;
+    padding: 3px 7px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+  }
+  .brand-stack .sync-status-pill {
+    height: 22px;
+    padding: 0 9px;
+    font-size: 10.5px;
+  }
+
+  /* ── 8a. Header Schedule Capsule Pill (Day Frosted-Cloud + Night AMOLED) ── */
+  .schedule-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.56);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    box-shadow: 0 2px 10px rgba(34, 54, 92, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    color: #182235;
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+  .schedule-pill-btn svg {
+    flex-shrink: 0;
+    opacity: 0.86;
+  }
+  .schedule-pill-btn:hover {
+    background: rgba(255, 255, 255, 0.78);
+    border-color: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(34, 54, 92, 0.12), inset 0 1px 0 #FFFFFF;
+  }
+  .schedule-pill-btn:active {
+    transform: scale(0.96);
+  }
+  html[data-theme="night"] .schedule-pill-btn {
+    background: rgba(14, 17, 24, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color: #F2F5FA;
+  }
+  html[data-theme="night"] .schedule-pill-btn:hover {
+    background: rgba(22, 27, 38, 0.92);
+    border-color: rgba(96, 165, 250, 0.48);
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  html[data-theme="night"] .schedule-pill-btn:active {
+    transform: scale(0.96);
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);
+  }
+  @media (max-width: 390px) {
+    .schedule-pill-btn {
+      padding: 0 10px 0 8px;
+      font-size: 11.5px;
+      gap: 5px;
+    }
+  }
+
   /* ── 8b. Mobile Schedule Sheet (Day Frosted-Cloud + Night AMOLED) ── */
   .sched-sheet-card {
     max-width: 460px !important;
@@ -2230,6 +2397,1046 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   }
 
+  /* ── Inline Circular + Add Button (mirrors left .owner-icon-btn) ── */
+  .capture-card {
+    display: block !important;
+    width: 100% !important;
+    gap: 0 !important;
+  }
+  .capture-input-wrap {
+    position: relative !important;
+    width: 100% !important;
+  }
+  .capture-input-wrap .capture-input {
+    width: 100% !important;
+    padding-right: 52px !important;
+  }
+  .capture-card .btn-add.btn-add-circle {
+    position: absolute !important;
+    right: 7px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 2 !important;
+    cursor: pointer !important;
+    backdrop-filter: blur(14px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(135%) !important;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease !important;
+  }
+  .capture-card .btn-add.btn-add-circle svg {
+    display: block !important;
+    width: 17px !important;
+    height: 17px !important;
+  }
+  /* Day Mode */
+  .capture-card[data-target="assistant"] .btn-add.btn-add-circle {
+    background: rgba(76, 139, 245, 0.16) !important;
+    color: #1E5FD4 !important;
+    border: 1px solid rgba(76, 139, 245, 0.34) !important;
+    box-shadow: 0 3px 10px rgba(76, 139, 245, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+  }
+  .capture-card[data-target="assistant"] .btn-add.btn-add-circle:hover {
+    background: rgba(76, 139, 245, 0.24) !important;
+    border-color: rgba(76, 139, 245, 0.5) !important;
+  }
+  .capture-card[data-target="me"] .btn-add.btn-add-circle {
+    background: rgba(246, 201, 69, 0.20) !important;
+    color: #9E6B00 !important;
+    border: 1px solid rgba(232, 166, 0, 0.42) !important;
+    box-shadow: 0 3px 10px rgba(232, 166, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+  }
+  .capture-card[data-target="me"] .btn-add.btn-add-circle:hover {
+    background: rgba(246, 201, 69, 0.30) !important;
+    border-color: rgba(232, 166, 0, 0.58) !important;
+  }
+  .capture-card .btn-add.btn-add-circle:active {
+    transform: translateY(-50%) scale(0.92) !important;
+  }
+  /* Night Mode (AMOLED hollow core + glowing neon outline) */
+  html[data-theme="night"] .capture-card[data-target="assistant"] .btn-add.btn-add-circle {
+    background: #000000 !important;
+    color: #5B9BFF !important;
+    border: 1.5px solid #5B9BFF !important;
+    box-shadow: 0 0 12px rgba(91, 155, 255, 0.42), inset 0 0 6px rgba(91, 155, 255, 0.14) !important;
+  }
+  html[data-theme="night"] .capture-card[data-target="assistant"] .btn-add.btn-add-circle:hover {
+    background: rgba(91, 155, 255, 0.12) !important;
+    box-shadow: 0 0 16px rgba(91, 155, 255, 0.58), inset 0 0 8px rgba(91, 155, 255, 0.22) !important;
+  }
+  html[data-theme="night"] .capture-card[data-target="me"] .btn-add.btn-add-circle {
+    background: #000000 !important;
+    color: #FFE066 !important;
+    border: 1.5px solid #FFE066 !important;
+    box-shadow: 0 0 12px rgba(255, 224, 102, 0.42), inset 0 0 6px rgba(255, 224, 102, 0.14) !important;
+  }
+  html[data-theme="night"] .capture-card[data-target="me"] .btn-add.btn-add-circle:hover {
+    background: rgba(255, 224, 102, 0.12) !important;
+    box-shadow: 0 0 16px rgba(255, 224, 102, 0.58), inset 0 0 8px rgba(255, 224, 102, 0.22) !important;
+  }
+
+  /* ── Balanced Centered Top Brand Row + Tight Spacing + Wide Schedule/Sprint Row ── */
+  .app {
+    gap: 9px !important;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .lists-wrap {
+    gap: 10px !important;
+  }
+  .go-brand-header {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 0;
+    margin: 0 0 -2px;
+    width: 100%;
+  }
+  .go-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .sync-status-pill.go-sync-dot-btn {
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(255, 255, 255, 0.56) !important;
+    border: 1px solid rgba(255, 255, 255, 0.88) !important;
+    box-shadow: 0 2px 10px rgba(34, 54, 92, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+  }
+  html[data-theme="night"] .sync-status-pill.go-sync-dot-btn {
+    background: rgba(14, 18, 26, 0.84) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  }
+  .sync-status-pill.go-sync-dot-btn .sync-dot {
+    width: 9px !important;
+    height: 9px !important;
+    margin: 0 !important;
+  }
+  .go-brand-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+  }
+  .go-brand-title-group {
+    justify-self: center;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .go-brand-center-title {
+    text-align: center;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .go-brand-v1.schema-pill {
+    font-size: 9.5px;
+    padding: 1.5px 6px;
+    line-height: 1.25;
+    transform: translateY(-1px);
+  }
+  .go-brand-sync-slot {
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+  }
+  .go-brand-sync-slot .sync-status-pill {
+    height: 24px;
+    padding: 0 9px;
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .go-sched-sprint-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+    margin: 0;
+  }
+  .go-sched-sprint-row .schedule-pill-btn {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    font-size: 12.5px;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .go-sched-sprint-row .go-sprint-badge {
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    height: 36px;
+    padding: 0 16px;
+    font-size: 12.5px;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .go-sched-sprint-row #goSprintBadgeText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .go-floating-theme-btn {
+    position: fixed !important;
+    right: 18px !important;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 60 !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(20px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 8px 26px rgba(34, 54, 92, 0.16), inset 0 1px 0 #FFFFFF !important;
+    color: #D97706 !important;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+  }
+  .go-floating-theme-btn:active {
+    transform: scale(0.92) !important;
+  }
+  html[data-theme="night"] .go-floating-theme-btn {
+    background: rgba(12, 16, 24, 0.84) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78), 0 0 14px rgba(96, 165, 250, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    color: #93C5FD !important;
+  }
+  @media (max-width: 390px) {
+    .go-brand-sync-slot .sync-status-pill {
+      padding: 0 7px;
+      font-size: 9.5px;
+      height: 22px;
+    }
+    .go-brand-v1.schema-pill {
+      font-size: 8.5px;
+      padding: 1px 5px;
+    }
+    .go-sched-sprint-row {
+      gap: 8px;
+    }
+    .go-sched-sprint-row .schedule-pill-btn,
+    .go-sched-sprint-row .go-sprint-badge {
+      padding: 0 10px;
+      font-size: 11.5px;
+      height: 34px;
+      gap: 5px;
+    }
+  }
+
+  /* ── Enlarged Capture Field + Unified Bottom-Right Sync/Theme Dock ── */
+  .app {
+    padding-top: max(20px, env(safe-area-inset-top, 0px)) !important;
+  }
+  .capture-input-wrap .capture-input {
+    height: 58px !important;
+    font-size: 16.5px !important;
+    padding: 0 58px 0 58px !important;
+    border-radius: 999px !important;
+  }
+  .owner-icon-btn {
+    left: 8px !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+  .owner-icon-btn svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+  .capture-card .btn-add.btn-add-circle {
+    right: 8px !important;
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+  }
+  .capture-card .btn-add.btn-add-circle svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+  .go-floating-dock {
+    position: fixed !important;
+    right: 16px !important;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 60 !important;
+    display: inline-block !important;
+    width: 70px !important;
+    height: 70px !important;
+    pointer-events: none !important;
+  }
+  .go-floating-dock .go-floating-theme-btn {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    min-height: 46px !important;
+    z-index: 1 !important;
+    pointer-events: auto !important;
+  }
+  .go-floating-dock .sync-status-pill.go-sync-dot-btn {
+    position: absolute !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    z-index: 2 !important;
+    width: 26px !important;
+    min-width: 26px !important;
+    height: 26px !important;
+    min-height: 26px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(255, 255, 255, 0.78) !important;
+    backdrop-filter: blur(18px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 4px 14px rgba(34, 54, 92, 0.16), inset 0 1px 0 #FFFFFF !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    transform-origin: -21px -21px !important;
+    transition: right 0.34s cubic-bezier(0.22, 1, 0.36, 1), bottom 0.34s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s ease, background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease !important;
+  }
+  .go-floating-dock .sync-status-pill.go-sync-dot-btn:active .sync-dot {
+    transform: scale(0.85);
+  }
+  html[data-theme="night"] .go-floating-dock .sync-status-pill.go-sync-dot-btn {
+    background: rgba(12, 16, 24, 0.86) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.8), 0 0 10px rgba(96, 165, 250, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  .go-floating-dock .sync-status-pill.go-sync-dot-btn.is-connected,
+  html[data-theme="night"] .go-floating-dock .sync-status-pill.go-sync-dot-btn.is-connected {
+    right: 12px !important;
+    bottom: 12px !important;
+    transform-origin: -9px -9px !important;
+    background: transparent !important;
+    border-color: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .go-floating-dock .sync-status-pill.go-sync-dot-btn .sync-dot {
+    width: 10px !important;
+    height: 10px !important;
+    margin: 0 !important;
+    transition: transform 0.14s ease !important;
+  }
+  @keyframes goSyncDotOrbit {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .go-floating-dock .sync-status-pill.go-sync-dot-btn.is-orbiting {
+    animation: goSyncDotOrbit 1s cubic-bezier(0.45, 0, 0.2, 1) 1;
+    will-change: transform;
+  }
+  /* ── STUDIO Go Paperclip & Minimal Drop Sheet ── */
+  .go-capture-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  .go-capture-bar-row .capture-card {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .go-drop-clip-btn {
+    position: relative;
+    flex: 0 0 54px;
+    width: 54px;
+    height: 58px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.90);
+    background-color: rgba(255, 255, 255, 0.46);
+    background-image: radial-gradient(rgba(38, 62, 104, 0.08) 0.9px, transparent 0.9px);
+    background-size: 14px 14px;
+    background-blend-mode: multiply;
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    box-shadow: var(--shadow-cloud);
+    color: #182235;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .go-drop-clip-btn:active {
+    transform: scale(0.94);
+  }
+  html[data-theme="night"] .go-drop-clip-btn {
+    background-color: rgba(8, 10, 14, 0.78);
+    background-image: radial-gradient(rgba(255, 255, 255, 0.04) 0.9px, transparent 0.9px);
+    background-blend-mode: normal;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.72), 0 6px 20px rgba(0, 0, 0, 0.55);
+    color: #E8F0FE;
+  }
+  .go-drop-dot {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #F6C945;
+    box-shadow: 0 0 8px rgba(246, 201, 69, 0.85);
+    border: 1.5px solid #FFFFFF;
+  }
+  html[data-theme="night"] .go-drop-dot {
+    background: #FFE066;
+    box-shadow: 0 0 10px rgba(255, 224, 102, 0.95);
+    border-color: #000000;
+  }
+  .go-drop-dot.hidden { display: none; }
+  .go-drop-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 4px;
+  }
+  .go-drop-note {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 4px 8px;
+  }
+  .go-drop-note.hidden { display: none; }
+  .go-dropzone-rect {
+    width: 100%;
+    height: 112px;
+    border-radius: 16px;
+    border: 1.5px dashed rgba(38, 62, 104, 0.28);
+    background: rgba(255, 255, 255, 0.42);
+    color: #1E5FD4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+  }
+  .go-dropzone-rect:hover,
+  .go-dropzone-rect.is-dragover {
+    border-color: #3B82F6;
+    background: rgba(59, 130, 246, 0.1);
+  }
+  .go-dropzone-rect.is-uploading {
+    opacity: 0.72;
+    pointer-events: none;
+  }
+  html[data-theme="night"] .go-dropzone-rect {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.03);
+    color: #60A5FA;
+  }
+  html[data-theme="night"] .go-dropzone-rect:hover,
+  html[data-theme="night"] .go-dropzone-rect.is-dragover {
+    border-color: #60A5FA;
+    background: rgba(96, 165, 250, 0.1);
+  }
+  .go-dropzone-plus {
+    font-size: 40px;
+    font-weight: 300;
+    line-height: 1;
+    user-select: none;
+  }
+  .go-drop-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .go-drop-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid rgba(38, 62, 104, 0.12);
+    background: rgba(255, 255, 255, 0.56);
+  }
+  html[data-theme="night"] .go-drop-row {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .go-drop-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .go-drop-name {
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .go-drop-size {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .go-drop-dl {
+    border: 1px solid rgba(59, 130, 246, 0.36);
+    background: rgba(59, 130, 246, 0.14);
+    color: #1D4ED8;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  html[data-theme="night"] .go-drop-dl {
+    border-color: rgba(96, 165, 250, 0.45);
+    background: rgba(59, 130, 246, 0.2);
+    color: #DCEAFF;
+  }
+  .go-drop-rm {
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 17px;
+    line-height: 1;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .go-drop-rm:hover {
+    color: #EF4444;
+    background: rgba(239, 68, 68, 0.12);
+  }
+  .go-drop-empty {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 6px 0;
+  }
+
+  /* ── Blue (dormant) / Yellow (active) Drop paperclip & badge ── */
+  .go-drop-clip-btn {
+    color: #1E5FD4;
+  }
+  html[data-theme="night"] .go-drop-clip-btn {
+    color: #5B9BFF;
+  }
+  .go-drop-clip-btn.has-waiting {
+    color: #9E6B00;
+    border-color: rgba(246, 201, 69, 0.55);
+    box-shadow: 0 4px 16px rgba(246, 201, 69, 0.22), var(--shadow-cloud);
+  }
+  html[data-theme="night"] .go-drop-clip-btn.has-waiting {
+    color: #FFE066;
+    border-color: rgba(255, 224, 102, 0.52);
+    box-shadow: 0 0 16px rgba(246, 201, 69, 0.22), inset 0 2px 6px rgba(0, 0, 0, 0.72);
+  }
+  #dropModalBackdrop.hidden {
+    display: none !important;
+  }
+
+  /* ── Inline Paperclip Inside 58px Capture Field ── */
+  .capture-input-wrap .capture-input {
+    padding-right: 96px !important;
+  }
+  .go-drop-clip-inline {
+    position: absolute !important;
+    right: 54px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 50% !important;
+    border: none !important;
+    background: transparent !important;
+    color: #1E5FD4 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    z-index: 2 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    transition: color 0.18s ease, background 0.18s ease, transform 0.14s ease !important;
+  }
+  .go-drop-clip-inline:active {
+    transform: translateY(-50%) scale(0.9) !important;
+  }
+  .go-drop-clip-inline:hover {
+    background: rgba(30, 95, 212, 0.1) !important;
+  }
+  html[data-theme="night"] .go-drop-clip-inline {
+    color: #5B9BFF !important;
+  }
+  html[data-theme="night"] .go-drop-clip-inline:hover {
+    background: rgba(91, 155, 255, 0.14) !important;
+  }
+  .go-drop-clip-inline.has-waiting {
+    color: #9E6B00 !important;
+  }
+  html[data-theme="night"] .go-drop-clip-inline.has-waiting {
+    color: #FFE066 !important;
+  }
+  .go-drop-clip-inline .go-drop-dot {
+    top: 6px !important;
+    right: 6px !important;
+    width: 8px !important;
+    height: 8px !important;
+  }
+
+  /* ── Centered Sprint Module w/ Calendar Icon Inside ── */
+  .go-sched-sprint-center {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    margin: 0;
+  }
+  .go-sprint-module {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    border-radius: 999px;
+    border: 1px solid rgba(59, 130, 246, 0.32);
+    background: rgba(255, 255, 255, 0.56);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    box-shadow: 0 2px 10px rgba(34, 54, 92, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    overflow: hidden;
+  }
+  html[data-theme="night"] .go-sprint-module {
+    background: rgba(10, 14, 22, 0.88);
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    box-shadow: 0 0 14px rgba(59, 130, 246, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .go-sprint-cal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 100%;
+    border: none;
+    background: transparent;
+    color: #1E5FD4;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease;
+  }
+  .go-sprint-cal-btn:hover { background: rgba(59, 130, 246, 0.12); }
+  html[data-theme="night"] .go-sprint-cal-btn { color: #5B9BFF; }
+  html[data-theme="night"] .go-sprint-cal-btn:hover { background: rgba(91, 155, 255, 0.14); }
+  .go-sprint-divider {
+    width: 1px;
+    height: 18px;
+    background: rgba(38, 62, 104, 0.18);
+  }
+  html[data-theme="night"] .go-sprint-divider {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .go-sprint-label-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 100%;
+    padding: 0 15px 0 12px;
+    border: none;
+    background: transparent;
+    color: #1D4ED8;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .go-sprint-label-btn:hover { background: rgba(59, 130, 246, 0.08); }
+  html[data-theme="night"] .go-sprint-label-btn { color: #DCEAFF; }
+
+  /* ── Hour-by-Hour Timeline & Flipped Yellow (STUDIO) / Blue (GCal) Colors ── */
+  .go-cal-card {
+    max-width: 520px !important;
+  }
+  .go-tl-add-btn {
+    margin-left: auto;
+    font-weight: 700 !important;
+    min-width: 30px;
+  }
+  .go-tl-legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    padding: 0 2px;
+  }
+  .go-tl-leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .go-tl-leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .go-tl-leg-item.is-studio .go-tl-leg-dot { background: #B97D00; }
+  .go-tl-leg-item.is-gcal .go-tl-leg-dot { background: #1E5FD4; }
+  html[data-theme="night"] .go-tl-leg-item.is-studio .go-tl-leg-dot { background: #FFE066; }
+  html[data-theme="night"] .go-tl-leg-item.is-gcal .go-tl-leg-dot { background: #5B9BFF; }
+
+  .tl-scroll {
+    position: relative;
+    height: min(56vh, 430px);
+    overflow-y: auto;
+    border-radius: 14px;
+    border: 1px solid rgba(38, 62, 104, 0.12);
+    background: rgba(255, 255, 255, 0.42);
+    -webkit-overflow-scrolling: touch;
+  }
+  html[data-theme="night"] .tl-scroll {
+    border-color: rgba(255, 255, 255, 0.1);
+    background: rgba(4, 6, 10, 0.72);
+  }
+  .tl-grid {
+    position: relative;
+    height: 1248px; /* 24h * 52px */
+    width: 100%;
+  }
+  .tl-hour-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 52px;
+    display: flex;
+    align-items: flex-start;
+    border-top: 1px solid rgba(38, 62, 104, 0.09);
+  }
+  html[data-theme="night"] .tl-hour-row {
+    border-top-color: rgba(255, 255, 255, 0.06);
+  }
+  .tl-hour-label {
+    flex: 0 0 46px;
+    width: 46px;
+    padding: 3px 6px 0 0;
+    text-align: right;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-dim);
+    user-select: none;
+  }
+  .tl-hour-slot {
+    flex: 1 1 auto;
+    height: 100%;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .tl-hour-slot:hover {
+    background: rgba(246, 201, 69, 0.1);
+  }
+  .tl-events-layer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 48px;
+    right: 6px;
+    pointer-events: none;
+  }
+  .tl-block {
+    position: absolute;
+    border-radius: 9px;
+    padding: 4px 26px 4px 7px;
+    border: 1px solid rgba(185, 125, 0, 0.45);
+    border-left: 3px solid #B97D00;
+    background: rgba(246, 201, 69, 0.22);
+    color: #4A3200;
+    overflow: hidden;
+    cursor: pointer;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    text-align: left;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .tl-block:active { transform: scale(0.985); }
+  html[data-theme="night"] .tl-block {
+    border-color: rgba(255, 224, 102, 0.36);
+    border-left-color: #FFE066;
+    background: rgba(246, 201, 69, 0.16);
+    color: #FFF4C4;
+  }
+  .tl-block.is-gcal {
+    border-color: rgba(30, 95, 212, 0.4);
+    border-left-color: #1E5FD4;
+    background: rgba(76, 139, 245, 0.18);
+    color: #0F2F6B;
+  }
+  html[data-theme="night"] .tl-block.is-gcal {
+    border-color: rgba(91, 155, 255, 0.38);
+    border-left-color: #5B9BFF;
+    background: rgba(76, 139, 245, 0.18);
+    color: #DCEAFF;
+  }
+  .tl-block-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tl-block-time {
+    font-size: 10px;
+    opacity: 0.8;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .tl-block-edit {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.72;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .tl-block-edit:hover { opacity: 1; background: rgba(255, 255, 255, 0.25); }
+  .tl-now-line {
+    position: absolute;
+    left: 44px;
+    right: 0;
+    height: 2px;
+    background: #F43F5E;
+    box-shadow: 0 0 8px rgba(244, 63, 94, 0.65);
+    z-index: 6;
+    pointer-events: none;
+  }
+  .tl-now-line::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: -3.5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #F43F5E;
+  }
+
+  /* Block Edit Modal & Flipped Destination Toggle */
+  .go-block-edit-card {
+    max-width: 390px !important;
+  }
+  .go-be-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .go-be-dest-toggle,
+  .go-be-scope {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(38, 62, 104, 0.14);
+    background: rgba(255, 255, 255, 0.45);
+  }
+  html[data-theme="night"] .go-be-dest-toggle,
+  html[data-theme="night"] .go-be-scope {
+    border-color: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .go-be-dest-toggle button,
+  .go-be-scope button {
+    border: none;
+    background: transparent;
+    border-radius: 999px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .go-be-dest-toggle button.is-studio.active {
+    background: #F6C945;
+    color: #4A3200;
+    box-shadow: 0 2px 8px rgba(185, 125, 0, 0.28);
+  }
+  html[data-theme="night"] .go-be-dest-toggle button.is-studio.active {
+    background: rgba(246, 201, 69, 0.24);
+    color: #FFE066;
+    box-shadow: inset 0 0 0 1px rgba(255, 224, 102, 0.52);
+  }
+  .go-be-dest-toggle button.is-gcal.active {
+    background: #1E5FD4;
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(30, 95, 212, 0.28);
+  }
+  html[data-theme="night"] .go-be-dest-toggle button.is-gcal.active {
+    background: rgba(76, 139, 245, 0.28);
+    color: #DCEAFF;
+    box-shadow: inset 0 0 0 1px rgba(107, 164, 255, 0.56);
+  }
+  .go-be-scope button.active {
+    background: rgba(246, 201, 69, 0.24);
+    color: #7D5400;
+  }
+  html[data-theme="night"] .go-be-scope button.active {
+    background: rgba(246, 201, 69, 0.2);
+    color: #FFE066;
+  }
+  .go-be-scope.hidden { display: none !important; }
+  .go-be-times {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .go-be-times input { flex: 1; }
+  .go-be-sep { color: var(--text-dim); font-size: 13px; }
+  .go-be-colors {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .go-be-label { font-size: 11.5px; font-weight: 600; color: var(--text-dim); }
+  .go-be-swatches {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .go-be-sw-def {
+    border: 1px solid rgba(38, 62, 104, 0.22);
+    background: transparent;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .go-be-sw-def.active {
+    border-color: #F6C945;
+    box-shadow: 0 0 0 1px #F6C945;
+  }
+  .go-be-sw {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .go-be-sw.active {
+    border-color: #FFFFFF;
+    box-shadow: 0 0 0 2px #1E5FD4;
+  }
+  .go-be-color-input {
+    width: 26px;
+    height: 26px;
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+  }
+  .go-be-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .go-be-del {
+    margin-right: auto;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    background: rgba(239, 68, 68, 0.12);
+    color: #DC2626;
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  html[data-theme="night"] .go-be-del { color: #FCA5A5; }
+  .go-be-del.hidden { display: none !important; }
+  .go-phase-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    border: 1px solid rgba(38, 62, 104, 0.12);
+    border-left: 3px solid #B97D00;
+    background: rgba(255, 255, 255, 0.56);
+  }
+  html[data-theme="night"] .go-phase-row {
+    border-color: rgba(255, 255, 255, 0.1);
+    border-left-color: #FFE066;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .go-phase-actions { display: inline-flex; align-items: center; gap: 4px; }
+  .go-icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .go-icon-btn:hover { color: var(--text); background: rgba(128, 128, 128, 0.14); }
+  .go-icon-btn.is-del:hover { color: #EF4444; background: rgba(239, 68, 68, 0.12); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .go-floating-dock .sync-status-pill.go-sync-dot-btn.is-orbiting {
+      animation: none !important;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tabs-slider,
     .tab-btn,
@@ -2247,73 +3454,79 @@
 </head>
 <body>
   <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <button type="button" class="brand-mark" id="brandDayNightMark" title="Day (auto) · Click to switch" aria-label="Day (auto) · Click to switch"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
-        <div>
-          <div class="brand-title">STUDIO<span>Go</span></div>
-          <div class="brand-sub">Mobile capture &amp; handoff</div>
-        </div>
-      </div>
-      <div class="top-actions">
-        <button type="button" class="sync-status-pill" id="syncStatusPill" title="Google Drive sync status">
-          <span class="sync-dot"></span><span id="syncStatusText">Offline</span>
-        </button>
-        <span class="schema-pill" id="schemaPill">v1</span>
-        <button type="button" class="icon-pill" id="btnOpenCalendarTop" aria-label="Schedule &amp; Calendar" title="Schedule &amp; Calendar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></button>
-        <button type="button" class="icon-pill" id="btnToggleSetupTop" aria-label="Toggle Sync &amp; Setup" title="Sync &amp; Setup">?</button>
-      </div>
-    </header>
-
-    <!-- Single-row capture with inline icon toggle -->
-    <form class="capture-card" id="captureForm" data-target="assistant" autocomplete="off">
-      <div class="capture-input-wrap" id="captureInputWrap" data-target="assistant">
+    <!-- Single-row capture with inline robot/smiley toggle (left), circular + button (right), and Drop paperclip -->
+    <form class="capture-card" id="captureForm" data-target="me" autocomplete="off">
+      <div class="capture-input-wrap" id="captureInputWrap" data-target="me">
         <button
           type="button"
           class="owner-icon-btn"
           id="ownerToggleBtn"
-          data-target="assistant"
-          aria-label="STUDIO"
-          title="STUDIO"
+          data-target="me"
+          aria-label="My Tasks"
+          title="My Tasks"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="4" y="7" width="16" height="12" rx="3.5"></rect>
-            <path d="M12 3v4"></path>
-            <circle cx="9.2" cy="13" r="1.2" fill="currentColor" stroke="none"></circle>
-            <circle cx="14.8" cy="13" r="1.2" fill="currentColor" stroke="none"></circle>
-            <path d="M2 13h2M20 13h2"></path>
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path>
+            <circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle>
+            <circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle>
           </svg>
         </button>
         <input
           type="text"
           id="captureInput"
           class="capture-input"
-          placeholder="Task for STUDIO..."
+          placeholder="Task for me..."
           maxlength="160"
           enterkeyhint="done"
-          aria-label="Task for STUDIO"
+          aria-label="Task for me"
         >
+        <button type="button" class="go-drop-clip-inline" id="btnOpenDrop" aria-label="STUDIO Drop file transfer" title="STUDIO Drop">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+          </svg>
+          <span class="go-drop-dot hidden" id="goDropDot" aria-hidden="true"></span>
+        </button>
+        <button type="submit" class="btn-add btn-add-circle" id="btnAdd" aria-label="Add task" title="Add task">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
       </div>
-      <button type="submit" class="btn-add" id="btnAdd">Add</button>
     </form>
+
+    <!-- Centered Sprint module with Calendar icon inside -->
+    <div class="go-sched-sprint-center">
+      <div class="go-sprint-module" role="group" aria-label="Calendar and sprint controls">
+        <button type="button" class="go-sprint-cal-btn" id="btnOpenCalendarTop" aria-label="Open Day timeline" title="Open Schedule / Calendar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        </button>
+        <span class="go-sprint-divider" aria-hidden="true"></span>
+        <button type="button" class="go-sprint-label-btn" id="goSprintBadge" title="Active sprint — tap to manage Sprints" aria-label="Manage sprints">
+          <span class="go-sprint-dot" aria-hidden="true"></span>
+          <span id="goSprintBadgeText">Active Sprint</span>
+        </button>
+      </div>
+    </div>
 
     <!-- Optional goals preview (controlled by STUDIO_CONFIG.features.goalsPreview) -->
     <div class="goals-preview hidden" id="goalsPreview"></div>
 
     <!-- Mobile tabs (Apple-style sliding pill switch) -->
-    <div class="list-tabs" id="listTabsSwitch" data-active-tab="assistant" role="tablist" aria-label="Task lists">
+    <div class="list-tabs" id="listTabsSwitch" data-active-tab="me" role="tablist" aria-label="Task lists">
       <div class="tabs-slider" aria-hidden="true"></div>
-      <button type="button" class="tab-btn active" data-tab="assistant" role="tab" aria-selected="true">
+      <button type="button" class="tab-btn" data-tab="assistant" role="tab" aria-selected="false">
         STUDIO <span class="count-pill" id="tabCountAssistant">0</span>
       </button>
-      <button type="button" class="tab-btn" data-tab="me" role="tab" aria-selected="false">
+      <button type="button" class="tab-btn active" data-tab="me" role="tab" aria-selected="true">
         My Tasks <span class="count-pill" id="tabCountMe">0</span>
       </button>
     </div>
 
     <!-- Auto-separated task lists -->
     <main class="lists-wrap">
-      <section class="list-panel active" id="panelAssistant" aria-label="STUDIO">
+      <section class="list-panel" id="panelAssistant" aria-label="STUDIO">
         <div class="panel-head">
           <span class="panel-title">STUDIO <span class="count-pill" id="headCountAssistant">0</span></span>
         </div>
@@ -2323,7 +3536,7 @@
         </div>
       </section>
 
-      <section class="list-panel" id="panelMe" aria-label="My Tasks">
+      <section class="list-panel active" id="panelMe" aria-label="My Tasks">
         <div class="panel-head">
           <span class="panel-title">My Tasks <span class="count-pill" id="headCountMe">0</span></span>
         </div>
@@ -2369,43 +3582,144 @@
     </div>
   </div>
 
-  <!-- Centered Schedule & Calendar Modal -->
+  <!-- Centered Schedule & Calendar Modal (Hour-by-Hour Timeline + Phases + Sprints) -->
   <div class="sync-modal-backdrop hidden" id="schedModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="schedModalTitle">
-    <div class="sync-modal-card sched-sheet-card" id="schedModalCard">
+    <div class="sync-modal-card sched-sheet-card go-cal-card" id="schedModalCard">
       <div class="sync-modal-head" style="margin-bottom:0 !important;">
-        <span class="sync-modal-title" id="schedModalTitle">Schedule</span>
+        <div style="display:inline-flex; align-items:center; gap:8px;">
+          <span class="sync-modal-title" id="schedModalTitle" style="display:none;">Schedule</span>
+          <div class="sched-target-toggle go-cal-tabs" id="goSchedTabs" role="tablist" aria-label="Schedule sections">
+            <button type="button" data-go-sched-tab="schedule" class="active" role="tab">Day</button>
+            <button type="button" data-go-sched-tab="phases" role="tab">Phases</button>
+            <button type="button" data-go-sched-tab="sprints" role="tab">Sprints</button>
+          </div>
+        </div>
         <button type="button" class="sync-modal-close" id="btnCloseSchedModal" aria-label="Close schedule" title="Close">×</button>
       </div>
 
-      <div class="sched-date-bar">
-        <button type="button" class="sched-chip-btn" id="btnGoSchedPrev" aria-label="Previous day">&lt;</button>
-        <button type="button" class="sched-chip-btn" id="btnGoSchedToday">Today</button>
-        <button type="button" class="sched-chip-btn" id="btnGoSchedTomorrow">Tomorrow</button>
-        <input type="date" class="sched-date-input" id="goSchedDatePicker" aria-label="Select date">
-        <button type="button" class="sched-chip-btn" id="btnGoSchedNext" aria-label="Next day">&gt;</button>
+      <div class="go-sched-pane" id="goSchedMainPane">
+        <div class="sched-date-bar">
+          <button type="button" class="sched-chip-btn" id="btnGoSchedPrev" aria-label="Previous day">&lt;</button>
+          <button type="button" class="sched-chip-btn" id="btnGoSchedToday">Today</button>
+          <button type="button" class="sched-chip-btn" id="btnGoSchedTomorrow">Tomorrow</button>
+          <input type="date" class="sched-date-input" id="goSchedDatePicker" aria-label="Select date">
+          <button type="button" class="sched-chip-btn" id="btnGoSchedNext" aria-label="Next day">&gt;</button>
+          <button type="button" class="sched-chip-btn go-tl-add-btn" id="btnGoTlQuickAdd" title="Add block" aria-label="Add block">+</button>
+        </div>
+
+        <div class="sched-cal-notice" id="goSchedCalNotice" aria-live="polite">
+          <span style="display:inline-flex; align-items:center; gap:6px; min-width:0;">
+            <span class="sched-cal-dot" id="goSchedCalDot"></span>
+            <span id="goSchedCalText">Sign in to sync two-way with Google Calendar.</span>
+          </span>
+          <button type="button" class="sched-act-btn" id="btnGoSchedRefresh">Refresh</button>
+        </div>
+
+        <div class="go-tl-legend">
+          <span class="go-tl-leg-item is-studio"><span class="go-tl-leg-dot"></span>STUDIO Only</span>
+          <span class="go-tl-leg-item is-gcal"><span class="go-tl-leg-dot"></span>Google Calendar</span>
+        </div>
+
+        <div class="tl-scroll" id="goTlScroll">
+          <div class="tl-grid" id="goTlGrid"></div>
+        </div>
       </div>
 
-      <div class="sched-cal-notice" id="goSchedCalNotice" aria-live="polite">
-        <span style="display:inline-flex; align-items:center; gap:6px; min-width:0;">
-          <span class="sched-cal-dot" id="goSchedCalDot"></span>
-          <span id="goSchedCalText">Sign in to sync two-way with Google Calendar.</span>
-        </span>
-        <button type="button" class="sched-act-btn" id="btnGoSchedRefresh">Refresh</button>
+      <div class="go-sched-pane hidden" id="goSchedPhasesPane">
+        <div class="sched-list" id="goPhaseList"></div>
+        <div class="sched-add-box">
+          <input type="text" class="sched-input" id="goAddPhaseTitle" placeholder="Recurring block title" maxlength="100" aria-label="Recurring block title">
+          <div class="sched-add-grid">
+            <input type="time" class="sched-input" id="goAddPhaseStart" value="19:00" aria-label="Start time">
+            <input type="time" class="sched-input" id="goAddPhaseEnd" value="20:00" aria-label="End time">
+            <button type="button" class="sched-add-submit" id="btnGoAddPhase">Add</button>
+          </div>
+          <select class="sched-input" id="goAddPhaseGroup" aria-label="Phase">
+            <option value="all">All Phases</option>
+            <option value="dec2026">Dec 29–31 Sprint</option>
+            <option value="winterBreak">Winter Break (Jan 1–18)</option>
+            <option value="spring2027">Spring 2027 (Jan 19+)</option>
+          </select>
+        </div>
       </div>
 
-      <div class="sched-list" id="goSchedList"></div>
+      <div class="go-sched-pane hidden" id="goSchedSprintsPane">
+        <div class="sched-list" id="goSprintList"></div>
+        <div class="sched-add-box">
+          <input type="text" class="sched-input" id="goAddSprintName" placeholder="Sprint name (e.g. Study or Study Sprint)" maxlength="80" aria-label="Sprint name">
+          <div class="sched-add-grid">
+            <input type="date" class="sched-input" id="goAddSprintStart" aria-label="Sprint start date">
+            <input type="date" class="sched-input" id="goAddSprintEnd" aria-label="Sprint end date">
+            <button type="button" class="sched-add-submit" id="btnGoAddSprint">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-      <div class="sched-add-box">
-        <div class="sched-target-toggle" id="goAddCalTarget" role="group" aria-label="Save event destination">
-          <button type="button" data-go-cal-target="local" class="active">STUDIO only</button>
-          <button type="button" data-go-cal-target="gcal">Add to Google Calendar</button>
+  <!-- Block Add / Edit Sheet (STUDIO Go) -->
+  <div class="sync-modal-backdrop hidden" id="goBlockEditBackdrop" role="dialog" aria-modal="true" aria-labelledby="goBlockEditTitle">
+    <div class="sync-modal-card go-block-edit-card">
+      <div class="sync-modal-head" style="margin-bottom:4px !important;">
+        <h3 class="sync-modal-title" id="goBlockEditTitle">Add Block</h3>
+        <button type="button" class="sync-modal-close" id="btnCloseGoBlockEdit" aria-label="Close">×</button>
+      </div>
+      <div class="go-be-body">
+        <div class="go-be-dest-toggle" id="goBeTargetToggle" role="group" aria-label="Destination">
+          <button type="button" data-be-target="local" class="is-studio active">STUDIO Only</button>
+          <button type="button" data-be-target="gcal" class="is-gcal">Google Calendar</button>
         </div>
-        <input type="text" class="sched-input" id="goAddTitle" placeholder="Event or block title" maxlength="120" aria-label="Event title">
-        <div class="sched-add-grid">
-          <input type="time" class="sched-input" id="goAddStart" value="14:00" aria-label="Start time">
-          <input type="time" class="sched-input" id="goAddEnd" value="15:00" aria-label="End time">
-          <button type="button" class="sched-add-submit" id="btnGoAddEvent">Add</button>
+        <input type="text" class="sched-input" id="goBeTitle" placeholder="Event or block title" maxlength="120" aria-label="Title">
+        <div class="go-be-times">
+          <input type="time" class="sched-input" id="goBeStart" aria-label="Start time">
+          <span class="go-be-sep">–</span>
+          <input type="time" class="sched-input" id="goBeEnd" aria-label="End time">
         </div>
+        <div class="go-be-scope hidden" id="goBeScopeWrap" role="group" aria-label="Edit scope">
+          <button type="button" data-be-scope="day" class="active">This day only</button>
+          <button type="button" data-be-scope="all">All matching days</button>
+        </div>
+        <div class="go-be-colors">
+          <span class="go-be-label">Color</span>
+          <div class="go-be-swatches" id="goBeSwatches">
+            <button type="button" class="go-be-sw-def active" data-be-color="" title="Default (Yellow/Blue)">Default</button>
+            <button type="button" class="go-be-sw" data-be-color="#F6C945" style="background:#F6C945;" aria-label="Yellow"></button>
+            <button type="button" class="go-be-sw" data-be-color="#4C8BF5" style="background:#4C8BF5;" aria-label="Blue"></button>
+            <button type="button" class="go-be-sw" data-be-color="#22C55E" style="background:#22C55E;" aria-label="Green"></button>
+            <button type="button" class="go-be-sw" data-be-color="#A855F7" style="background:#A855F7;" aria-label="Purple"></button>
+            <button type="button" class="go-be-sw" data-be-color="#F43F5E" style="background:#F43F5E;" aria-label="Coral"></button>
+            <input type="color" class="go-be-color-input" id="goBeColorCustom" value="#F6C945" title="Custom color" aria-label="Custom color">
+          </div>
+        </div>
+        <div class="go-be-actions">
+          <button type="button" class="go-be-del hidden" id="btnGoBeDelete">Delete</button>
+          <button type="button" class="sched-add-submit" id="btnGoBeSave">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="go-floating-dock" id="goFloatingDock" aria-label="Sync and theme controls">
+    <button type="button" class="sync-status-pill go-sync-dot-btn" id="syncStatusPill" title="Google Drive sync: Offline" aria-label="Google Drive sync: Offline">
+      <span class="sync-dot" aria-hidden="true"></span><span id="syncStatusText" class="go-sr-only">Offline</span>
+    </button>
+    <button type="button" class="brand-mark go-floating-theme-btn" id="brandDayNightMark" title="Day (auto) · Click to switch" aria-label="Day (auto) · Click to switch"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+  </div>
+
+  <!-- STUDIO Drop File Transfer Sheet -->
+  <div class="sync-modal-backdrop hidden" id="dropModalBackdrop" role="dialog" aria-modal="true" aria-label="STUDIO Drop">
+    <div class="sync-modal go-drop-modal">
+      <div class="sync-modal-head">
+        <h2 class="sync-modal-title">Drop</h2>
+        <button type="button" class="sync-modal-close" id="btnCloseDropModal" aria-label="Close">×</button>
+      </div>
+      <div class="go-drop-body">
+        <div class="go-drop-note hidden" id="goDropAuthNote">Sign in to Google Drive to send &amp; receive files.</div>
+        <button type="button" class="go-dropzone-rect" id="goDropzoneBtn" aria-label="Upload file to STUDIO Drop">
+          <input type="file" id="goDropFileInput" multiple hidden>
+          <span class="go-dropzone-plus" id="goDropzonePlus">+</span>
+        </button>
+        <div class="go-drop-list" id="goDropFileList"></div>
       </div>
     </div>
   </div>
@@ -2519,6 +3833,8 @@
         goals: Array.isArray(state.goals) ? state.goals : [],
         notes: typeof state.notes === "string" ? state.notes : "",
         scheduleOverrides: (state.scheduleOverrides && typeof state.scheduleOverrides === "object") ? state.scheduleOverrides : {},
+        customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
+        recurringBlocks: Array.isArray(state.recurringBlocks) ? state.recurringBlocks : [],
         deletedIds: DriveSync.pruneDeletedIds(state.deletedIds)
       };
     },
@@ -2549,6 +3865,7 @@
         scheduleOverrides: (parsed.scheduleOverrides && typeof parsed.scheduleOverrides === "object" && !Array.isArray(parsed.scheduleOverrides))
           ? parsed.scheduleOverrides
           : null,
+        customSprints: Array.isArray(parsed.customSprints) ? parsed.customSprints : null,
         deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
           ? parsed.deletedIds
           : {}
@@ -2590,6 +3907,7 @@
         goals: [],
         notes: "",
         scheduleOverrides: {},
+        customSprints: [],
         deletedIds: {}
       };
     },
@@ -2615,6 +3933,7 @@
           scheduleOverrides: (parsed.scheduleOverrides && typeof parsed.scheduleOverrides === "object" && !Array.isArray(parsed.scheduleOverrides))
             ? parsed.scheduleOverrides
             : {},
+          customSprints: Array.isArray(parsed.customSprints) ? parsed.customSprints : [],
           deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
             ? parsed.deletedIds
             : {}
@@ -2639,8 +3958,8 @@
    * UI — Pure rendering & event wiring driven by STUDIO_CONFIG
    * ===================================================================== */
   let state = Store.load();
-  let activeTarget = "assistant";
-  let activeTab = "assistant";
+  let activeTarget = "me";
+  let activeTab = "me";
   let syncSheetOpen = false;
   let toastTimer = null;
 
@@ -2680,9 +3999,8 @@
       toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
     },
     applyFeatureFlags() {
-      document.getElementById("schemaPill").textContent = "v" + STUDIO_CONFIG.schemaVersion;
+      const _sp = document.getElementById("schemaPill"); if (_sp) _sp.textContent = "v" + STUDIO_CONFIG.schemaVersion;
       document.getElementById("driveFolderLink").href = STUDIO_CONFIG.syncFolderUrl;
-      document.getElementById("btnToggleSetupTop").classList.toggle("hidden", !STUDIO_CONFIG.features.driveSyncHelper);
 
       document.getElementById("goalsPreview").classList.toggle("hidden", !STUDIO_CONFIG.features.goalsPreview || state.goals.length === 0);
     },
@@ -2690,11 +4008,6 @@
       syncSheetOpen = Boolean(open);
       const backdrop = document.getElementById("syncModalBackdrop");
       if (backdrop) backdrop.classList.toggle("hidden", !syncSheetOpen);
-      const topBtn = document.getElementById("btnToggleSetupTop");
-      if (topBtn) {
-        topBtn.classList.toggle("is-open", syncSheetOpen);
-        topBtn.setAttribute("aria-expanded", String(syncSheetOpen));
-      }
     },
     render() {
       const openA = state.assistantQueue.filter(t => t.status !== "done").length;
@@ -3088,11 +4401,27 @@
       const pill = document.getElementById("syncStatusPill");
       const txt = document.getElementById("syncStatusText");
       if (pill && txt) {
-        pill.classList.remove("is-synced", "is-syncing", "is-error");
-        if (mode === "synced") pill.classList.add("is-synced");
-        else if (mode === "syncing") pill.classList.add("is-syncing");
-        else if (mode === "error") pill.classList.add("is-error");
+        pill.classList.remove("is-synced", "is-syncing", "is-error", "is-connected");
+        if (mode === "synced") pill.classList.add("is-synced", "is-connected");
+        else if (mode === "syncing") pill.classList.add("is-syncing", "is-connected");
+        else if (mode === "error") pill.classList.add("is-error", "is-connected");
         txt.textContent = label;
+        const fullLabel = `Google Drive sync: ${label}`;
+        pill.title = fullLabel;
+        pill.setAttribute("aria-label", fullLabel);
+        const stateKey = `${mode || ""}:${label || ""}`;
+        if (this._lastOrbitKey && this._lastOrbitKey !== stateKey) {
+          if (!pill.classList.contains("is-orbiting")) {
+            pill.classList.add("is-orbiting");
+            if (!pill.dataset.orbitBound) {
+              pill.dataset.orbitBound = "1";
+              pill.addEventListener("animationend", () => {
+                pill.classList.remove("is-orbiting");
+              });
+            }
+          }
+        }
+        this._lastOrbitKey = stateKey;
       }
       const msgEl = document.getElementById("driveStatusMsg");
       if (msgEl && detailMsg !== undefined) {
@@ -3424,9 +4753,24 @@ Content-Type: application/json
           state.userTasks = this.mergeItems(state.userTasks, remote.userTasks, i => SyncCodec.normalizeUserTask(i), state.deletedIds);
           if (remote.goals && remote.goals.length > 0 && state.goals.length === 0) state.goals = remote.goals;
           if (remote.notes && !state.notes) state.notes = remote.notes;
+          if (remote.customSprints) {
+            const spMap = new Map();
+            remote.customSprints.forEach(s => {
+              if (s && s.id && !this.isTombstoned(s, state.deletedIds)) spMap.set(s.id, { ...s });
+            });
+            (Array.isArray(state.customSprints) ? state.customSprints : []).forEach(s => {
+              if (!s || !s.id || this.isTombstoned(s, state.deletedIds)) return;
+              const prev = spMap.get(s.id);
+              if (!prev || (Date.parse(s.updatedAt || s.createdAt || 0) || 0) >= (Date.parse(prev.updatedAt || prev.createdAt || 0) || 0)) {
+                spMap.set(s.id, { ...s });
+              }
+            });
+            state.customSprints = Array.from(spMap.values());
+          }
           if (remote.scheduleOverrides) {
             state.scheduleOverrides = this.mergeScheduleOverrides(state.scheduleOverrides, remote.scheduleOverrides);
           }
+          if (typeof ScheduleSheet !== "undefined") ScheduleSheet.renderSprintBadge();
           try { localStorage.setItem(STUDIO_CONFIG.storageKey, JSON.stringify(state)); } catch (e) {}
           UI.render();
           if (typeof ScheduleSheet !== "undefined") ScheduleSheet.renderIfOpen();
@@ -3468,6 +4812,9 @@ Content-Type: application/json
           } catch (calErr) {
             // Never break Drive task sync if Calendar API or scope isn't enabled yet
           }
+        }
+        if (typeof DropSync !== "undefined") {
+          try { await DropSync.listFiles(this, false); } catch (_) {}
         }
         this.setStatus("synced", "Synced", `Synced to ${STUDIO_CONFIG.driveFileName} at ${this.meta.lastSyncedAt}.`, "ok");
       } catch (err) {
@@ -3598,7 +4945,6 @@ Content-Type: application/json
 
 
 
-  document.getElementById("btnToggleSetupTop").addEventListener("click", () => UI.setSyncSheet(!syncSheetOpen));
   document.getElementById("btnCloseSyncModal").addEventListener("click", () => UI.setSyncSheet(false));
   document.getElementById("syncModalBackdrop").addEventListener("click", (e) => {
     if (e.target === e.currentTarget) UI.setSyncSheet(false);
@@ -3645,7 +4991,265 @@ Content-Type: application/json
           naturalAtSet: natural
         }));
       } catch {}
-      updateDayNightMark(true);
+      /* =====================================================================
+   * DropSync — Minimal two-way file drop via Google Drive (drive.file)
+   * ===================================================================== */
+  const DropSync = {
+    PARENT_FOLDER_ID: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
+    FOLDER_NAME: "STUDIO Drop",
+    dropFolderId: null,
+    files: [],
+    uploading: false,
+    formatSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return n + " B";
+      if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+      return (n / 1048576).toFixed(1) + " MB";
+    },
+    async findDropFolder(driveSync) {
+      if (this.dropFolderId) return this.dropFolderId;
+      const q1 = encodeURIComponent(`name = '${this.FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+      let res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q1}&fields=files(id,name)&pageSize=5`);
+      if (res.ok) {
+        const d = await res.json();
+        if (d.files && d.files.length) {
+          this.dropFolderId = d.files[0].id;
+          return this.dropFolderId;
+        }
+      }
+      const q2 = encodeURIComponent(`appProperties has { key='studioDrop' and value='1' } and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+      res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q2}&fields=files(id,name)&pageSize=5`);
+      if (res.ok) {
+        const d = await res.json();
+        if (d.files && d.files.length) {
+          this.dropFolderId = d.files[0].id;
+          return this.dropFolderId;
+        }
+      }
+      return null;
+    },
+    async findOrCreateDropFolder(driveSync) {
+      const existing = await this.findDropFolder(driveSync);
+      if (existing) return existing;
+      const parentId = (driveSync.meta && driveSync.meta.folderId) || this.PARENT_FOLDER_ID;
+      let res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: this.FOLDER_NAME,
+          mimeType: "application/vnd.google-apps.folder",
+          parents: parentId ? [parentId] : undefined,
+          appProperties: { studioDrop: "1" }
+        })
+      });
+      if (!res.ok && parentId) {
+        res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: this.FOLDER_NAME,
+            mimeType: "application/vnd.google-apps.folder",
+            appProperties: { studioDrop: "1" }
+          })
+        });
+      }
+      if (!res.ok) throw new Error(`Could not create Drop folder (${res.status})`);
+      const created = await res.json();
+      this.dropFolderId = created.id;
+      return this.dropFolderId;
+    },
+    async listFiles(driveSync, createIfMissing = false) {
+      if (!driveSync || !driveSync.hasValidToken()) {
+        this.files = [];
+        this.render();
+        return;
+      }
+      const folderId = createIfMissing ? await this.findOrCreateDropFolder(driveSync) : await this.findDropFolder(driveSync);
+      if (!folderId) {
+        this.files = [];
+        this.render();
+        return;
+      }
+      const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+      const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,size,mimeType,createdTime,appProperties)&orderBy=createdTime%20desc&pageSize=30`);
+      if (res.status === 401) return;
+      if (!res.ok) return;
+      const data = await res.json();
+      this.files = Array.isArray(data.files) ? data.files : [];
+      this.render();
+    },
+    async uploadFiles(driveSync, fileList) {
+      if (!fileList || !fileList.length) return;
+      if (!driveSync.hasValidToken()) {
+        UI.toast("Sign in to Google Drive to send files");
+        this.render();
+        return;
+      }
+      this.uploading = true;
+      this.render();
+      try {
+        const folderId = await this.findOrCreateDropFolder(driveSync);
+        for (const file of Array.from(fileList)) {
+          const boundary = "-------studioDrop" + Date.now() + Math.random().toString(36).slice(2);
+          const metadata = {
+            name: file.name,
+            parents: [folderId],
+            appProperties: { studioDrop: "1", uploadedFrom: "go" }
+          };
+          const body = new Blob([
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n`,
+            `--${boundary}\r\nContent-Type: ${file.type || "application/octet-stream"}\r\n\r\n`,
+            file,
+            `\r\n--${boundary}--`
+          ], { type: `multipart/related; boundary=${boundary}` });
+          const res = await driveSync.driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,size,mimeType,createdTime,appProperties", {
+            method: "POST",
+            body
+          });
+          if (!res.ok) throw new Error(`Upload failed (${res.status})`);
+          const created = await res.json();
+          this.files.unshift(created);
+        }
+        UI.toast(fileList.length === 1 ? "Sent to STUDIO Drop" : `Sent ${fileList.length} files to STUDIO Drop`);
+      } catch (err) {
+        UI.toast(err.message || "Upload failed");
+      } finally {
+        this.uploading = false;
+        this.render();
+      }
+    },
+    async downloadAndDelete(driveSync, fileId, fileName) {
+      if (!driveSync.hasValidToken()) {
+        UI.toast("Sign in to Google Drive first");
+        return;
+      }
+      try {
+        const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+        if (!res.ok) throw new Error(`Download failed (${res.status})`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName || "download";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        // Only delete from Drive after blob succeeded
+        await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
+        this.files = this.files.filter(f => f.id !== fileId);
+        this.render();
+        UI.toast("Downloaded & cleared from Drive");
+      } catch (err) {
+        UI.toast(err.message || "Could not download file");
+      }
+    },
+    async deleteFile(driveSync, fileId) {
+      if (!driveSync.hasValidToken()) return;
+      try {
+        await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
+        this.files = this.files.filter(f => f.id !== fileId);
+        this.render();
+        UI.toast("Removed from Drop");
+      } catch (err) {
+        UI.toast("Could not remove file");
+      }
+    },
+    render() {
+      const hasWaiting = this.files.length > 0;
+      const dot = document.getElementById("goDropDot");
+      if (dot) dot.classList.toggle("hidden", !hasWaiting);
+      const clipBtn = document.getElementById("btnOpenDrop");
+      if (clipBtn) clipBtn.classList.toggle("has-waiting", hasWaiting);
+      const authNote = document.getElementById("goDropAuthNote");
+      const connected = typeof DriveSync !== "undefined" && DriveSync.hasValidToken();
+      if (authNote) authNote.classList.toggle("hidden", connected);
+      const dz = document.getElementById("goDropzoneBtn");
+      const plus = document.getElementById("goDropzonePlus");
+      if (dz) dz.classList.toggle("is-uploading", this.uploading);
+      if (plus) plus.textContent = this.uploading ? "…" : "+";
+      const list = document.getElementById("goDropFileList");
+      if (!list) return;
+      if (!connected) {
+        list.innerHTML = "";
+        return;
+      }
+      if (!this.files.length) {
+        list.innerHTML = `<div class="go-drop-empty">No waiting files</div>`;
+        return;
+      }
+      list.innerHTML = this.files.map(f => {
+        const safeName = String(f.name || "file").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const safeId = String(f.id || "").replace(/"/g, "&quot;");
+        return `<div class="go-drop-row">
+          <div class="go-drop-meta">
+            <div class="go-drop-name" title="${safeName}">${safeName}</div>
+            <div class="go-drop-size">${this.formatSize(f.size)}</div>
+          </div>
+          <button type="button" class="go-drop-dl" data-drop-dl="${safeId}" data-drop-name="${safeName}">Download</button>
+          <button type="button" class="go-drop-rm" data-drop-rm="${safeId}" aria-label="Remove ${safeName}" title="Remove">×</button>
+        </div>`;
+      }).join("");
+    },
+    open() {
+      const bd = document.getElementById("dropModalBackdrop");
+      if (bd) bd.classList.remove("hidden");
+      this.render();
+      if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken()) {
+        this.listFiles(DriveSync, false).catch(() => {});
+      }
+    },
+    close() {
+      const bd = document.getElementById("dropModalBackdrop");
+      if (bd) bd.classList.add("hidden");
+    },
+    init() {
+      document.getElementById("btnOpenDrop")?.addEventListener("click", () => this.open());
+      document.getElementById("btnCloseDropModal")?.addEventListener("click", () => this.close());
+      document.getElementById("dropModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) this.close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const bd = document.getElementById("dropModalBackdrop");
+          if (bd && !bd.classList.contains("hidden")) this.close();
+        }
+      });
+      const dz = document.getElementById("goDropzoneBtn");
+      const inp = document.getElementById("goDropFileInput");
+      if (dz && inp) {
+        dz.addEventListener("click", () => { if (!this.uploading) inp.click(); });
+        inp.addEventListener("change", () => {
+          if (inp.files && inp.files.length) this.uploadFiles(DriveSync, inp.files);
+          inp.value = "";
+        });
+        dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
+        dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+        dz.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dz.classList.remove("is-dragover");
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+            this.uploadFiles(DriveSync, e.dataTransfer.files);
+          }
+        });
+      }
+      document.getElementById("goDropFileList")?.addEventListener("click", (e) => {
+        const dl = e.target.closest("[data-drop-dl]");
+        if (dl) {
+          this.downloadAndDelete(DriveSync, dl.dataset.dropDl, dl.dataset.dropName);
+          return;
+        }
+        const rm = e.target.closest("[data-drop-rm]");
+        if (rm) {
+          this.deleteFile(DriveSync, rm.dataset.dropRm);
+        }
+      });
+      this.render();
+    }
+  };
+  DropSync.init();
+
+  updateDayNightMark(true);
     });
   }
 
@@ -3905,10 +5509,120 @@ Content-Type: application/json
   /* =====================================================================
    * ScheduleSheet — Minimal mobile schedule modal (GCal + STUDIO prep.json)
    * ===================================================================== */
+  function makeDefaultGoRecurringBlocks() {
+    const allDays = [0, 1, 2, 3, 4, 5, 6];
+    return [
+      { id: "rb-gym", title: "Gym & Morning Routine", startMin: 420, endMin: 525, phase: "all", days: allDays, enabled: true },
+      { id: "rb-day", title: "Flexible / Studio Block", startMin: 525, endMin: 1125, phase: "all", days: allDays, enabled: true, isDaytimeToggle: true },
+      { id: "rb-dinner", title: "Dinner & Reset", startMin: 1125, endMin: 1185, phase: "all", days: allDays, enabled: true },
+      { id: "rb-dec-rp", title: "Ruined Place Concept Art", startMin: 1200, endMin: 1320, phase: "dec2026", days: allDays, enabled: true },
+      { id: "rb-dec-em", title: "Emerald Layouts (4/night)", startMin: 1320, endMin: 1350, phase: "dec2026", days: allDays, enabled: true },
+      { id: "rb-wb-em", title: "Emerald Comic (Full Sprint)", startMin: 1200, endMin: 1350, phase: "winterBreak", days: allDays, enabled: true },
+      { id: "rb-sp-study", title: "Homework / Study", startMin: 1200, endMin: 1275, phase: "spring2027", days: [0, 1, 5, 6], enabled: true },
+      { id: "rb-sp-em", title: "Emerald Comic (1 page/day)", startMin: 1275, endMin: 1350, phase: "spring2027", days: [0, 1, 5, 6], enabled: true },
+      { id: "rb-sp-pers", title: "Personal Time", startMin: 1185, endMin: 1350, phase: "spring2027", days: [2, 4], enabled: true },
+      { id: "rb-sp-movie", title: "Movie Night", startMin: 1140, endMin: 1350, phase: "spring2027", days: [3], enabled: true },
+      { id: "rb-wind", title: "Wind-Down", startMin: 1350, endMin: 1380, phase: "all", days: allDays, enabled: true },
+      { id: "rb-sleep", title: "Sleep Window", startMin: 1380, endMin: 1440, phase: "all", days: allDays, enabled: true },
+      { id: "rb-sleep-am", title: "Sleep Window", startMin: 0, endMin: 420, phase: "all", days: allDays, enabled: true }
+    ];
+  }
+
+  const GO_PENCIL_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
+
+  function layoutOverlapColumns(items) {
+    const sorted = items.slice().sort((a, b) => (a.startMin - b.startMin) || ((b.endMin - b.startMin) - (a.endMin - a.startMin)));
+    const placed = [];
+    let cluster = [];
+    let clusterEnd = -1;
+    const flushCluster = () => {
+      if (!cluster.length) return;
+      const colEnds = [];
+      cluster.forEach(ev => {
+        let col = colEnds.findIndex(end => end <= ev.startMin);
+        if (col === -1) { col = colEnds.length; colEnds.push(ev.endMin); }
+        else colEnds[col] = ev.endMin;
+        ev._col = col;
+      });
+      const total = Math.max(1, colEnds.length);
+      cluster.forEach(ev => { ev._cols = total; placed.push(ev); });
+      cluster = [];
+      clusterEnd = -1;
+    };
+    sorted.forEach(raw => {
+      const ev = { ...raw, startMin: Math.max(0, raw.startMin || 0), endMin: Math.min(1440, Math.max((raw.startMin || 0) + 15, raw.endMin || ((raw.startMin || 0) + 60))) };
+      if (cluster.length && ev.startMin >= clusterEnd) flushCluster();
+      cluster.push(ev);
+      clusterEnd = Math.max(clusterEnd, ev.endMin);
+    });
+    flushCluster();
+    return placed;
+  }
+
   const ScheduleSheet = {
     selectedDateKey: "",
-    editingId: null,
-    addTarget: "local",
+    activeTab: "schedule",
+    editingState: null,
+    beTarget: "local",
+    beScope: "day",
+    beColor: "",
+    PX_PER_MIN: 52 / 60,
+    ensureRecurring() {
+      if (!Array.isArray(state.recurringBlocks) || state.recurringBlocks.length === 0) {
+        state.recurringBlocks = makeDefaultGoRecurringBlocks();
+      }
+      return state.recurringBlocks;
+    },
+    getPhaseForDate(dateKey) {
+      if (dateKey <= "2026-12-31") return "dec2026";
+      if (dateKey <= "2027-01-18") return "winterBreak";
+      return "spring2027";
+    },
+    setTab(tab) {
+      this.activeTab = tab === "sprints" ? "sprints" : (tab === "phases" ? "phases" : "schedule");
+      document.querySelectorAll("#goSchedTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.goSchedTab === this.activeTab);
+      });
+      document.getElementById("goSchedMainPane")?.classList.toggle("hidden", this.activeTab !== "schedule");
+      document.getElementById("goSchedPhasesPane")?.classList.toggle("hidden", this.activeTab !== "phases");
+      document.getElementById("goSchedSprintsPane")?.classList.toggle("hidden", this.activeTab !== "sprints");
+      this.render();
+    },
+    formatSprintLabel(name) {
+      const clean = String(name || "").trim();
+      if (!clean) return "Active Sprint";
+      return /sprint$/i.test(clean) ? clean : `${clean} Sprint`;
+    },
+    formatSprintRangeShort(startStr, endStr) {
+      const fmt = (s) => {
+        const [y, m, d] = String(s || "").split("-").map(Number);
+        if (!y || !m || !d) return s || "";
+        return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      };
+      return startStr === endStr ? fmt(startStr) : `${fmt(startStr)} – ${fmt(endStr)}`;
+    },
+    getActiveSprintForDate(dateKey) {
+      const list = Array.isArray(state.customSprints) ? state.customSprints : [];
+      const matches = list.filter(s => s && s.name && s.startDate && s.endDate && s.startDate <= dateKey && dateKey <= s.endDate);
+      if (!matches.length) return null;
+      matches.sort((a, b) => {
+        const spanA = String(a.endDate).localeCompare(String(a.startDate));
+        const spanB = String(b.endDate).localeCompare(String(b.startDate));
+        if (spanA !== spanB) return spanA - spanB;
+        return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+      });
+      return matches[0];
+    },
+    renderSprintBadge() {
+      const txt = document.getElementById("goSprintBadgeText");
+      if (!txt) return;
+      const todayKey = CalendarSync.toDateKey(new Date());
+      const active = this.getActiveSprintForDate(todayKey);
+      if (active) txt.textContent = this.formatSprintLabel(active.name);
+      else if (todayKey <= "2026-12-31") txt.textContent = "Dec 29–31 Sprint";
+      else if (todayKey <= "2027-01-18") txt.textContent = "Winter Break";
+      else txt.textContent = "Spring 2027";
+    },
     esc(s) {
       return String(s || "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
     },
@@ -3928,6 +5642,12 @@ Content-Type: application/json
       const h12 = h24 % 12 || 12;
       return `${h12}:${mm} ${ampm}`;
     },
+    formatHour(h) {
+      if (h === 0) return "12 AM";
+      if (h < 12) return `${h} AM`;
+      if (h === 12) return "12 PM";
+      return `${h - 12} PM`;
+    },
     ensureDateArr(dateKey) {
       if (!state.scheduleOverrides || typeof state.scheduleOverrides !== "object") state.scheduleOverrides = {};
       if (!Array.isArray(state.scheduleOverrides[dateKey])) state.scheduleOverrides[dateKey] = [];
@@ -3935,18 +5655,43 @@ Content-Type: application/json
     },
     getCombinedForDate(dateKey) {
       const localArr = (state.scheduleOverrides && Array.isArray(state.scheduleOverrides[dateKey]))
-        ? state.scheduleOverrides[dateKey].filter(x => x && !x.deleted)
+        ? state.scheduleOverrides[dateKey]
         : [];
-      const gcalArr = CalendarSync.getEventsForDate(dateKey);
+      const hasOverride = localArr.length > 0;
+      const hiddenRecIds = new Set(localArr.filter(x => x && x.deleted && x.fromRecId).map(x => x.fromRecId));
       const seenGcal = new Set();
-      const out = localArr.map(b => {
+      const out = [];
+
+      localArr.filter(x => x && !x.deleted).forEach(b => {
         if (b.gcalEventId) seenGcal.add(b.gcalEventId);
-        return {
-          ...b,
-          isGcal: Boolean(b.gcalEventId)
-        };
+        out.push({ ...b, isGcal: Boolean(b.gcalEventId), isRecurring: Boolean(b.fromRecId) });
       });
-      gcalArr.forEach(ev => {
+
+      // Include recurring phase blocks unless overridden away
+      if (!hasOverride || localArr.some(x => x && x.fromRecId)) {
+        const dObj = CalendarSync.parseDateKey(dateKey);
+        const dow = dObj.getDay();
+        const phase = this.getPhaseForDate(dateKey);
+        const overRecIds = new Set(localArr.filter(x => x && x.fromRecId).map(x => x.fromRecId));
+        this.ensureRecurring().forEach(rb => {
+          if (!rb || !rb.enabled) return;
+          if (hiddenRecIds.has(rb.id) || overRecIds.has(rb.id)) return;
+          if (rb.phase !== "all" && rb.phase !== phase) return;
+          if (Array.isArray(rb.days) && !rb.days.includes(dow)) return;
+          out.push({
+            id: `rec:${rb.id}`,
+            recId: rb.id,
+            title: rb.title,
+            startMin: rb.startMin,
+            endMin: rb.endMin,
+            color: rb.color || "",
+            isGcal: false,
+            isRecurring: true
+          });
+        });
+      }
+
+      CalendarSync.getEventsForDate(dateKey).forEach(ev => {
         if (!ev || !ev.gcalEventId || seenGcal.has(ev.gcalEventId)) return;
         out.push({
           id: `gcal-${ev.gcalEventId}`,
@@ -3956,7 +5701,8 @@ Content-Type: application/json
           title: ev.title,
           startMin: ev.startMin,
           endMin: ev.endMin,
-          isGcal: true
+          isGcal: true,
+          isRecurring: false
         });
       });
       out.sort((a, b) => (a.startMin || 0) - (b.startMin || 0));
@@ -3966,17 +5712,25 @@ Content-Type: application/json
       const el = document.getElementById("schedModalBackdrop");
       return Boolean(el && !el.classList.contains("hidden"));
     },
-    open() {
+    open(initialTab = "schedule") {
       if (!this.selectedDateKey) this.selectedDateKey = CalendarSync.toDateKey(new Date());
       document.getElementById("schedModalBackdrop")?.classList.remove("hidden");
-      this.render();
+      this.setTab(initialTab);
       if (DriveSync.hasValidToken() && CalendarSync.status !== "synced") {
         CalendarSync.pullFromCalendar(DriveSync, false);
       }
+      if (this.activeTab === "schedule") this.scrollToCurrentHour();
+    },
+    scrollToCurrentHour() {
+      const scroller = document.getElementById("goTlScroll");
+      if (!scroller) return;
+      const isToday = this.selectedDateKey === CalendarSync.toDateKey(new Date());
+      const targetHr = isToday ? Math.max(0, new Date().getHours() - 1) : 7;
+      setTimeout(() => { scroller.scrollTop = targetHr * 52; }, 20);
     },
     close() {
       document.getElementById("schedModalBackdrop")?.classList.add("hidden");
-      this.editingId = null;
+      this.closeBlockEditor();
     },
     renderIfOpen() {
       if (this.isOpen()) this.render();
@@ -3985,13 +5739,15 @@ Content-Type: application/json
       const d = CalendarSync.parseDateKey(this.selectedDateKey);
       d.setDate(d.getDate() + delta);
       this.selectedDateKey = CalendarSync.toDateKey(d);
-      this.editingId = null;
       this.render();
+      this.scrollToCurrentHour();
     },
     render() {
+      this.renderSprintBadge();
+      if (this.activeTab === "sprints") { this.renderSprints(); return; }
+      if (this.activeTab === "phases") { this.renderPhases(); return; }
       const todayKey = CalendarSync.toDateKey(new Date());
-      const tom = new Date();
-      tom.setDate(tom.getDate() + 1);
+      const tom = new Date(); tom.setDate(tom.getDate() + 1);
       const tomKey = CalendarSync.toDateKey(tom);
       const picker = document.getElementById("goSchedDatePicker");
       if (picker) picker.value = this.selectedDateKey;
@@ -3999,344 +5755,301 @@ Content-Type: application/json
       document.getElementById("btnGoSchedTomorrow")?.classList.toggle("active", this.selectedDateKey === tomKey);
       CalendarSync.renderNotice();
 
-      const list = document.getElementById("goSchedList");
+      const grid = document.getElementById("goTlGrid");
+      if (!grid) return;
+
+      let hoursHtml = "";
+      for (let h = 0; h < 24; h++) {
+        hoursHtml += `<div class="tl-hour-row" style="top:${h * 52}px;">
+          <div class="tl-hour-label">${this.formatHour(h)}</div>
+          <div class="tl-hour-slot" data-tl-hour="${h}" title="Tap to add block at ${this.formatHour(h)}"></div>
+        </div>`;
+      }
+
+      const items = layoutOverlapColumns(this.getCombinedForDate(this.selectedDateKey));
+      const eventsHtml = items.map(ev => {
+        const top = ev.startMin * this.PX_PER_MIN;
+        const height = Math.max(24, (ev.endMin - ev.startMin) * this.PX_PER_MIN - 2);
+        const colW = 100 / ev._cols;
+        const leftPct = ev._col * colW;
+        const customStyle = ev.color
+          ? `border-left-color:${this.esc(ev.color)};border-color:${this.esc(ev.color)}88;background:${this.esc(ev.color)}2b;`
+          : "";
+        return `<div class="tl-block ${ev.isGcal ? "is-gcal" : "is-studio"}" style="top:${top}px;height:${height}px;left:${leftPct}%;width:calc(${colW}% - 3px);${customStyle}" data-tl-id="${this.esc(ev.id)}">
+          <div class="tl-block-title">${this.esc(ev.title)}</div>
+          ${height >= 36 ? `<div class="tl-block-time">${this.esc(this.formatTime(ev.startMin))} – ${this.esc(this.formatTime(ev.endMin))}</div>` : ""}
+          <button type="button" class="tl-block-edit" data-tl-edit="${this.esc(ev.id)}" aria-label="Edit block" title="Edit">${GO_PENCIL_SVG}</button>
+        </div>`;
+      }).join("");
+
+      const now = new Date();
+      const nowLine = this.selectedDateKey === todayKey
+        ? `<div class="tl-now-line" style="top:${(now.getHours() * 60 + now.getMinutes()) * this.PX_PER_MIN}px;"></div>`
+        : "";
+
+      grid.innerHTML = `${hoursHtml}<div class="tl-events-layer">${eventsHtml}</div>${nowLine}`;
+      this._renderedItems = items;
+    },
+    renderPhases() {
+      const list = document.getElementById("goPhaseList");
       if (!list) return;
-      const items = this.getCombinedForDate(this.selectedDateKey);
-      if (items.length === 0) {
-        list.innerHTML = `<div class="sched-empty">No events for this day yet.</div>`;
+      const blocks = this.ensureRecurring().slice().sort((a, b) => a.startMin - b.startMin);
+      const pNames = { all: "All Phases", dec2026: "Dec 29–31", winterBreak: "Winter Break", spring2027: "Spring 2027" };
+      list.innerHTML = blocks.map(b => `
+        <div class="go-phase-row" data-phase-id="${this.esc(b.id)}">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${this.esc(b.title)}</div>
+            <div style="font-size:11px;color:var(--text-dim);">${this.esc(this.formatTime(b.startMin))} – ${this.esc(this.formatTime(b.endMin))} · ${this.esc(pNames[b.phase] || b.phase)}</div>
+          </div>
+          <div class="go-phase-actions">
+            <button type="button" class="go-icon-btn" data-ph-act="edit" title="Edit" aria-label="Edit">${GO_PENCIL_SVG}</button>
+            <button type="button" class="go-icon-btn is-del" data-ph-act="delete" title="Delete" aria-label="Delete">×</button>
+          </div>
+        </div>`).join("");
+    },
+    renderSprints() {
+      const list = document.getElementById("goSprintList");
+      if (!list) return;
+      const todayKey = CalendarSync.toDateKey(new Date());
+      const sprints = (Array.isArray(state.customSprints) ? state.customSprints : [])
+        .slice()
+        .sort((a, b) => String(a.startDate || "").localeCompare(String(b.startDate || "")));
+      if (!sprints.length) {
+        list.innerHTML = `<div class="sched-empty">No custom sprints yet.</div>`;
         return;
       }
-      list.innerHTML = items.map(ev => {
-        const isEditing = this.editingId === ev.id;
-        const badge = ev.isGcal
-          ? `<span class="sched-badge gcal">GCal</span>`
-          : `<span class="sched-badge local">STUDIO</span>`;
-        return `
-          <div class="sched-item" data-id="${this.esc(ev.id)}" data-gcal-id="${this.esc(ev.gcalEventId || "")}" data-cal-id="${this.esc(ev.calendarId || "")}">
-            <div class="sched-item-top">
-              <div class="sched-item-info">
-                <span class="sched-time-chip">${this.esc(this.formatTime(ev.startMin))} – ${this.esc(this.formatTime(ev.endMin))}</span>
-                <span class="sched-item-title">${this.esc(ev.title)}</span>
-                ${badge}
-              </div>
+      list.innerHTML = sprints.map(s => {
+        const isActive = s.startDate <= todayKey && todayKey <= s.endDate;
+        return `<div class="sched-item" data-sprint-id="${this.esc(s.id)}">
+          <div class="sched-item-top">
+            <div class="sched-item-info">
+              <span class="sched-item-title">${this.esc(this.formatSprintLabel(s.name))}</span>
+              <span class="sched-time-chip">${this.esc(this.formatSprintRangeShort(s.startDate, s.endDate))}</span>
+              ${isActive ? `<span class="sched-badge local">Active</span>` : ""}
             </div>
-            <div class="sched-actions">
-              <button type="button" class="sched-act-btn" data-act="nudge" data-delta="15">+15m</button>
-              <button type="button" class="sched-act-btn" data-act="nudge" data-delta="30">+30m</button>
-              <button type="button" class="sched-act-btn" data-act="nudge" data-delta="60">+1h</button>
-              <button type="button" class="sched-act-btn" data-act="edit">${isEditing ? "Close" : "Edit"}</button>
-              <button type="button" class="sched-act-btn danger" data-act="delete">×</button>
-            </div>
-            ${isEditing ? `
-              <div class="sched-edit-row">
-                <input type="text" class="sched-input full" data-field="title" value="${this.esc(ev.title)}" placeholder="Title">
-                <input type="time" class="sched-input" data-field="start" value="${this.minsToInput(ev.startMin)}">
-                <input type="time" class="sched-input" data-field="end" value="${this.minsToInput(ev.endMin)}">
-                <select class="sched-input full" data-field="target" aria-label="Destination">
-                  <option value="local" ${ev.isGcal ? "" : "selected"}>STUDIO only</option>
-                  <option value="gcal" ${ev.isGcal ? "selected" : ""}>Google Calendar</option>
-                </select>
-                <button type="button" class="sched-add-submit full" data-act="save">Save</button>
-              </div>
-            ` : ""}
+            <button type="button" class="go-icon-btn is-del" data-sp-act="delete" title="Delete" aria-label="Delete">×</button>
           </div>
-        `;
+        </div>`;
       }).join("");
     },
+    openBlockEditor(opts) {
+      this.editingState = opts || { mode: "new", startMin: 540, endMin: 600 };
+      const st = this.editingState;
+      document.getElementById("goBlockEditTitle").textContent = st.mode === "new" ? "Add Block" : "Edit Block";
+      document.getElementById("goBeTitle").value = st.title || "";
+      document.getElementById("goBeStart").value = this.minsToInput(st.startMin ?? 540);
+      document.getElementById("goBeEnd").value = this.minsToInput(st.endMin ?? 600);
+      this.beTarget = st.isGcal ? "gcal" : "local";
+      this.beScope = st.mode === "phase" ? "all" : "day";
+      this.beColor = st.color || "";
+      document.getElementById("goBeScopeWrap")?.classList.toggle("hidden", !st.isRecurring || st.mode === "phase");
+      document.getElementById("btnGoBeDelete")?.classList.toggle("hidden", st.mode === "new");
+      this.syncBlockEditorUI();
+      document.getElementById("goBlockEditBackdrop")?.classList.remove("hidden");
+    },
+    closeBlockEditor() {
+      document.getElementById("goBlockEditBackdrop")?.classList.add("hidden");
+      this.editingState = null;
+    },
+    syncBlockEditorUI() {
+      document.querySelectorAll("#goBeTargetToggle button").forEach(b => {
+        b.classList.toggle("active", b.dataset.beTarget === this.beTarget);
+      });
+      document.querySelectorAll("#goBeScopeWrap button").forEach(b => {
+        b.classList.toggle("active", b.dataset.beScope === this.beScope);
+      });
+      document.querySelectorAll("#goBeSwatches button").forEach(b => {
+        b.classList.toggle("active", (b.dataset.beColor || "") === this.beColor);
+      });
+      const ci = document.getElementById("goBeColorCustom");
+      if (ci && this.beColor) ci.value = this.beColor;
+    },
+    async saveBlockEditor() {
+      const title = document.getElementById("goBeTitle").value.trim();
+      const sMin = this.inputToMins(document.getElementById("goBeStart").value);
+      const eMin = this.inputToMins(document.getElementById("goBeEnd").value);
+      if (!title || eMin <= sMin) { UI.toast("Enter title and valid time range"); return; }
+      const st = this.editingState || { mode: "new" };
+      const nowIso = new Date().toISOString();
+
+      if (st.mode === "phase" || (st.isRecurring && this.beScope === "all" && st.recId)) {
+        const rb = this.ensureRecurring().find(x => x.id === st.recId);
+        if (rb) { rb.title = title; rb.startMin = sMin; rb.endMin = eMin; rb.color = this.beColor; }
+        saveState();
+        this.closeBlockEditor();
+        this.render();
+        UI.toast("Recurring phase updated");
+        return;
+      }
+
+      const arr = this.ensureDateArr(this.selectedDateKey);
+      if (st.mode === "new") {
+        let gcalEventId = "";
+        let calendarId = "";
+        if (this.beTarget === "gcal" && DriveSync.hasValidToken()) {
+          try {
+            const created = await CalendarSync.createEvent(title, this.selectedDateKey, sMin, eMin);
+            if (created && created.id) { gcalEventId = created.id; calendarId = CalendarSync.getCalendarId(); }
+          } catch (_) { UI.toast("Saved locally (Calendar error)"); }
+        }
+        arr.push({ id: SyncCodec.uid("ov"), title, startMin: sMin, endMin: eMin, color: this.beColor, gcalEventId, calendarId, updatedAt: nowIso });
+      } else if (st.isRecurring && this.beScope === "day") {
+        arr.push({ id: SyncCodec.uid("ov"), fromRecId: st.recId, title, startMin: sMin, endMin: eMin, color: this.beColor, updatedAt: nowIso });
+      } else {
+        const existing = arr.find(x => x.id === st.id);
+        if (existing) {
+          existing.title = title; existing.startMin = sMin; existing.endMin = eMin; existing.color = this.beColor; existing.updatedAt = nowIso;
+          if (existing.gcalEventId && DriveSync.hasValidToken()) {
+            try { await CalendarSync.updateEvent(existing.gcalEventId, title, this.selectedDateKey, sMin, eMin, existing.calendarId); } catch (_) {}
+          }
+        } else if (st.gcalEventId && DriveSync.hasValidToken()) {
+          try { await CalendarSync.updateEvent(st.gcalEventId, title, this.selectedDateKey, sMin, eMin, st.calendarId); } catch (_) {}
+        }
+      }
+      saveState();
+      this.closeBlockEditor();
+      this.render();
+      UI.toast("Saved");
+    },
+    async deleteFromBlockEditor() {
+      const st = this.editingState;
+      if (!st) return;
+      if (st.mode === "phase" || (st.isRecurring && this.beScope === "all" && st.recId)) {
+        state.recurringBlocks = this.ensureRecurring().filter(x => x.id !== st.recId);
+        saveState();
+        this.closeBlockEditor();
+        this.render();
+        UI.toast("Recurring phase removed");
+        return;
+      }
+      const arr = this.ensureDateArr(this.selectedDateKey);
+      if (st.isRecurring && this.beScope === "day") {
+        arr.push({ id: SyncCodec.uid("ov"), fromRecId: st.recId, deleted: true, updatedAt: new Date().toISOString() });
+      } else {
+        if (st.gcalEventId && DriveSync.hasValidToken()) {
+          try { await CalendarSync.deleteEvent(st.gcalEventId, st.calendarId); } catch (_) {}
+        }
+        state.scheduleOverrides[this.selectedDateKey] = arr.filter(x => x.id !== st.id);
+        if (st.id && typeof SyncCodec.recordDelete === "function") SyncCodec.recordDelete(state, st.id);
+      }
+      saveState();
+      this.closeBlockEditor();
+      this.render();
+      UI.toast("Deleted");
+    },
     init() {
-      CalendarSync.loadCache();
       this.selectedDateKey = CalendarSync.toDateKey(new Date());
-      document.getElementById("btnOpenCalendarTop")?.addEventListener("click", () => this.open());
+      this.renderSprintBadge();
+      document.getElementById("btnOpenCalendarTop")?.addEventListener("click", () => this.open("schedule"));
+      document.getElementById("goSprintBadge")?.addEventListener("click", () => this.open("sprints"));
       document.getElementById("btnCloseSchedModal")?.addEventListener("click", () => this.close());
       document.getElementById("schedModalBackdrop")?.addEventListener("click", (e) => {
-        if (e.target.id === "schedModalBackdrop") this.close();
+        if (e.target === e.currentTarget) this.close();
+      });
+      document.querySelectorAll("#goSchedTabs button").forEach(b => {
+        b.addEventListener("click", () => this.setTab(b.dataset.goSchedTab));
       });
       document.getElementById("btnGoSchedPrev")?.addEventListener("click", () => this.shiftDate(-1));
       document.getElementById("btnGoSchedNext")?.addEventListener("click", () => this.shiftDate(1));
-      document.getElementById("btnGoSchedToday")?.addEventListener("click", () => {
-        this.selectedDateKey = CalendarSync.toDateKey(new Date());
-        this.editingId = null;
-        this.render();
+      document.getElementById("btnGoSchedToday")?.addEventListener("click", () => { this.selectedDateKey = CalendarSync.toDateKey(new Date()); this.render(); this.scrollToCurrentHour(); });
+      document.getElementById("btnGoSchedTomorrow")?.addEventListener("click", () => { const t = new Date(); t.setDate(t.getDate() + 1); this.selectedDateKey = CalendarSync.toDateKey(t); this.render(); this.scrollToCurrentHour(); });
+      document.getElementById("goSchedDatePicker")?.addEventListener("change", (e) => { if (e.target.value) { this.selectedDateKey = e.target.value; this.render(); } });
+      document.getElementById("btnGoSchedRefresh")?.addEventListener("click", () => { if (DriveSync.hasValidToken()) CalendarSync.pullFromCalendar(DriveSync, true); else UI.toast("Sign in to sync Calendar"); });
+      document.getElementById("btnGoTlQuickAdd")?.addEventListener("click", () => {
+        const h = new Date().getHours();
+        this.openBlockEditor({ mode: "new", startMin: h * 60, endMin: Math.min(1440, (h + 1) * 60) });
       });
-      document.getElementById("btnGoSchedTomorrow")?.addEventListener("click", () => {
-        const d = new Date();
-        d.setDate(d.getDate() + 1);
-        this.selectedDateKey = CalendarSync.toDateKey(d);
-        this.editingId = null;
-        this.render();
-      });
-      document.getElementById("goSchedDatePicker")?.addEventListener("change", (e) => {
-        if (!e.target.value) return;
-        this.selectedDateKey = e.target.value;
-        this.editingId = null;
-        this.render();
-      });
-      document.getElementById("btnGoSchedRefresh")?.addEventListener("click", () => {
-        if (!DriveSync.hasValidToken()) {
-          UI.toast("Sign in via ? Sync first");
+
+      document.getElementById("goTlGrid")?.addEventListener("click", (e) => {
+        const slot = e.target.closest("[data-tl-hour]");
+        if (slot) {
+          const h = Number(slot.dataset.tlHour) || 9;
+          this.openBlockEditor({ mode: "new", startMin: h * 60, endMin: Math.min(1440, (h + 1) * 60) });
           return;
         }
-        CalendarSync.pullFromCalendar(DriveSync, true);
-      });
-      document.querySelectorAll("#goAddCalTarget button").forEach(btn => {
-        btn.addEventListener("click", () => {
-          this.addTarget = btn.dataset.goCalTarget === "gcal" ? "gcal" : "local";
-          document.querySelectorAll("#goAddCalTarget button").forEach(b => {
-            b.classList.toggle("active", b.dataset.goCalTarget === this.addTarget);
-          });
-        });
-      });
-      document.getElementById("btnGoAddEvent")?.addEventListener("click", async () => {
-        const titleEl = document.getElementById("goAddTitle");
-        const title = (titleEl?.value || "").trim();
-        const sMin = this.inputToMins(document.getElementById("goAddStart")?.value);
-        const eMin = this.inputToMins(document.getElementById("goAddEnd")?.value);
-        if (!title) { UI.toast("Enter a title"); return; }
-        if (eMin <= sMin) { UI.toast("End must be after start"); return; }
-        const dateKey = this.selectedDateKey;
-        const arr = this.ensureDateArr(dateKey);
-        const item = {
-          id: SyncCodec.uid("day"),
-          title,
-          startMin: sMin,
-          endMin: eMin,
-          updatedAt: new Date().toISOString()
-        };
-        arr.push(item);
-        if (titleEl) titleEl.value = "";
-        Store.save(state);
-        this.render();
-
-        if (this.addTarget === "gcal") {
-          if (!DriveSync.hasValidToken()) {
-            UI.toast("Saved in STUDIO only (sign in for Calendar)");
-            return;
-          }
-          try {
-            const created = await CalendarSync.createEvent({ dateKey, title, startMin: sMin, endMin: eMin });
-            item.gcalEventId = created.id;
-            item.calendarId = created.calendarId;
-            item.htmlLink = created.htmlLink;
-            item.updatedAt = new Date().toISOString();
-            CalendarSync.upsertCachedEvent(dateKey, {
-              gcalEventId: created.id,
-              calendarId: created.calendarId,
-              title,
-              startMin: sMin,
-              endMin: eMin,
-              htmlLink: created.htmlLink
-            });
-            Store.save(state);
-            this.render();
-            UI.toast("Added to Google Calendar");
-          } catch (err) {
-            UI.toast(`STUDIO only — ${err.message}`);
-          }
-        } else {
-          UI.toast("Added (STUDIO only)");
+        const blk = e.target.closest("[data-tl-id], [data-tl-edit]");
+        if (blk) {
+          const id = blk.dataset.tlEdit || blk.dataset.tlId;
+          const ev = (this._renderedItems || []).find(x => x.id === id);
+          if (ev) this.openBlockEditor({ ...ev, mode: "edit" });
         }
       });
-      document.getElementById("goSchedList")?.addEventListener("click", async (e) => {
-        const btn = e.target.closest("[data-act]");
+
+      // Block Editor bindings
+      document.getElementById("btnCloseGoBlockEdit")?.addEventListener("click", () => this.closeBlockEditor());
+      document.getElementById("goBlockEditBackdrop")?.addEventListener("click", (e) => { if (e.target === e.currentTarget) this.closeBlockEditor(); });
+      document.querySelectorAll("#goBeTargetToggle button").forEach(b => b.addEventListener("click", () => { this.beTarget = b.dataset.beTarget; this.syncBlockEditorUI(); }));
+      document.querySelectorAll("#goBeScopeWrap button").forEach(b => b.addEventListener("click", () => { this.beScope = b.dataset.beScope; this.syncBlockEditorUI(); }));
+      document.querySelectorAll("#goBeSwatches button").forEach(b => b.addEventListener("click", () => { this.beColor = b.dataset.beColor || ""; this.syncBlockEditorUI(); }));
+      document.getElementById("goBeColorCustom")?.addEventListener("input", (e) => { this.beColor = e.target.value; this.syncBlockEditorUI(); });
+      document.getElementById("btnGoBeSave")?.addEventListener("click", () => this.saveBlockEditor());
+      document.getElementById("btnGoBeDelete")?.addEventListener("click", () => this.deleteFromBlockEditor());
+
+      // Phases tab bindings
+      document.getElementById("btnGoAddPhase")?.addEventListener("click", () => {
+        const title = document.getElementById("goAddPhaseTitle").value.trim();
+        const sMin = this.inputToMins(document.getElementById("goAddPhaseStart").value);
+        const eMin = this.inputToMins(document.getElementById("goAddPhaseEnd").value);
+        const phase = document.getElementById("goAddPhaseGroup").value;
+        if (!title || eMin <= sMin) { UI.toast("Enter valid phase block"); return; }
+        this.ensureRecurring().push({ id: SyncCodec.uid("rb"), title, phase, startMin: sMin, endMin: eMin, days: [0, 1, 2, 3, 4, 5, 6], enabled: true });
+        document.getElementById("goAddPhaseTitle").value = "";
+        saveState();
+        this.renderPhases();
+        UI.toast("Phase block added");
+      });
+      document.getElementById("goPhaseList")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ph-act]");
         if (!btn) return;
-        const card = btn.closest(".sched-item");
-        if (!card) return;
-        const id = card.dataset.id;
-        const gcalId = card.dataset.gcalId || "";
-        const calId = card.dataset.calId || CalendarSync.getCalendarId();
-        const act = btn.dataset.act;
-        const dateKey = this.selectedDateKey;
-        const arr = this.ensureDateArr(dateKey);
-        const ensureItem = () => {
-          let it = arr.find(x => x.id === id || (gcalId && x.gcalEventId === gcalId));
-          if (!it && gcalId) {
-            const remote = CalendarSync.getEventsForDate(dateKey).find(x => x.gcalEventId === gcalId);
-            if (remote) {
-              it = {
-                id,
-                gcalEventId: gcalId,
-                calendarId: remote.calendarId || calId,
-                htmlLink: remote.htmlLink || "",
-                title: remote.title,
-                startMin: remote.startMin,
-                endMin: remote.endMin,
-                updatedAt: new Date().toISOString()
-              };
-              arr.push(it);
-            }
-          }
-          return it;
-        };
+        const row = btn.closest("[data-phase-id]");
+        const rb = this.ensureRecurring().find(x => x.id === row?.dataset.phaseId);
+        if (!rb) return;
+        if (btn.dataset.phAct === "edit") {
+          this.openBlockEditor({ mode: "phase", recId: rb.id, title: rb.title, startMin: rb.startMin, endMin: rb.endMin, color: rb.color || "", isRecurring: true });
+        } else if (btn.dataset.phAct === "delete") {
+          state.recurringBlocks = this.ensureRecurring().filter(x => x.id !== rb.id);
+          saveState();
+          this.renderPhases();
+          UI.toast("Phase removed");
+        }
+      });
 
-        if (act === "nudge") {
-          const delta = Number(btn.dataset.delta) || 0;
-          const it = ensureItem();
-          if (!it) return;
-          const dur = Math.max(15, it.endMin - it.startMin);
-          it.startMin = Math.min(1440 - 15, it.startMin + delta);
-          it.endMin = Math.min(1440, it.startMin + dur);
-          it.updatedAt = new Date().toISOString();
-          if (it.gcalEventId) {
-            CalendarSync.upsertCachedEvent(dateKey, {
-              gcalEventId: it.gcalEventId,
-              calendarId: it.calendarId || calId,
-              title: it.title,
-              startMin: it.startMin,
-              endMin: it.endMin,
-              htmlLink: it.htmlLink || ""
-            });
-          }
-          Store.save(state);
-          this.render();
-          UI.toast(`Shifted +${delta}m`);
-          if (it.gcalEventId && DriveSync.hasValidToken()) {
-            try {
-              await CalendarSync.updateEvent({
-                gcalEventId: it.gcalEventId,
-                calendarId: it.calendarId || calId,
-                dateKey,
-                title: it.title,
-                startMin: it.startMin,
-                endMin: it.endMin
-              });
-            } catch (err) {
-              UI.toast(`Shifted locally — ${err.message}`);
-            }
-          }
-        } else if (act === "edit") {
-          this.editingId = this.editingId === id ? null : id;
-          this.render();
-        } else if (act === "save") {
-          const it = ensureItem();
-          if (!it) return;
-          const title = (card.querySelector('[data-field="title"]')?.value || "").trim();
-          const s = this.inputToMins(card.querySelector('[data-field="start"]')?.value);
-          const en = this.inputToMins(card.querySelector('[data-field="end"]')?.value);
-          const nextTarget = card.querySelector('[data-field="target"]')?.value || "local";
-          if (!title || en <= s) { UI.toast("Valid title & end time required"); return; }
+      // Sprints tab bindings
+      document.getElementById("btnGoAddSprint")?.addEventListener("click", () => {
+        const name = document.getElementById("goAddSprintName").value.trim();
+        const startDate = document.getElementById("goAddSprintStart").value;
+        const endDate = document.getElementById("goAddSprintEnd").value;
+        if (!name || !startDate || !endDate || endDate < startDate) { UI.toast("Enter name & valid dates"); return; }
+        const nowIso = new Date().toISOString();
+        if (!Array.isArray(state.customSprints)) state.customSprints = [];
+        state.customSprints.push({ id: SyncCodec.uid("sp"), name, startDate, endDate, createdAt: nowIso, updatedAt: nowIso });
+        document.getElementById("goAddSprintName").value = "";
+        saveState();
+        this.renderSprints();
+        this.renderSprintBadge();
+        UI.toast("Sprint added");
+      });
+      document.getElementById("goSprintList")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-sp-act]");
+        if (!btn) return;
+        const id = btn.closest("[data-sprint-id]")?.dataset.sprintId;
+        if (!id) return;
+        state.customSprints = (state.customSprints || []).filter(x => x.id !== id);
+        if (typeof SyncCodec.recordDelete === "function") SyncCodec.recordDelete(state, id);
+        saveState();
+        this.renderSprints();
+        this.renderSprintBadge();
+      });
 
-          const prevGcalId = it.gcalEventId || gcalId;
-          if (prevGcalId && nextTarget === "local" && btn.dataset.confirmDetach !== "1") {
-            btn.dataset.confirmDetach = "1";
-            btn.textContent = "Confirm Remove from GCal";
-            btn.classList.add("danger");
-            UI.toast("Tap again to remove from Google Calendar");
-            setTimeout(() => {
-              if (btn.isConnected && btn.dataset.confirmDetach === "1") {
-                btn.dataset.confirmDetach = "";
-                btn.textContent = "Save";
-                btn.classList.remove("danger");
-              }
-            }, 4000);
-            return;
-          }
-
-          it.title = title;
-          it.startMin = s;
-          it.endMin = en;
-          it.updatedAt = new Date().toISOString();
-          this.editingId = null;
-
-          if (prevGcalId && nextTarget === "local") {
-            try {
-              if (DriveSync.hasValidToken()) await CalendarSync.deleteEvent(prevGcalId, it.calendarId || calId);
-            } catch (err) {
-              UI.toast(`Calendar error: ${err.message}`);
-            }
-            CalendarSync.removeCachedEvent(dateKey, prevGcalId);
-            delete it.gcalEventId;
-            delete it.calendarId;
-            delete it.htmlLink;
-            Store.save(state);
-            this.render();
-            UI.toast("Moved to STUDIO only");
-            return;
-          }
-          if (!prevGcalId && nextTarget === "gcal") {
-            Store.save(state);
-            this.render();
-            if (!DriveSync.hasValidToken()) { UI.toast("Saved locally (sign in for Calendar)"); return; }
-            try {
-              const created = await CalendarSync.createEvent({ dateKey, title, startMin: s, endMin: en });
-              it.gcalEventId = created.id;
-              it.calendarId = created.calendarId;
-              it.htmlLink = created.htmlLink;
-              CalendarSync.upsertCachedEvent(dateKey, {
-                gcalEventId: created.id,
-                calendarId: created.calendarId,
-                title,
-                startMin: s,
-                endMin: en,
-                htmlLink: created.htmlLink
-              });
-              Store.save(state);
-              this.render();
-              UI.toast("Added to Google Calendar");
-            } catch (err) {
-              UI.toast(`Saved locally — ${err.message}`);
-            }
-            return;
-          }
-          if (prevGcalId && nextTarget === "gcal") {
-            CalendarSync.upsertCachedEvent(dateKey, {
-              gcalEventId: prevGcalId,
-              calendarId: it.calendarId || calId,
-              title,
-              startMin: s,
-              endMin: en,
-              htmlLink: it.htmlLink || ""
-            });
-            Store.save(state);
-            this.render();
-            if (DriveSync.hasValidToken()) {
-              try {
-                await CalendarSync.updateEvent({
-                  gcalEventId: prevGcalId,
-                  calendarId: it.calendarId || calId,
-                  dateKey,
-                  title,
-                  startMin: s,
-                  endMin: en
-                });
-                UI.toast("Updated on Google Calendar");
-              } catch (err) {
-                UI.toast(`Updated locally — ${err.message}`);
-              }
-            }
-            return;
-          }
-          Store.save(state);
-          this.render();
-          UI.toast("Updated");
-        } else if (act === "delete") {
-          const idx = arr.findIndex(x => x.id === id || (gcalId && x.gcalEventId === gcalId));
-          if (idx >= 0) {
-            DriveSync.recordDeleted(arr[idx].id);
-            arr[idx] = { ...arr[idx], deleted: true, updatedAt: new Date().toISOString() };
-          } else {
-            DriveSync.recordDeleted(id);
-          }
-          if (gcalId) CalendarSync.removeCachedEvent(dateKey, gcalId);
-          Store.save(state);
-          this.render();
-          if (gcalId && DriveSync.hasValidToken()) {
-            try {
-              await CalendarSync.deleteEvent(gcalId, calId);
-              UI.toast("Removed from STUDIO & Calendar");
-            } catch (err) {
-              UI.toast(`Removed locally — ${err.message}`);
-            }
-          } else {
-            UI.toast("Removed");
-          }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const be = document.getElementById("goBlockEditBackdrop");
+          if (be && !be.classList.contains("hidden")) { this.closeBlockEditor(); return; }
+          if (this.isOpen()) this.close();
         }
       });
     }
   };
-
-  UI.applyFeatureFlags();
-  DriveSync.initUI();
-  UI.render();
   ScheduleSheet.init();
 })();
 </script>
