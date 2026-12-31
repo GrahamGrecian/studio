@@ -219,7 +219,8 @@
       const res = await fetch(manifestUrl, { method: "GET", cache: "no-store" });
       if (!res.ok) return { checked: true, updated: false, reason: `http_${res.status}` };
       const data = await res.json().catch(() => null);
-      const remoteVer = data && data.version ? String(data.version).trim() : "";
+      const appVer = opts.appKey && data && data.apps && data.apps[opts.appKey] ? data.apps[opts.appKey] : (data && data.version);
+      const remoteVer = appVer ? String(appVer).trim() : "";
       if (!remoteVer) return { checked: true, updated: false, reason: "missing_remote_version" };
 
       const curTs = parseTs(curVer);
