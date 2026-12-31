@@ -4313,9 +4313,9 @@
     padding-top: calc(var(--go-ticker-h, 36px) + 14px) !important;
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=48">
-  <script src="./studio-shared.js?v=48"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:48:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=49">
+  <script src="./studio-shared.js?v=49"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:49:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -7327,9 +7327,39 @@ Content-Type: application/json
       const row = document.getElementById("wbKeptRow");
       if (!row || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
       const cap = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
+      const ta = document.getElementById("wbTextarea");
+      const hasDraftText = Boolean((ta && String(ta.value || "").trim().length > 0) || this.hasText());
+      const showNew = Boolean(this.activeKeptId || hasDraftText);
       window.StudioCore.renderKeptStickiesRow(row, this.getVisibleKept(), this.activeKeptId, (item) => {
         this.loadKeptSticky(item);
-      }, { maxCap: cap, isDesktop: false });
+      }, {
+        maxCap: cap,
+        isDesktop: false,
+        showNewButton: showNew,
+        onNew: () => this.startNewSticky()
+      });
+    },
+    startNewSticky() {
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      const ta = document.getElementById("wbTextarea");
+      if (ta && this._isDirty) {
+        const curText = String(ta.value || "").slice(0, 160);
+        if (this.activeKeptId || curText.trim().length > 0) {
+          this.saveNote(curText, this.activeKeptId ? true : this.data.keep);
+        }
+      }
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      this.activeKeptId = null;
+      this._isDirty = false;
+      this._lastInputMs = 0;
+      this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: dur, updatedAt: Date.now() };
+      if (ta) ta.value = "";
+      this.renderKeptRow();
+      this.renderButton();
+      this.syncModalUI(true);
+      if (ta) {
+        try { ta.focus(); } catch {}
+      }
     },
     loadKeptSticky(item) {
       if (!item || !item.id) return;
@@ -7497,8 +7527,18 @@ Content-Type: application/json
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
-          this.activeKeptId = newId;
-          this.data = { text: rawText, createdAt: now, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+          // Save to wall and clear the editor to a fresh blank sticky without closing the modal
+          this.activeKeptId = null;
+          this._isDirty = false;
+          this._lastInputMs = 0;
+          this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: dur, updatedAt: now };
+          if (ta) ta.value = "";
+          this.persist(true);
+          this.renderKeptRow();
+          this.renderButton();
+          this.syncModalUI(true);
+          this.toastMsg("Saved to wall.");
+          return;
         }
       } else {
         const hours = [2, 12, 24].includes(Number(mode)) ? Number(mode) : 24;
