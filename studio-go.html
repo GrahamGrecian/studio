@@ -4314,10 +4314,99 @@
   .app {
     padding-top: 14px !important;
   }
+
+  /* ── Night Mode AMOLED Top-to-Bottom Gradient + Boosted Neon Glows (bak55) ── */
+  html[data-theme="night"] {
+    background-color: #000000 !important;
+  }
+  html[data-theme="night"] body {
+    background-color: #000000 !important;
+    background-image:
+      radial-gradient(ellipse 95% 40% at 50% -6%, rgba(76, 139, 245, 0.22), transparent 68%),
+      linear-gradient(180deg, #0b1426 0%, #060b16 28%, #02040a 56%, #000000 78%, #000000 100%) !important;
+    background-attachment: fixed !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+  }
+  html[data-theme="night"] .go-feed-ticker {
+    background: rgba(8, 13, 25, 0.88) !important;
+    border-bottom: 1px solid rgba(91, 155, 255, 0.22) !important;
+    box-shadow: 0 2px 16px rgba(76, 139, 245, 0.14) !important;
+  }
+  html[data-theme="night"] .go-feed-dot {
+    background: #5B9BFF !important;
+    box-shadow: 0 0 8px rgba(91, 155, 255, 0.95), 0 0 18px rgba(76, 139, 245, 0.55) !important;
+  }
+  /* Capture bar boosted blue / yellow neon edge */
+  html[data-theme="night"] .capture-input-wrap[data-target="assistant"] .capture-input {
+    border-color: rgba(91, 155, 255, 0.72) !important;
+    box-shadow: 0 0 0 1px rgba(91, 155, 255, 0.34), 0 0 18px rgba(76, 139, 245, 0.28), 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+  }
+  html[data-theme="night"] .capture-input-wrap[data-target="assistant"]:focus-within .capture-input {
+    border-color: #7DB0FF !important;
+    box-shadow: 0 0 0 2px rgba(91, 155, 255, 0.48), 0 0 26px rgba(76, 139, 245, 0.44), 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+  }
+  html[data-theme="night"] .capture-input-wrap[data-target="me"] .capture-input {
+    border-color: rgba(246, 201, 69, 0.72) !important;
+    box-shadow: 0 0 0 1px rgba(246, 201, 69, 0.32), 0 0 18px rgba(246, 201, 69, 0.26), 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+  }
+  html[data-theme="night"] .capture-input-wrap[data-target="me"]:focus-within .capture-input {
+    border-color: #FFE066 !important;
+    box-shadow: 0 0 0 2px rgba(255, 224, 102, 0.46), 0 0 26px rgba(246, 201, 69, 0.40), 0 8px 24px rgba(0, 0, 0, 0.6) !important;
+  }
+  /* Sprint chip & calendar icon glow */
+  html[data-theme="night"] .go-sprint-module {
+    border-color: rgba(91, 155, 255, 0.42) !important;
+    box-shadow: 0 0 16px rgba(76, 139, 245, 0.20), inset 0 0 12px rgba(76, 139, 245, 0.08) !important;
+  }
+  html[data-theme="night"] .go-sprint-cal-btn {
+    filter: drop-shadow(0 0 6px rgba(91, 155, 255, 0.55));
+  }
+  /* Sliding pill switch active tab glow */
+  html[data-theme="night"] .list-tabs[data-active-tab="assistant"] .tabs-slider {
+    border-color: rgba(91, 155, 255, 0.62) !important;
+    box-shadow: 0 0 16px rgba(76, 139, 245, 0.34), inset 0 0 10px rgba(91, 155, 255, 0.14) !important;
+  }
+  html[data-theme="night"] .list-tabs[data-active-tab="me"] .tabs-slider {
+    border-color: rgba(246, 201, 69, 0.60) !important;
+    box-shadow: 0 0 16px rgba(246, 201, 69, 0.30), inset 0 0 10px rgba(246, 201, 69, 0.12) !important;
+  }
+  html[data-theme="night"] .tab-btn[data-tab="assistant"].active .count-pill {
+    box-shadow: 0 0 10px rgba(91, 155, 255, 0.42);
+  }
+  html[data-theme="night"] .tab-btn[data-tab="me"].active .count-pill {
+    box-shadow: 0 0 10px rgba(246, 201, 69, 0.40);
+  }
+  /* Bottom-left Sticky button & bottom-right Day/Night + sync dot glows */
+  html[data-theme="night"] .go-whiteboard-btn {
+    border-color: rgba(255, 224, 102, 0.78) !important;
+    box-shadow: 0 0 16px rgba(255, 224, 102, 0.34), 0 0 32px rgba(246, 201, 69, 0.18), 0 6px 18px rgba(0, 0, 0, 0.65) !important;
+  }
+  html[data-theme="night"] .go-whiteboard-btn.is-filled {
+    box-shadow: 0 0 20px rgba(255, 224, 102, 0.46), 0 0 36px rgba(246, 201, 69, 0.24), 0 6px 18px rgba(0, 0, 0, 0.65) !important;
+  }
+  html[data-theme="night"] .go-floating-theme-btn {
+    border-color: rgba(91, 155, 255, 0.56) !important;
+    box-shadow: 0 0 16px rgba(91, 155, 255, 0.30), 0 6px 18px rgba(0, 0, 0, 0.65) !important;
+  }
+  html[data-theme="night"] .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-connected .sync-dot {
+    box-shadow: 0 0 10px rgba(76, 139, 245, 0.95), 0 0 20px rgba(76, 139, 245, 0.55) !important;
+  }
+  /* Sticky modal neon yellow glow (keep #wbMicBtn idle box-shadow: none & #wbActionRow overflow: visible!) */
+  html[data-theme="night"] .go-wb-modal {
+    border-color: rgba(255, 224, 102, 0.78) !important;
+    box-shadow: 0 0 0 1px rgba(255, 224, 102, 0.32), 0 0 28px rgba(255, 224, 102, 0.22), 0 18px 46px rgba(0, 0, 0, 0.78) !important;
+  }
+  #wbActionRow {
+    overflow: visible !important;
+  }
+  #wbMicBtn:not(.is-listening) {
+    box-shadow: none !important;
+  }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=54">
   <script src="./studio-shared.js?v=54"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:54:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T22:55:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
