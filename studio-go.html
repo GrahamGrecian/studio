@@ -2687,12 +2687,12 @@
   }
   .go-floating-dock {
     position: fixed !important;
-    right: 16px !important;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
-    z-index: 60 !important;
-    display: inline-block !important;
-    width: 70px !important;
-    height: 70px !important;
+    right: 28px !important;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 95 !important;
+    display: block !important;
+    width: 46px !important;
+    height: 46px !important;
     pointer-events: none !important;
   }
   .go-floating-dock .go-floating-theme-btn {
@@ -2708,22 +2708,14 @@
     z-index: 1 !important;
     pointer-events: auto !important;
   }
-  /* Smooth top clearance when offline Sync button sits top-left */
-  .app {
-    transition: padding-top 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  body.go-sync-offline .app {
-    padding-top: calc(56px + env(safe-area-inset-top, 0px)) !important;
-  }
-  /* Independent fixed Sync status button:
-     Offline = top-left visible circle button; Connected/other = bottom-right glowing dot next to Day/Night button */
-  #syncStatusPill.sync-status-pill.go-sync-dot-btn {
-    position: fixed !important;
-    left: 16px !important;
-    top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+  /* Offline = top-left diagonal of the 46px Day/Night button (~11px gap outside edge) */
+  .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn {
+    position: absolute !important;
+    left: -28px !important;
+    top: -28px !important;
     right: auto !important;
     bottom: auto !important;
-    z-index: 100 !important;
+    z-index: 5 !important;
     width: 32px !important;
     min-width: 32px !important;
     height: 32px !important;
@@ -2743,39 +2735,38 @@
     pointer-events: auto !important;
     touch-action: manipulation !important;
     -webkit-tap-highlight-color: transparent !important;
-    transform-origin: center center !important;
-    transition: left 0.72s cubic-bezier(0.34, 1.18, 0.4, 1), top 0.72s cubic-bezier(0.22, 1, 0.36, 1), background 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease !important;
+    transform-origin: 51px 51px !important;
+    transition: left 0.55s cubic-bezier(0.34, 1.15, 0.4, 1), top 0.55s cubic-bezier(0.34, 1.15, 0.4, 1), background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
   }
   /* Generous 44x44px invisible tap target in all states */
-  #syncStatusPill.sync-status-pill.go-sync-dot-btn::after {
+  .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn::after {
     content: "";
     position: absolute;
     inset: -6px;
     border-radius: 50%;
     pointer-events: auto;
   }
-  #syncStatusPill.sync-status-pill.go-sync-dot-btn:active .sync-dot {
+  .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn:active .sync-dot {
     transform: scale(0.84);
   }
-  html[data-theme="night"] #syncStatusPill.sync-status-pill.go-sync-dot-btn {
+  html[data-theme="night"] .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn {
     background: rgba(12, 16, 24, 0.88) !important;
     border: 1px solid rgba(255, 255, 255, 0.18) !important;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.82), 0 0 10px rgba(96, 165, 250, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   }
-  /* Connected / non-offline: fly down to bottom-right beside the 46px Day/Night button as bare glowing 10px dot */
-  #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-connected,
-  html[data-theme="night"] #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-connected {
-    left: calc(100vw - 52px) !important;
-    top: calc(100vh - 52px - env(safe-area-inset-bottom, 0px)) !important;
-    top: calc(100dvh - 52px - env(safe-area-inset-bottom, 0px)) !important;
-    transform-origin: -11px -11px !important;
+  /* Connected / non-offline = bottom-right diagonal tucked closely (~5px gap) as bare glowing 10px dot */
+  .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-connected,
+  html[data-theme="night"] .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-connected {
+    left: 30px !important;
+    top: 30px !important;
+    transform-origin: -7px -7px !important;
     background: transparent !important;
     border-color: transparent !important;
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
     box-shadow: none !important;
   }
-  #syncStatusPill.sync-status-pill.go-sync-dot-btn .sync-dot {
+  .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn .sync-dot {
     width: 10px !important;
     height: 10px !important;
     margin: 0 !important;
@@ -2786,19 +2777,17 @@
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
   }
-  @keyframes goSyncDotTravelSpin {
-    0% { transform: rotate(0deg) scale(1); }
-    40% { transform: rotate(360deg) scale(1.18); }
-    100% { transform: rotate(720deg) scale(1); }
+  @keyframes goSyncDotOrbitSwing {
+    from { transform: rotate(-180deg); }
+    to { transform: rotate(0deg); }
   }
-  #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-orbiting {
+  .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-orbiting {
     animation: goSyncDotOrbit 1s cubic-bezier(0.45, 0, 0.2, 1) 1;
     will-change: transform;
   }
-  #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-traveling {
-    transform-origin: center center !important;
-    animation: goSyncDotTravelSpin 0.72s cubic-bezier(0.34, 1.12, 0.4, 1) 1;
-    will-change: left, top, transform;
+  .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-traveling {
+    animation: goSyncDotOrbitSwing 0.65s cubic-bezier(0.45, 0, 0.2, 1) 1;
+    will-change: transform;
   }
   /* ── STUDIO Go Paperclip & Minimal Drop Sheet ── */
   .go-capture-bar-row {
@@ -3467,14 +3456,11 @@
   .go-icon-btn.is-del:hover { color: #EF4444; background: rgba(239, 68, 68, 0.12); }
 
   @media (prefers-reduced-motion: reduce) {
-    .app {
+    .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn {
       transition: none !important;
     }
-    #syncStatusPill.sync-status-pill.go-sync-dot-btn {
-      transition: none !important;
-    }
-    #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-orbiting,
-    #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-traveling {
+    .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-orbiting,
+    .go-floating-dock #syncStatusPill.sync-status-pill.go-sync-dot-btn.is-traveling {
       animation: none !important;
     }
   }
@@ -3494,7 +3480,7 @@
   }
 </style>
 </head>
-<body class="go-sync-offline">
+<body>
   <div class="app">
     <!-- Single-row capture with inline robot/smiley toggle (left), circular + button (right), and Drop paperclip -->
     <form class="capture-card" id="captureForm" data-target="me" autocomplete="off">
@@ -3741,11 +3727,10 @@
     </div>
   </div>
 
-  <button type="button" class="sync-status-pill go-sync-dot-btn" id="syncStatusPill" title="Google Drive sync: Offline" aria-label="Google Drive sync: Offline">
-    <span class="sync-dot" aria-hidden="true"></span><span id="syncStatusText" class="go-sr-only">Offline</span>
-  </button>
-
-  <div class="go-floating-dock" id="goFloatingDock" aria-label="Theme control">
+  <div class="go-floating-dock" id="goFloatingDock" aria-label="Sync and theme controls">
+    <button type="button" class="sync-status-pill go-sync-dot-btn" id="syncStatusPill" title="Google Drive sync: Offline" aria-label="Google Drive sync: Offline">
+      <span class="sync-dot" aria-hidden="true"></span><span id="syncStatusText" class="go-sr-only">Offline</span>
+    </button>
     <button type="button" class="brand-mark go-floating-theme-btn" id="brandDayNightMark" title="Day (auto) · Click to switch" aria-label="Day (auto) · Click to switch"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
   </div>
 
@@ -4451,7 +4436,6 @@
         if (mode === "synced") pill.classList.add("is-synced");
         else if (mode === "syncing") pill.classList.add("is-syncing");
         else if (mode === "error") pill.classList.add("is-error");
-        document.body.classList.toggle("go-sync-offline", isOffline);
         txt.textContent = label;
         const fullLabel = `Google Drive sync: ${label}`;
         pill.title = fullLabel;
@@ -5050,6 +5034,10 @@ Content-Type: application/json
           naturalAtSet: natural
         }));
       } catch {}
+      updateDayNightMark(true);
+    });
+  }
+
       /* =====================================================================
    * DropSync — Minimal two-way file drop via Google Drive (drive.file)
    * ===================================================================== */
@@ -5307,10 +5295,6 @@ Content-Type: application/json
     }
   };
   DropSync.init();
-
-  updateDayNightMark(true);
-    });
-  }
 
   function updateDayNightMark(force = false) {
     bindThemeToggleButton();
@@ -6110,6 +6094,7 @@ Content-Type: application/json
     }
   };
   ScheduleSheet.init();
+  DriveSync.initUI();
 })();
 </script>
 </body>
