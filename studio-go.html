@@ -7226,6 +7226,7 @@ Content-Type: application/json
     _rec: null,
     _listening: false,
     _dictBase: "",
+    _dictStartMs: 0,
     _mediaStream: null,
     _audioCtx: null,
     _analyser: null,
@@ -7233,7 +7234,9 @@ Content-Type: application/json
     _waveBuf: null,
     _waveFrame: 0,
     _speechPulse: 0,
+    _speechActive: false,
     _waveSession: 0,
+    _disableMicProbe: false,
     setMicUI(on) {
       this._listening = Boolean(on);
       const mic = document.getElementById("wbMicBtn");
@@ -7242,6 +7245,17 @@ Content-Type: application/json
       mic.setAttribute("aria-label", this._listening ? "Stop dictation" : "Dictate note");
       mic.title = this._listening ? "Stop dictation" : "Dictate note";
     },
+    releaseMicStream() {
+      if (this._mediaStream) {
+        try { this._mediaStream.getTracks().forEach((t) => { try { t.stop(); } catch {} }); } catch {}
+        this._mediaStream = null;
+      }
+      this._analyser = null;
+      if (this._audioCtx) {
+        try { Promise.resolve(this._audioCtx.close()).catch(() => {}); } catch {}
+        this._audioCtx = null;
+      }
+    },
     startWaveform() {
       this.stopWaveform();
       const session = ++this._waveSession;
@@ -7249,6 +7263,7 @@ Content-Type: application/json
       this._waveBuf = new Array(BAR_MAX).fill(0.08);
       this._waveFrame = 0;
       this._speechPulse = 0.14;
+      this._speechActive = false;
 
       const draw = () => {
         if (!this._listening || this._waveSession !== session) return;
@@ -7269,11 +7284,15 @@ Content-Type: application/json
           const rms = Math.sqrt(sumSq / data.length);
           level = Math.min(1, Math.max(0.07, rms * 3.4 + peak * 0.45));
         } else {
-          // Graceful fallback animation driven by SpeechRecognition events
-          const t = this._waveFrame * 0.16;
-          this._speechPulse = Math.max(0.10, this._speechPulse * 0.94);
-          const ripple = 0.06 + 0.06 * Math.abs(Math.sin(t)) + 0.05 * Math.abs(Math.sin(t * 2.3 + 1.1));
-          level = Math.min(1, Math.max(0.07, this._speechPulse * 0.85 + ripple));
+          // Speech-event driven waveform (used on mobile to avoid mic lock & as desktop fallback)
+          const t = this._waveFrame * 0.18;
+          const decay = this._speechActive ? 0.96 : 0.90;
+          const floor = this._speechActive ? 0.24 : 0.08;
+          this._speechPulse = Math.max(floor, this._speechPulse * decay);
+          const wave = this._speechActive
+            ? (0.14 * Math.abs(Math.sin(t)) + 0.18 * Math.abs(Math.sin(t * 1.9 + 0.7)) + 0.12 * Math.abs(Math.sin(t * 3.1 + 1.4)))
+            : (0.04 * Math.abs(Math.sin(t * 0.7)) + 0.02 * Math.abs(Math.sin(t * 1.3 + 0.5)));
+          level = Math.min(1, Math.max(0.07, this._speechPulse * 0.78 + wave));
         }
 
         if (this._waveFrame % 2 === 0 && this._waveBuf) {
@@ -7344,12 +7363,16 @@ Content-Type: application/json
 
       this._rafId = requestAnimationFrame(draw);
 
+      // Skip getUserMedia completely on mobile to avoid exclusive mic lock breaking SpeechRecognition
+      const isMobileAudio = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      if (isMobileAudio || this._disableMicProbe) return;
+
       if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
         try {
           Promise.resolve(navigator.mediaDevices.getUserMedia({ audio: true }))
             .then((stream) => {
               if (!stream) return;
-              if (!this._listening || this._waveSession !== session) {
+              if (!this._listening || this._waveSession !== session || this._disableMicProbe) {
                 try { stream.getTracks().forEach((t) => { try { t.stop(); } catch {} }); } catch {}
                 return;
               }
@@ -7378,19 +7401,12 @@ Content-Type: application/json
     },
     stopWaveform() {
       this._waveSession += 1;
+      this._speechActive = false;
       if (this._rafId !== null) {
         cancelAnimationFrame(this._rafId);
         this._rafId = null;
       }
-      if (this._mediaStream) {
-        try { this._mediaStream.getTracks().forEach((t) => { try { t.stop(); } catch {} }); } catch {}
-        this._mediaStream = null;
-      }
-      this._analyser = null;
-      if (this._audioCtx) {
-        try { Promise.resolve(this._audioCtx.close()).catch(() => {}); } catch {}
-        this._audioCtx = null;
-      }
+      this.releaseMicStream();
       const canvas = document.getElementById("wbWaveCanvas");
       if (canvas) {
         const ctx = canvas.getContext("2d");
@@ -7401,7 +7417,17 @@ Content-Type: application/json
       const rec = this._rec;
       this._rec = null;
       if (rec) {
-        try { rec.onresult = null; rec.onerror = null; rec.onend = null; rec.onsoundstart = null; rec.onspeechstart = null; rec.stop(); } catch {}
+        try {
+          rec.onresult = null;
+          rec.onerror = null;
+          rec.onend = null;
+          rec.onaudiostart = null;
+          rec.onsoundstart = null;
+          rec.onspeechstart = null;
+          rec.onspeechend = null;
+          rec.onsoundend = null;
+          rec.stop();
+        } catch {}
       }
       this.setMicUI(false);
       this.stopWaveform();
@@ -7424,10 +7450,14 @@ Content-Type: application/json
         rec.lang = navigator.language || "en-US";
         rec.continuous = true;
         rec.interimResults = true;
-        rec.onsoundstart = () => { this._speechPulse = 0.55; };
-        rec.onspeechstart = () => { this._speechPulse = 0.72; };
+        rec.onaudiostart = () => { this._speechPulse = Math.max(this._speechPulse, 0.28); };
+        rec.onsoundstart = () => { this._speechActive = true; this._speechPulse = Math.max(this._speechPulse, 0.56); };
+        rec.onspeechstart = () => { this._speechActive = true; this._speechPulse = Math.max(this._speechPulse, 0.78); };
+        rec.onspeechend = () => { this._speechActive = false; };
+        rec.onsoundend = () => { this._speechActive = false; };
         rec.onresult = (event) => {
-          this._speechPulse = Math.min(1, Math.max(this._speechPulse, 0.78));
+          this._speechActive = true;
+          this._speechPulse = 0.92;
           let transcript = "";
           for (let i = 0; i < event.results.length; i++) {
             const res = event.results[i];
@@ -7445,18 +7475,38 @@ Content-Type: application/json
           this._saveTimer = setTimeout(() => { this.saveNote(combined); }, 350);
         };
         rec.onerror = (err) => {
-          if (err && (err.error === "not-allowed" || err.error === "service-not-allowed")) {
+          const code = err && err.error ? String(err.error) : "";
+          if (code === "no-speech") return;
+          if (code === "audio-capture" || code === "aborted" || code === "not-allowed") {
+            if (this._mediaStream) {
+              this._disableMicProbe = true;
+              this.releaseMicStream();
+            }
+          }
+          if (code === "not-allowed" || code === "service-not-allowed") {
             if (typeof UI !== "undefined" && UI.toast) UI.toast("Microphone access blocked.");
+          } else if (code === "audio-capture") {
+            if (typeof UI !== "undefined" && UI.toast) UI.toast("Microphone unavailable.");
+          } else if (code === "network") {
+            if (typeof UI !== "undefined" && UI.toast) UI.toast("Dictation network error.");
           }
           this.stopDictation();
         };
         rec.onend = () => {
+          const elapsed = Date.now() - (this._dictStartMs || 0);
+          if (this._mediaStream && elapsed > 0 && elapsed < 1500) {
+            // Unexpected early end while getUserMedia was active -> disable probe so next tap has exclusive mic
+            this._disableMicProbe = true;
+            this.releaseMicStream();
+          }
           this._rec = null;
           this.setMicUI(false);
           this.stopWaveform();
         };
         this._rec = rec;
+        this._dictStartMs = Date.now();
         this.setMicUI(true);
+        // Start SpeechRecognition synchronously inside the user gesture FIRST
         rec.start();
         this.startWaveform();
       } catch {
