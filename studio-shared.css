@@ -505,7 +505,7 @@ html.studio-wave-liquid::view-transition-new(root) {
 }
 
 .studio-wave-module-ripple {
-  will-change: transform, filter;
+  opacity: 1;
   animation-duration: 420ms;
   animation-timing-function: cubic-bezier(0.22, 1.35, 0.36, 1);
   animation-delay: var(--studio-mod-delay, 0ms);
@@ -1120,7 +1120,7 @@ html[data-theme="day"] .studio-wb-kept-new:hover {
   border: 1.5px solid rgba(255, 224, 102, 0.34);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
   transform-origin: center center;
-  will-change: transform, filter;
+  opacity: 1;
 }
 html[data-theme="day"] .studio-wb-under-sheet {
   background: linear-gradient(180deg, #FFF5AD 0%, #FFF08F 82%, #FBE56A 100%);
@@ -1143,7 +1143,8 @@ html[data-theme="day"] .studio-wb-under-text {
   position: relative;
   z-index: 2;
   transform-origin: center top;
-  will-change: transform, box-shadow, opacity;
+  opacity: 1;
+  will-change: transform, box-shadow;
 }
 @media (prefers-reduced-motion: reduce) {
   .studio-wb-under-sheet {
