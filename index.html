@@ -6933,6 +6933,14 @@
         <button type="button" id="btnCopyBackup">Copy Backup to Clipboard</button>
       </div>
       <div class="field" style="padding-top:10px; border-top:1px solid var(--border);">
+        <label for="privateFeedUrlInput">Private Feed URL (stored locally in this browser)</label>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <input type="password" id="privateFeedUrlInput" placeholder="https://script.google.com/macros/s/.../exec?key=..." autocomplete="off" style="flex:1; min-width:180px;">
+          <button type="button" id="btnTogglePrivateFeedUrl" class="btn-util btn-sm" aria-label="Show or hide Private Feed URL">Show</button>
+          <button type="button" id="btnSavePrivateFeedUrl" class="btn-accent btn-sm">Save</button>
+        </div>
+      </div>
+      <div class="field" style="padding-top:10px; border-top:1px solid var(--border);">
         <label for="newsFileInput">News Ticker Feed (<code>news.json</code>)</label>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <input type="file" id="newsFileInput" accept=".json,application/json" style="flex:1; min-width:160px;">
@@ -7232,6 +7240,7 @@
     newsFileName: "news.json",
     newsFileId: "1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt",
     newsCacheKey: "studio_news_cache_v1",
+    privateFeedUrlKey: "studio_private_feed_url_v1",
     autoPushDebounceMs: 1200,
     autoPullIntervalMs: 30000,
     focusSyncThrottleMs: 5000,
@@ -12364,10 +12373,11 @@ Content-Type: application/json
       document.getElementById("tickerPopTitle").textContent = item.text || "";
       document.getElementById("tickerPopDetail").textContent = item.detail || "No extra context attached. Send it to STUDIO to research or act on it.";
       const linkEl = document.getElementById("tickerPopLink");
-      if (item.url && /^https?:\/\//i.test(item.url)) {
-        linkEl.href = item.url;
+      if (item.url && /^https?:\/\//i.test(String(item.url).trim())) {
+        linkEl.href = String(item.url).trim();
         linkEl.classList.remove("hidden");
       } else {
+        linkEl.removeAttribute("href");
         linkEl.classList.add("hidden");
       }
       const rect = anchorEl.getBoundingClientRect();
@@ -12377,7 +12387,45 @@ Content-Type: application/json
       pop.style.left = left + "px";
       pop.style.top = Math.min(window.innerHeight - 180, rect.bottom + 8) + "px";
     },
+    getPrivateFeedUrl() {
+      try { return String(localStorage.getItem(STUDIO_CONFIG.privateFeedUrlKey) || "").trim(); } catch { return ""; }
+    },
+    setPrivateFeedUrl(url) {
+      const clean = String(url || "").trim();
+      try {
+        if (clean) localStorage.setItem(STUDIO_CONFIG.privateFeedUrlKey, clean);
+        else localStorage.removeItem(STUDIO_CONFIG.privateFeedUrlKey);
+      } catch {}
+    },
+    async pullPrivateFeed() {
+      const url = this.getPrivateFeedUrl();
+      if (!url || !/^https?:\/\//i.test(url)) return false;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return false;
+        const parsed = JSON.parse(await res.text());
+        const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.headlines) ? parsed.headlines : []);
+        const valid = list.filter(h => h && (h.text || h.title));
+        if (valid.length > 0) {
+          this.saveCache(valid.map((h, i) => ({
+            id: h.id || `pf-${i}`,
+            tag: String(h.tag || "NEWS").toUpperCase(),
+            text: String(h.text || h.title || "").trim(),
+            detail: String(h.detail || h.summary || h.text || h.title || "").trim(),
+            url: typeof h.url === "string" ? h.url.trim() : ""
+          })));
+          this.render();
+          this._lastFetchMs = Date.now();
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    },
     async pullFromDrive(drive) {
+      // 1. Try Private Feed URL first (works even without Drive OAuth)
+      if (await this.pullPrivateFeed()) return true;
+      // 2. Fallback to Drive news.json if connected
+      if (!drive || typeof drive.driveFetch !== "function") return false;
       try {
         let fileId = STUDIO_CONFIG.newsFileId;
         const q = encodeURIComponent(`name='${STUDIO_CONFIG.newsFileName.replace(/'/g, "\'")}' and trashed=false`);
@@ -12386,22 +12434,51 @@ Content-Type: application/json
           const data = await listRes.json();
           if (data.files && data.files[0]) fileId = data.files[0].id;
         }
-        if (!fileId) return;
+        if (!fileId) return false;
         const mediaRes = await drive.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
-        if (!mediaRes.ok) return;
+        if (!mediaRes.ok) return false;
         const parsed = JSON.parse(await mediaRes.text());
         const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.headlines) ? parsed.headlines : []);
         if (list.length > 0) {
           this.saveCache(list.filter(h => h && h.text));
           this.render();
+          this._lastFetchMs = Date.now();
+          return true;
         }
       } catch (e) {
         // Fail silently and keep cached/starter headlines
       }
+      return false;
     },
     init() {
+      this._lastFetchMs = 0;
       this.loadCache();
       this.render();
+      const pfInput = document.getElementById("privateFeedUrlInput");
+      if (pfInput) pfInput.value = this.getPrivateFeedUrl();
+      document.getElementById("btnTogglePrivateFeedUrl")?.addEventListener("click", (e) => {
+        if (!pfInput) return;
+        const show = pfInput.type === "password";
+        pfInput.type = show ? "text" : "password";
+        e.currentTarget.textContent = show ? "Hide" : "Show";
+      });
+      document.getElementById("btnSavePrivateFeedUrl")?.addEventListener("click", async () => {
+        const val = pfInput ? pfInput.value.trim() : "";
+        this.setPrivateFeedUrl(val);
+        if (!val) {
+          if (typeof showToast === "function") showToast("Private Feed URL cleared.");
+          return;
+        }
+        const ok = await this.pullPrivateFeed();
+        if (typeof showToast === "function") showToast(ok ? "Private feed loaded." : "Saved URL (could not fetch feed yet).");
+      });
+      const maybeRefreshFeed = () => {
+        if (Date.now() - (this._lastFetchMs || 0) < 15000) return;
+        this.pullPrivateFeed().catch(() => {});
+      };
+      window.addEventListener("focus", maybeRefreshFeed);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) maybeRefreshFeed(); });
+      setTimeout(() => { this.pullPrivateFeed().catch(() => {}); }, 0);
 
       const track = document.getElementById("newsTickerTrack");
       if (track) {
