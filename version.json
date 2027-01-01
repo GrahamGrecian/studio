@@ -1,9 +1,9 @@
 {
-  "version": "2027-01-01T21:00:00Z",
-  "build": "bak82",
+  "version": "2027-01-01T21:15:00Z",
+  "build": "bak83",
   "apps": {
-    "desktop": "bak82",
+    "desktop": "bak83",
     "go": "bak82"
   },
-  "notes": "bak82: Fixed Desktop Day-mode light card/ticker surfaces, two-way Sticky sync preserving cross-device pins (dashboard/header/bubble), verified studio-logo.png"
+  "notes": "bak83: Desktop Day mode styled like STUDIO Go Night mode (midnight-blue wash -> #000000, dark cards, glowing blue/yellow accents), Night mode ultra toned-down matte AMOLED, studio-logo.png?v=83 cache-buster"
 }
