@@ -6334,7 +6334,7 @@
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=61"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:01:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:04:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -6742,7 +6742,7 @@
         <h3 class="modal-title" id="scheduleModalTitle">Schedule / Calendar</h3>
         <div class="segmented" id="schedModeTabs" role="group" aria-label="Schedule view">
           <button type="button" data-sched-tab="day" class="active">Day</button>
-          <button type="button" data-sched-tab="recurring">Phases</button>
+          <button type="button" data-sched-tab="recurring">Recurring</button>
           <button type="button" data-sched-tab="sprints">Sprints</button>
         </div>
       </div>
@@ -6807,7 +6807,7 @@
       <div id="schedTabRecurring" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
         <div class="sched-nav-bar">
           <div class="field" style="flex-direction:row; align-items:center; gap:8px;">
-            <label for="phaseOverrideSelect" style="margin:0;">Phase Preview</label>
+            <label for="phaseOverrideSelect" style="margin:0;">Recurring Preview</label>
             <select id="phaseOverrideSelect" class="conv-select conv-select-sm">
               <option value="auto">Auto (Today's Date)</option>
               <option value="dec2026">Dec 29–31 Sprint</option>
@@ -6825,7 +6825,7 @@
           <div class="sched-add-row">
             <input type="text" id="addRecTitle" placeholder="Block title" style="flex:1; min-width:150px;">
             <select id="addRecPhase" aria-label="Schedule phase">
-              <option value="all">All Phases</option>
+              <option value="all">All Recurring</option>
               <option value="dec2026">Dec 29–31</option>
               <option value="winterBreak">Winter Break</option>
               <option value="spring2027">Spring 2027</option>
@@ -7408,7 +7408,7 @@
 
   const DOW_LABELS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
   const PHASE_LABELS = {
-    all: "All Phases",
+    all: "All Recurring",
     dec2026: "Dec 29–31",
     winterBreak: "Jan 1–18",
     spring2027: "Spring 2027"
@@ -8048,7 +8048,7 @@
               <div class="sched-edit-grid">
                 <input type="text" data-rfield="title" value="${escapeHtml(b.title)}" placeholder="Title">
                 <select data-rfield="phase">
-                  <option value="all" ${b.phase === "all" ? "selected" : ""}>All Phases</option>
+                  <option value="all" ${b.phase === "all" ? "selected" : ""}>All Recurring</option>
                   <option value="dec2026" ${b.phase === "dec2026" ? "selected" : ""}>Dec 29–31</option>
                   <option value="winterBreak" ${b.phase === "winterBreak" ? "selected" : ""}>Winter Break</option>
                   <option value="spring2027" ${b.phase === "spring2027" ? "selected" : ""}>Spring 2027</option>
@@ -9487,7 +9487,7 @@
       state.schedule.phaseOverride = e.target.value;
       saveState();
       renderBanner();
-      showToast("Phase preview updated.");
+      showToast("Recurring preview updated.");
     });
 
     document.getElementById("btnAddRecurring").addEventListener("click", () => {
