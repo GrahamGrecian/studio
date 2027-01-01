@@ -789,7 +789,7 @@
     el.classList.add("is-falling-off");
     setTimeout(() => {
       if (typeof onDone === "function") onDone();
-    }, 240);
+    }, 160);
   }
   function getKeptCap() {
     return MAX_KEPT_STICKIES;
@@ -1133,7 +1133,7 @@
     h = (h ^ (h >>> 16)) >>> 0;
     const sign = (h & 1) === 0 ? -1 : 1;
     const norm = ((h >>> 1) % 1000) / 1000;
-    const mag = 0.3 + norm * 7.0; // 0.3deg .. 7.3deg
+    const mag = 0.3 + norm * 3.0; // 0.3deg .. 3.3deg
     return Number((sign * mag).toFixed(2));
   }
 
