@@ -709,9 +709,37 @@
   const LOGO_FILE = "studio-logo.png";
   const LOGO_SRC = "./studio-logo.png?v=61";
 
-  const MAX_KEPT_STICKIES = 7;
-  const MAX_KEPT_STICKIES_MOBILE = MAX_KEPT_STICKIES;
-  const MAX_KEPT_STICKIES_DESKTOP = MAX_KEPT_STICKIES;
+  const MAX_SAVED_STICKIES = 256;
+  const MAX_PINNED_STICKIES = 3;
+  const MAX_KEPT_STICKIES = MAX_SAVED_STICKIES;
+  const MAX_KEPT_STICKIES_MOBILE = MAX_SAVED_STICKIES;
+  const MAX_KEPT_STICKIES_DESKTOP = MAX_SAVED_STICKIES;
+
+  function normalizePinnedIds(ids, activeStickies, maxCap) {
+    const cap = Number.isFinite(maxCap) && maxCap > 0 ? maxCap : MAX_PINNED_STICKIES;
+    if (!Array.isArray(ids)) return [];
+    const valid = new Set(Array.isArray(activeStickies) ? activeStickies.map(s => s && s.id).filter(Boolean) : []);
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < ids.length; i++) {
+      const id = String(ids[i] || "").trim();
+      if (!id || seen.has(id)) continue;
+      if (valid.size > 0 && !valid.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+      if (out.length >= cap) break;
+    }
+    return out;
+  }
+
+  function animateStickyFallOff(el, onDone) {
+    if (!el) { if (typeof onDone === "function") onDone(); return; }
+    el.classList.remove("is-swap-wiggle");
+    el.classList.add("is-falling-off");
+    setTimeout(() => {
+      if (typeof onDone === "function") onDone();
+    }, 240);
+  }
   function getKeptCap() {
     return MAX_KEPT_STICKIES;
   }
@@ -1084,7 +1112,7 @@
       const btn = document.createElement("button");
       const isActive = Boolean(activeId && item.id === activeId);
       btn.type = "button";
-      btn.className = "studio-wb-kept-card" + (isActive ? " is-active" : "") + (isDesktopOnly ? " is-desktop-only" : "");
+      btn.className = "studio-wb-kept-card" + (isActive ? " is-active" : "") + (isDesktopOnly ? " is-desktop-only" : "") + (opts.isSwapping ? " is-swap-wiggle" : "");
       btn.setAttribute("role", "listitem");
       btn.setAttribute("data-kept-id", item.id);
       const stickyRot = computeStickyRotation(item.id, idx);
@@ -1194,7 +1222,8 @@
           const jr = Number(containerEl.dataset.justReordered || 0);
           if (jr && (Date.now() - jr) < 350) return;
           animateKeptStickyPullOff(btn, item);
-          onSelect(item);
+          if (opts.isSwapping) { onSelect(item, btn); return; }
+          onSelect(item, btn);
         });
       }
       containerEl.appendChild(btn);
@@ -1223,6 +1252,7 @@
         dragState = null;
       };
       containerEl.onpointerdown = (e) => {
+        if (opts.isSwapping) return;
         if (e.button !== undefined && e.button !== 0) return;
         const card = e.target && e.target.closest ? e.target.closest(".studio-wb-kept-card[data-kept-id]") : null;
         if (!card || (e.target.closest && e.target.closest(".studio-wb-kept-pin"))) return;
@@ -1653,7 +1683,11 @@
     MAX_KEPT_STICKIES_DESKTOP,
     LOGO_FILE,
     LOGO_SRC,
+    MAX_SAVED_STICKIES,
+    MAX_PINNED_STICKIES,
     MAX_KEPT_STICKIES,
+    normalizePinnedIds,
+    animateStickyFallOff,
     getKeptCap,
     formatCalendarDateLabel,
     formatStickyShortTime,
