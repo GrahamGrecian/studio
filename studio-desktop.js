@@ -7854,7 +7854,7 @@ Content-Type: application/json
             <h3 class="tasks-fs-card-title">${esc(goal.title || "Untitled Module")}</h3>
             <span class="tasks-fs-card-count">${gDone}/${tasks.length}</span>
           </div>
-          <div class="tasks-fs-list">${itemsHtml || '<div style="font-size:12px; opacity:0.55; padding:6px 2px;">No tasks yet.</div>'}</div>
+          <div class="tasks-fs-list">${itemsHtml || '<div style="font-size:12px; opacity:0.55; padding:6px 2px;">All done!</div>'}</div>
           <form class="tasks-fs-add-form" data-fs-add-form="${esc(goal.id)}">
             <input type="text" class="tasks-fs-add-input" placeholder="Add task..." maxlength="120" aria-label="New task in ${esc(goal.title || "module")}">
             <button type="submit" class="tasks-fs-add-btn" aria-label="Add task">+</button>
