@@ -716,26 +716,111 @@
     return MAX_KEPT_STICKIES;
   }
 
-  function normalizeKeptStickies(arr, maxCap) {
+  function formatStickyShortTime(ts, nowMs) {
+    const t = parseTs(ts);
+    if (!t) return "";
+    const d = new Date(t);
+    const now = new Date(Number.isFinite(nowMs) ? nowMs : Date.now());
+    const sameDay = d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate();
+    const timeStr = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (sameDay) return timeStr;
+    const dateStr = d.toLocaleDateString([], { month: "short", day: "numeric" });
+    return `${dateStr}, ${timeStr}`;
+  }
+
+  function formatStickyTimestamps(createdAt, updatedAt, nowMs) {
+    const c = parseTs(createdAt);
+    const u = parseTs(updatedAt);
+    if (!c && !u) return "";
+    const madeTs = c || u;
+    const updTs = u || c;
+    const madeStr = formatStickyShortTime(madeTs, nowMs);
+    if (!madeStr) return "";
+    if (updTs > madeTs && (updTs - madeTs) >= 60000) {
+      return `Made ${madeStr} · Updated ${formatStickyShortTime(updTs, nowMs)}`;
+    }
+    return `Made ${madeStr}`;
+  }
+
+  function formatStickyTileTimer(item, nowMs) {
+    if (!item || item.keep) return "";
+    const exp = parseTs(item.expiresAt);
+    if (!exp) return "";
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const remMs = exp - now;
+    if (remMs <= 0) return "Exp";
+    const totalMin = Math.ceil(remMs / 60000);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+    return `${Math.max(1, m)}m`;
+  }
+
+  function normalizeKeptStickyEntry(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const id = String(raw.id || "").trim();
+    const text = clampText(raw.text, STICKY_MAX_CHARS);
+    if (!id || !text.trim()) return null;
+    const createdAt = parseTs(raw.createdAt);
+    const updatedAt = parseTs(raw.updatedAt) || createdAt || 0;
+    const rawExp = parseTs(raw.expiresAt);
+    const keep = raw.keep === undefined ? !(rawExp > 0) : Boolean(raw.keep);
+    let durationHours = Number(raw.durationHours);
+    if (!STICKY_ALLOWED_HOURS.includes(durationHours)) {
+      if (!keep && createdAt > 0 && rawExp > createdAt) {
+        const hrs = Math.round((rawExp - createdAt) / 3600000);
+        if (hrs <= 4) durationHours = 2;
+        else if (hrs <= 16) durationHours = 12;
+        else durationHours = 24;
+      } else {
+        durationHours = STICKY_DEFAULT_HOURS;
+      }
+    }
+    const expiresAt = keep ? 0 : (rawExp > 0 ? rawExp : 0);
+    return {
+      id,
+      text,
+      createdAt: createdAt || updatedAt,
+      updatedAt,
+      keep,
+      durationHours,
+      expiresAt,
+    };
+  }
+
+  function pruneExpiredStickies(arr, nowMs) {
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const active = [];
+    const expiredIds = [];
+    if (!Array.isArray(arr)) return { active, expiredIds };
+    for (let i = 0; i < arr.length; i++) {
+      const entry = normalizeKeptStickyEntry(arr[i]);
+      if (!entry) continue;
+      if (!entry.keep && entry.expiresAt > 0 && now >= entry.expiresAt) {
+        expiredIds.push(entry.id);
+      } else {
+        active.push(entry);
+      }
+    }
+    return { active, expiredIds };
+  }
+
+  function normalizeKeptStickies(arr, maxCap, options) {
     const cap = Number.isFinite(maxCap) && maxCap > 0 ? maxCap : MAX_KEPT_STICKIES_DESKTOP;
+    const opts = options || {};
+    const prune = opts.pruneExpired !== false;
+    const now = Number.isFinite(opts.nowMs) ? opts.nowMs : Date.now();
     if (!Array.isArray(arr)) return [];
     const byId = new Map();
     for (let i = 0; i < arr.length; i++) {
-      const raw = arr[i];
-      if (!raw || typeof raw !== "object") continue;
-      const id = String(raw.id || "").trim();
-      const text = clampText(raw.text, STICKY_MAX_CHARS);
-      if (!id || !text.trim()) continue;
-      const createdAt = parseTs(raw.createdAt);
-      const updatedAt = parseTs(raw.updatedAt) || createdAt || 0;
-      const prev = byId.get(id);
-      if (!prev || updatedAt >= prev.updatedAt) {
-        byId.set(id, {
-          id,
-          text,
-          createdAt: createdAt || updatedAt,
-          updatedAt,
-        });
+      const entry = normalizeKeptStickyEntry(arr[i]);
+      if (!entry) continue;
+      if (prune && !entry.keep && entry.expiresAt > 0 && now >= entry.expiresAt) continue;
+      const prev = byId.get(entry.id);
+      if (!prev || entry.updatedAt >= prev.updatedAt) {
+        byId.set(entry.id, entry);
       }
     }
     return Array.from(byId.values())
@@ -936,13 +1021,24 @@
       btn.style.setProperty("--sticky-rot", `${stickyRot}deg`);
       if (isDesktopOnly) btn.setAttribute("data-desktop-only", "true");
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-      btn.setAttribute("aria-label", isDesktopOnly ? `Kept sticky (Desktop only): ${item.text}` : `Kept sticky: ${item.text}`);
-      btn.title = isDesktopOnly ? `${item.text} (Desktop only — first ${MAX_KEPT_STICKIES_MOBILE} sync to mobile)` : item.text;
+      const timerLabel = formatStickyTileTimer(item);
+      if (timerLabel) btn.setAttribute("data-timed", "true");
+      const ariaBase = timerLabel ? `Sticky (${timerLabel} left): ${item.text}` : `Kept sticky: ${item.text}`;
+      btn.setAttribute("aria-label", isDesktopOnly ? `Kept sticky (Desktop only): ${item.text}` : ariaBase);
+      btn.title = timerLabel ? `${item.text} (${timerLabel} left)` : item.text;
 
       const span = document.createElement("span");
       span.className = "studio-wb-kept-preview";
       span.textContent = item.text;
       btn.appendChild(span);
+
+      if (timerLabel) {
+        const tBadge = document.createElement("span");
+        tBadge.className = "studio-wb-kept-timer";
+        tBadge.textContent = timerLabel;
+        tBadge.setAttribute("aria-hidden", "true");
+        btn.appendChild(tBadge);
+      }
 
       if (isDesktopOnly) {
         const badge = document.createElement("span");
@@ -1420,6 +1516,10 @@
     LOGO_SRC,
     MAX_KEPT_STICKIES,
     getKeptCap,
+    formatStickyShortTime,
+    formatStickyTimestamps,
+    formatStickyTileTimer,
+    pruneExpiredStickies,
     normalizeKeptStickies,
     mergeKeptStickies,
     renderKeptStickiesRow,
