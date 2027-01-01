@@ -449,7 +449,6 @@ const GoTicker = {
     }
     Store.save(state);
     UI.render();
-    UI.toast(target === "assistant" ? "Added to Assistant Queue" : "Added to My Tasks");
   }
 
   function handleListAction(e) {
@@ -483,7 +482,6 @@ const GoTicker = {
       else state.userTasks = state.userTasks.filter(t => t.id !== id);
       Store.save(state);
       UI.render();
-      UI.toast("Deleted");
     } else if (action === "move") {
       const now = new Date().toISOString();
       if (listName === "assistant") {
@@ -492,7 +490,6 @@ const GoTicker = {
           const [item] = state.assistantQueue.splice(idx, 1);
           DriveSync.recordDeleted(item.id);
           state.userTasks.unshift({ id: SyncCodec.uid("me"), title: item.title, done: item.status === "done", updatedAt: now });
-          UI.toast("Moved to My Tasks");
         }
       } else {
         const idx = state.userTasks.findIndex(t => t.id === id);
@@ -511,7 +508,6 @@ const GoTicker = {
             followUps: [],
             updatedAt: now
           });
-          UI.toast("Moved to STUDIO");
         }
       }
       Store.save(state);
@@ -551,8 +547,7 @@ const GoTicker = {
           else state.userTasks = state.userTasks.filter(t => t.id !== id);
           Store.save(state);
           UI.render();
-          UI.toast("Deleted");
-        }, 160);
+            }, 160);
       } else {
         activeInner.style.transform = "translateX(0)";
       }
@@ -572,7 +567,6 @@ const GoTicker = {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    UI.toast(`Exported prep.json (v${payload.schemaVersion})`);
   }
 
   function copyQueueForChat() {
@@ -598,7 +592,7 @@ const GoTicker = {
       }
       lines.push("");
     });
-    copyText(lines.join("\n")).then(() => UI.toast(`Copied ${active.length} task(s) for chat`));
+    copyText(lines.join("\n")).then(() => { if (window.StudioCore?.flashCopyBtn) window.StudioCore.flashCopyBtn(document.activeElement?.closest("button") || document.getElementById("btnCopyQueue")); });
   }
 
   function importPrepJson(file) {
@@ -623,7 +617,6 @@ const GoTicker = {
         activeTab = "assistant";
         Store.save(state);
         UI.render();
-        UI.toast(`Synced: ${added} new, ${updated} updated`);
       } catch (err) {
         UI.toast("Invalid prep.json file");
       }
@@ -895,7 +888,6 @@ const GoTicker = {
       this.clearToken(true);
       clearTimeout(this.pushTimer);
       this.setStatus("offline", "Offline", "Disconnected. Tasks remain saved locally in this browser.");
-      UI.toast("Disconnected from Drive");
     },
     async driveFetch(url, opts = {}) {
       const headers = { ...(opts.headers || {}), Authorization: `Bearer ${this.accessToken}` };
@@ -1303,14 +1295,12 @@ Content-Type: application/json
     state.assistantQueue = state.assistantQueue.filter(t => t.status !== "done");
     Store.save(state);
     UI.render();
-    UI.toast("Cleared completed items");
   });
   document.getElementById("btnClearDoneMe").addEventListener("click", () => {
     state.userTasks.filter(t => t.done).forEach(t => DriveSync.recordDeleted(t.id));
     state.userTasks = state.userTasks.filter(t => !t.done);
     Store.save(state);
     UI.render();
-    UI.toast("Cleared completed items");
   });
 
   document.getElementById("btnCloseSyncModal").addEventListener("click", () => UI.setSyncSheet(false));
@@ -1635,7 +1625,6 @@ Content-Type: application/json
         } else if (errors.length) {
           UI.toast(`Sent ${uploadedCount} of ${snaps.length} files — ${errors[0]}`);
         } else {
-          UI.toast(uploadedCount === 1 ? "Sent 1 file to STUDIO Drop." : `Sent ${uploadedCount} files to STUDIO Drop.`);
         }
       } catch (err) {
         UI.toast(err && err.message ? err.message : "Could not upload file.");
@@ -1665,7 +1654,6 @@ Content-Type: application/json
         await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
         this.files = this.files.filter(f => f.id !== fileId);
         this.render();
-        UI.toast("Downloaded & cleared from Drive");
       } catch (err) {
         UI.toast(err.message || "Could not download file");
       }
@@ -1678,7 +1666,6 @@ Content-Type: application/json
         if (!res.ok && res.status !== 404) throw new Error(`Delete failed (${res.status})`);
         this.files = this.files.filter(f => String(f && f.id || "") !== targetId);
         this.render();
-        UI.toast("Removed from Drop");
       } catch (err) {
         UI.toast(err && err.message ? err.message : "Could not remove file");
       }
@@ -2005,7 +1992,6 @@ Content-Type: application/json
         this.statusMessage = `Google Calendar synced (${tStr})`;
         this.renderNotice();
         if (typeof ScheduleSheet !== "undefined") ScheduleSheet.renderIfOpen();
-        if (showToastMsg) UI.toast("Calendar refreshed");
       } catch (err) {
         this.status = "error";
         this.statusMessage = "Offline — showing cached events.";
@@ -2466,7 +2452,6 @@ Content-Type: application/json
         Store.save(state);
         this.closeBlockEditor();
         this.render();
-        UI.toast("Recurring block updated");
         return;
       }
 
@@ -2502,7 +2487,6 @@ Content-Type: application/json
       Store.save(state);
       this.closeBlockEditor();
       this.render();
-      UI.toast("Saved");
     },
     async deleteFromBlockEditor() {
       const st = this.editingState;
@@ -2530,7 +2514,6 @@ Content-Type: application/json
         Store.save(state);
         this.closeBlockEditor();
         this.render();
-        UI.toast("Recurring block removed");
         return;
       }
       const arr = this.ensureDateArr(this.selectedDateKey);
@@ -2554,7 +2537,6 @@ Content-Type: application/json
       Store.save(state);
       this.closeBlockEditor();
       this.render();
-      UI.toast("Deleted");
     },
     init() {
       this.selectedDateKey = CalendarSync.toDateKey(new Date());
@@ -2616,7 +2598,6 @@ Content-Type: application/json
         document.getElementById("goAddPhaseTitle").value = "";
         Store.save(state);
         this.renderPhases();
-        UI.toast("Recurring block added");
       });
       document.getElementById("goPhaseList")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-ph-act]");
@@ -2630,8 +2611,7 @@ Content-Type: application/json
           state.recurringBlocks = this.ensureRecurring().filter(x => x.id !== rb.id);
           Store.save(state);
           this.renderPhases();
-          UI.toast("Recurring block removed");
-        }
+          }
       });
 
       // Sprints tab bindings
@@ -2647,7 +2627,6 @@ Content-Type: application/json
         Store.save(state);
         this.renderSprints();
         this.renderSprintBadge();
-        UI.toast("Sprint added");
       });
       document.getElementById("goSprintList")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-sp-act]");
@@ -2977,7 +2956,7 @@ Content-Type: application/json
         this.persist(true);
         this.renderKeptRow();
         this.syncModalUI(false);
-        this.toastMsg("Unpinned from dashboard.");
+        window.StudioCore?.pulseEl?.(document.getElementById("wbPinDashBtn"));
         return;
       }
       if (pins.length < 3) {
@@ -2988,7 +2967,7 @@ Content-Type: application/json
         this.persist(true);
         this.renderKeptRow();
         this.syncModalUI(false);
-        this.toastMsg("Pinned to dashboard.");
+        window.StudioCore?.pulseEl?.(document.getElementById("wbPinDashBtn"));
         return;
       }
       // 3/3 full -> close editor & enter shake-to-swap mode on dashboard!
@@ -3016,7 +2995,6 @@ Content-Type: application/json
             this.pinsUpdatedAt = Date.now();
             this.persist(true);
             this.renderKeptRow();
-            this.toastMsg("Swapped on dashboard.");
           });
           return;
         }
@@ -3304,7 +3282,6 @@ Content-Type: application/json
           this.renderKeptRow();
           this.renderButton();
           this.syncModalUI(true);
-          this.toastMsg("Saved to wall.");
           return;
         }
       } else {
@@ -3830,7 +3807,6 @@ Content-Type: application/json
       this.renderKeptRow();
       this.renderButton();
       this.syncModalUI(true);
-      if (typeof UI !== "undefined" && UI.toast) UI.toast("Sticky cleared");
     },
     isOpen() {
       const bd = document.getElementById("whiteboardModalBackdrop");
@@ -4204,11 +4180,10 @@ Content-Type: application/json
         this.setPrivateFeedUrl(val);
         if (!val) {
           this.render();
-          if (typeof UI !== "undefined" && UI.toast) UI.toast("Private Feed URL cleared");
           return;
         }
         const ok = await this.pullPrivateFeed();
-        if (typeof UI !== "undefined" && UI.toast) UI.toast(ok ? "Private feed loaded" : "Saved URL (could not fetch feed yet)");
+        if (!ok && typeof UI !== "undefined" && UI.toast) UI.toast("Saved URL (could not fetch feed yet)");
       });
       this._lastFetchMs = 0;
       const maybeRefreshFeed = () => {
