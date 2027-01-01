@@ -1729,7 +1729,7 @@ html:not([data-theme="day"]) .studio-date-today-jump {
 /* bak78: Homepage sticky wall & long-press drag-to-reorder */
 .go-home-sticky-wall {
   margin: 0 0 12px 0 !important;
-  padding: 6px 4px 8px 4px !important;
+  padding: 9px 7px 11px 7px !important;
   width: 100%;
   box-sizing: border-box;
   justify-content: flex-start;
@@ -1747,4 +1747,10 @@ html:not([data-theme="day"]) .studio-date-today-jump {
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28) !important;
   transition: transform 0.08s ease !important;
   cursor: grabbing !important;
+}
+
+/* bak79: Extra clearance for ±7.3deg tilted Day stickies */
+.studio-wb-kept-row {
+  padding-top: 9px;
+  padding-bottom: 11px;
 }
