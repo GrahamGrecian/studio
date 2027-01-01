@@ -17,12 +17,13 @@
 <title>STUDIO</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <link rel="stylesheet" href="./studio-desktop.css?v=80">
-  <link rel="stylesheet" href="./studio-shared.css?v=79">
-  <script src="./studio-shared.js?v=79"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T20:05:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <link rel="stylesheet" href="./studio-desktop.css?v=81">
+  <link rel="stylesheet" href="./studio-shared.css?v=81">
+  <script src="./studio-shared.js?v=81"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T20:20:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
+<div class="desk-ptr-wrap" id="deskPtrWrap" aria-hidden="true"><div class="desk-ptr-bar" id="deskPtrBar"></div></div>
 <div class="app-shell">
   <!-- Sticky Scrolling News Ticker -->
   <div class="news-ticker-sticky-wrap" id="newsTickerStickyWrap">
@@ -42,10 +43,12 @@
       <span class="phase-pill" id="phaseBadge" role="button" tabindex="0" title="Active sprint — click to manage Sprints"><span class="phase-dot"></span><span id="phaseBadgeText">Dec 29–31</span></span>
     </div>
 
-    <div class="header-center-logo">
+    <div class="header-center-logo" style="display:flex; align-items:center; gap:12px;">
       <button type="button" class="header-logo-spin-btn" id="headerLogoSpinBtn" aria-label="Spin STUDIO logo" title="STUDIO">
         <img class="header-ring-logo" src="./studio-logo.png?v=61" alt="STUDIO">
       </button>
+      <div class="studio-swap-banner hidden" id="deskSwapBanner" role="status" aria-live="polite" style="margin:0;"><span>Tap to swap</span><button type="button" class="studio-swap-cancel" id="deskSwapCancelBtn">Cancel</button></div>
+      <div class="studio-wb-kept-row desktop-header-stickies hidden" id="desktopHeaderStickies" role="list" aria-label="Header pinned stickies"></div>
     </div>
 
     <div class="topbar-actions">
@@ -348,6 +351,7 @@
 <!-- Minimal Bubble Mode Backdrop & Floating Corner Widget -->
 <div class="bubble-backdrop" aria-hidden="true">
   <div class="bubble-ambient">
+    <div class="studio-wb-kept-row bubble-sticky-stack hidden" id="bubbleStickyStack" role="list" aria-label="Bubble mode stickies"></div>
     <div class="bubble-ambient-time" id="bubbleAmbientTime">00:00</div>
     <div class="bubble-ambient-sub">STUDIO</div>
   </div>
@@ -397,8 +401,14 @@
       </div>
     </div>
     <div class="wb-trash-row" id="wbActionRow">
+      <div class="studio-wb-left-tools">
+        <button type="button" class="studio-wb-pin-btn" id="wbPinHeaderBtn" aria-label="Pin sticky to header" title="Pin to header (max 3)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 0-2H8a1 1 0 0 0 0 2 1 1 0 0 1 1 1z"/></svg></button>
+        <button type="button" class="studio-wb-pin-btn" id="wbPinBubbleBtn" aria-label="Pin sticky to Bubble mode" title="Show on Bubble mode"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="9.5" cy="9.5" r="1.5" fill="currentColor" stroke="none"/></svg></button>
+      </div>
+      <div class="studio-wb-right-tools">
       <button type="button" class="wb-trash-btn" id="wbClearBtn" aria-label="Clear note" title="Clear note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
       <button type="button" class="wb-mic-btn" id="wbMicBtn" aria-label="Dictate note" title="Dictate note"><span class="wb-mic-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg></span><canvas class="wb-wave-canvas" id="wbWaveCanvas" aria-hidden="true"></canvas></button>
+      </div>
     </div>
   </div>
   </div>
@@ -424,16 +434,16 @@
 <!-- Modal: Interactive Schedule & Planner -->
 <div class="modal-backdrop" id="scheduleModal" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
   <div class="modal" style="max-width:780px;">
-    <div class="modal-head">
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <h3 class="modal-title" id="scheduleModalTitle">Schedule / Calendar</h3>
-        <div class="segmented" id="schedModeTabs" role="group" aria-label="Schedule view">
-          <button type="button" data-sched-tab="day" class="active">Day</button>
-          <button type="button" data-sched-tab="recurring">Recurring</button>
-          <button type="button" data-sched-tab="sprints">Sprints</button>
-        </div>
+    <div class="modal-head desk-cal-head-v81">
+      <h3 class="modal-title" id="scheduleModalTitle">Calendar</h3>
+      <button type="button" class="desk-cal-close-btn" data-close-modal="scheduleModal" aria-label="Close calendar" title="Close">&times;</button>
+    </div>
+    <div class="desk-cal-tabs-wrap">
+      <div class="segmented desk-cal-tabs-v81" id="schedModeTabs" role="tablist" aria-label="Calendar view">
+        <button type="button" data-sched-tab="day" class="active" role="tab">Day</button>
+        <button type="button" data-sched-tab="recurring" role="tab">Recurring</button>
+        <button type="button" data-sched-tab="sprints" role="tab">Sprints</button>
       </div>
-      <button type="button" class="btn-ghost btn-sm" data-close-modal="scheduleModal">Close</button>
     </div>
 
     <div class="modal-body" style="gap:12px;">
@@ -469,11 +479,12 @@
             <span class="d-tl-leg is-studio"><span class="d-tl-leg-dot"></span>STUDIO Only</span>
             <span class="d-tl-leg is-gcal"><span class="d-tl-leg-dot"></span>Google Calendar</span>
           </div>
-          <button type="button" id="btnDesktopTlQuickAdd" class="btn-sm d-tl-add-btn" title="Add block" aria-label="Add block"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span>Block</span></button>
+
         </div>
         <div class="d-tl-scroll" id="desktopTlScroll">
           <div class="d-tl-grid" id="schedDayList"></div>
         </div>
+        <button type="button" id="btnDesktopTlQuickAdd" class="desk-tl-add-pill" title="Add block" aria-label="Add block"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span>Add Block</span></button>
 
         <div class="sched-add-bar">
           <div class="sched-add-meta-row">
@@ -1064,6 +1075,6 @@
   </div>
   <div class="tasks-fs-grid" id="tasksFsGrid"></div>
 </div>
-<script src="./studio-desktop.js?v=80"></script>
+<script src="./studio-desktop.js?v=81"></script>
 </body>
 </html>
