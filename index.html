@@ -6371,9 +6371,9 @@
     border-radius: 14px !important;
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=75">
-  <script src="./studio-shared.js?v=75"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:15:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=77">
+  <script src="./studio-shared.js?v=77"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:30:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -6793,12 +6793,15 @@
       <!-- DAY VIEW (Date Overrides) -->
       <div id="schedTabDay" style="display:flex; flex-direction:column; gap:10px;">
         <div class="sched-nav-bar">
-          <div class="sched-date-controls">
-            <button type="button" id="btnSchedPrevDay" class="btn-sm">&lt;</button>
-            <input type="date" id="schedDatePicker" aria-label="Select date">
-            <button type="button" id="btnSchedNextDay" class="btn-sm">&gt;</button>
-            <button type="button" id="btnSchedToday" class="btn-sm">Today</button>
-            <button type="button" id="btnSchedTomorrow" class="btn-sm">Tomorrow</button>
+          <div class="studio-date-pill-bar" id="deskSchedDateBar" style="max-width:390px;">
+            <button type="button" id="btnSchedPrevDay" class="studio-date-nav-btn" aria-label="Previous day">&lt;</button>
+            <div class="studio-date-pill-wrap" id="deskSchedDatePillWrap" role="button" tabindex="0" aria-label="Pick date">
+              <span class="studio-date-pill-label" id="deskSchedDateLabel">Today</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <input type="date" id="schedDatePicker" aria-label="Select date">
+            </div>
+            <button type="button" id="btnSchedToday" class="studio-date-today-jump hidden" aria-label="Jump to Today">Today</button>
+            <button type="button" id="btnSchedNextDay" class="studio-date-nav-btn" aria-label="Next day">&gt;</button>
           </div>
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
             <span class="tag" id="schedDayStatusBadge">Template</span>
@@ -8003,6 +8006,12 @@
 
     if (schedActiveTab === "day") {
       document.getElementById("schedDatePicker").value = schedSelectedDateKey;
+  const dLbl = document.getElementById("deskSchedDateLabel");
+  if (dLbl && window.StudioCore && typeof window.StudioCore.formatCalendarDateLabel === "function") {
+    dLbl.textContent = window.StudioCore.formatCalendarDateLabel(schedSelectedDateKey);
+  }
+  const dTodayBtn = document.getElementById("btnSchedToday");
+  if (dTodayBtn) dTodayBtn.classList.toggle("hidden", schedSelectedDateKey === toDateKey(new Date()));
       const isOverridden = Boolean(state.dayOverrides && Array.isArray(state.dayOverrides[schedSelectedDateKey]));
       const badge = document.getElementById("schedDayStatusBadge");
       badge.textContent = isOverridden ? "Custom Override Active" : "Using Recurring Template";
@@ -9196,6 +9205,7 @@
     }
 
     document.getElementById("btnSchedPrevDay").addEventListener("click", () => shiftSelectedDate(-1));
+  document.getElementById("deskSchedDatePillWrap")?.addEventListener("click", () => { const p = document.getElementById("schedDatePicker"); if (p && typeof p.showPicker === "function") { try { p.showPicker(); } catch {} } });
     document.getElementById("btnSchedNextDay").addEventListener("click", () => shiftSelectedDate(1));
     document.getElementById("btnSchedToday").addEventListener("click", () => {
       schedSelectedDateKey = toDateKey(new Date());
@@ -13875,6 +13885,8 @@ Content-Type: application/json
         tsEl.classList.toggle("hidden", !tsText);
         if (tsEl.textContent !== tsText) tsEl.textContent = tsText;
       }
+      const clrBtn = document.getElementById("wbClearBtn");
+      if (clrBtn) clrBtn.classList.toggle("is-empty-hidden", !this.hasText() && !this.activeKeptId);
     },
     setTimeframe(mode) {
       const ta = document.getElementById("wbTextarea");
