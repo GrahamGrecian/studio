@@ -16,9 +16,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>STUDIO Go</title>
 <link rel="stylesheet" href="./studio-go.css?v=77">
-  <link rel="stylesheet" href="./studio-shared.css?v=77">
-  <script src="./studio-shared.js?v=77"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:30:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=78">
+  <script src="./studio-shared.js?v=78"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:45:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -92,6 +92,9 @@
 
     <!-- Optional goals preview (controlled by STUDIO_CONFIG.features.goalsPreview) -->
     <div class="goals-preview hidden" id="goalsPreview"></div>
+
+    <!-- Homepage Sticky Wall (active stickies above task switcher; collapses when empty) -->
+    <div class="studio-wb-kept-row go-home-sticky-wall hidden" id="goHomeStickyWall" role="list" aria-label="Active stickies"></div>
 
     <!-- Mobile tabs (Apple-style sliding pill switch) -->
     <div class="list-tabs" id="listTabsSwitch" data-active-tab="me" role="tablist" aria-label="Task lists">
@@ -363,7 +366,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="./studio-go.js?v=77"></script>
+<script src="./studio-go.js?v=78"></script>
 
 </body>
 </html>
