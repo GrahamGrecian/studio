@@ -6371,9 +6371,9 @@
     border-radius: 14px !important;
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=73">
-  <script src="./studio-shared.js?v=74"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:05:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=75">
+  <script src="./studio-shared.js?v=75"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:15:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -6735,6 +6735,7 @@
   <div class="wb-modal-shell">
   <div class="studio-wb-kept-row hidden" id="wbKeptRow" role="list" aria-label="Kept stickies"></div>
   <div class="wb-modal-card">
+    <div class="studio-wb-timestamps hidden" id="wbTimestamps" aria-live="off"></div>
     <div class="wb-meta-row">
       <span id="wbCountdown">Auto-clears in 24h</span>
       <span id="wbCharCount">0/168</span>
@@ -13555,7 +13556,7 @@ Content-Type: application/json
       const createdAt = this.parseTs(p.createdAt);
       const expiresAt = this.parseTs(p.expiresAt);
       return {
-        text: typeof p.text === "string" ? p.text.slice(0, 160) : "",
+        text: typeof p.text === "string" ? p.text.slice(0, 168) : "",
         createdAt,
         expiresAt,
         keep: Boolean(p.keep),
@@ -13586,9 +13587,46 @@ Content-Type: application/json
       try {
         const rawKept = localStorage.getItem(this.KEPT_STORAGE_KEY);
         if (rawKept && window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
-          this.keptStickies = window.StudioCore.normalizeKeptStickies(JSON.parse(rawKept));
+          const parsedKept = JSON.parse(rawKept);
+          const prunedInfo = (typeof window.StudioCore.pruneExpiredStickies === "function")
+            ? window.StudioCore.pruneExpiredStickies(parsedKept)
+            : { active: parsedKept, expiredIds: [] };
+          this.keptStickies = window.StudioCore.normalizeKeptStickies(prunedInfo.active);
+          if (prunedInfo.expiredIds.length) {
+            prunedInfo.expiredIds.forEach(id => this.recordTombstone(id));
+            try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies)); } catch {}
+          }
         }
       } catch {}
+      // bak75: Migrate legacy single timed/draft whiteboard note into unified keptStickies array
+      const legacyText = String((this.data && this.data.text) || "").trim();
+      const legacyExp = this.parseTs(this.data && this.data.expiresAt);
+      const legacyExpired = Boolean(this.data && !this.data.keep && legacyExp > 0 && Date.now() >= legacyExp);
+      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      if (legacyText && !legacyExpired && Array.isArray(this.keptStickies) && this.keptStickies.length < cap) {
+        const alreadyExists = this.keptStickies.some(k => String(k.text || "").trim() === legacyText);
+        if (!alreadyExists) {
+          const now = Date.now();
+          const cAt = this.parseTs(this.data.createdAt) || now;
+          const uAt = this.parseTs(this.data.updatedAt) || cAt;
+          const isKeep = Boolean(this.data.keep);
+          const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+          const expAt = isKeep ? 0 : (legacyExp > now ? legacyExp : now + dur * 3600000);
+          const migId = this.genKeptId();
+          this.keptStickies.unshift({
+            id: migId,
+            text: this.data.text.slice(0, 168),
+            createdAt: cAt,
+            updatedAt: uAt,
+            keep: isKeep,
+            durationHours: dur,
+            expiresAt: expAt,
+          });
+          this.activeKeptId = migId;
+          this.data.expiresAt = expAt;
+          this.persist(false);
+        }
+      }
       this.checkExpiry(true);
     },
     persist(scheduleSync = true) {
@@ -13615,8 +13653,15 @@ Content-Type: application/json
     mergeRemoteKept(remoteArr, deletedIds) {
       if (!window.StudioCore || typeof window.StudioCore.mergeKeptStickies !== "function") return false;
       const merged = window.StudioCore.mergeKeptStickies(this.keptStickies, remoteArr, deletedIds);
-      const changed = JSON.stringify(merged) !== JSON.stringify(this.keptStickies);
-      this.keptStickies = merged;
+      const prunedInfo = (typeof window.StudioCore.pruneExpiredStickies === "function")
+        ? window.StudioCore.pruneExpiredStickies(merged)
+        : { active: merged, expiredIds: [] };
+      if (prunedInfo.expiredIds.length) {
+        prunedInfo.expiredIds.forEach(id => this.recordTombstone(id));
+      }
+      const nextList = prunedInfo.active;
+      const changed = JSON.stringify(nextList) !== JSON.stringify(this.keptStickies) || prunedInfo.expiredIds.length > 0;
+      this.keptStickies = nextList;
       if (this.activeKeptId && !this.isActivelyEditing() && !this.keptStickies.some(k => k.id === this.activeKeptId)) {
         this.activeKeptId = null;
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 };
@@ -13629,6 +13674,7 @@ Content-Type: application/json
       return changed;
     },
     renderKeptRow() {
+      this.pruneExpiredStickies(true);
       const row = document.getElementById("wbKeptRow");
       if (!row || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
       const ta = document.getElementById("wbTextarea");
@@ -13652,9 +13698,9 @@ Content-Type: application/json
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
       const ta = document.getElementById("wbTextarea");
       if (ta && this._isDirty) {
-        const curText = String(ta.value || "").slice(0, 160);
+        const curText = String(ta.value || "").slice(0, 168);
         if (this.activeKeptId || curText.trim().length > 0) {
-          this.saveNote(curText, this.activeKeptId ? true : this.data.keep);
+          this.saveNote(curText, this.data.keep);
         }
       }
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
@@ -13675,19 +13721,21 @@ Content-Type: application/json
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
       const ta = document.getElementById("wbTextarea");
       if (ta && this._isDirty && item.id !== this.activeKeptId) {
-        const curText = String(ta.value || "").slice(0, 160);
+        const curText = String(ta.value || "").slice(0, 168);
         this.saveNote(curText, this.data.keep);
       }
       const latest = this.keptStickies.find(k => k.id === item.id) || item;
       this.activeKeptId = latest.id;
       this._isDirty = false;
       this._lastInputMs = 0;
-      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const itemExp = this.parseTs(latest.expiresAt);
+      const itemKeep = latest.keep === undefined ? !(itemExp > 0) : Boolean(latest.keep);
+      const dur = [2, 12, 24].includes(Number(latest.durationHours)) ? Number(latest.durationHours) : 24;
       this.data = {
         text: latest.text,
         createdAt: latest.createdAt || latest.updatedAt || Date.now(),
-        expiresAt: 0,
-        keep: true,
+        expiresAt: itemKeep ? 0 : itemExp,
+        keep: itemKeep,
         durationHours: dur,
         updatedAt: latest.updatedAt || Date.now()
       };
@@ -13719,10 +13767,29 @@ Content-Type: application/json
     hasText() {
       return Boolean(this.data && typeof this.data.text === "string" && this.data.text.trim().length > 0);
     },
+    pruneExpiredStickies(doPersist = true) {
+      if (!Array.isArray(this.keptStickies) || !this.keptStickies.length) return false;
+      if (!window.StudioCore || typeof window.StudioCore.pruneExpiredStickies !== "function") return false;
+      const { active, expiredIds } = window.StudioCore.pruneExpiredStickies(this.keptStickies);
+      if (!expiredIds.length) return false;
+      expiredIds.forEach(id => this.recordTombstone(id));
+      this.keptStickies = active;
+      if (this.activeKeptId && expiredIds.includes(this.activeKeptId)) {
+        const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+        this.activeKeptId = null;
+        this._isDirty = false;
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: dur, updatedAt: Date.now() };
+        const ta = document.getElementById("wbTextarea");
+        if (ta) ta.value = "";
+      }
+      if (doPersist) this.persist(true);
+      return true;
+    },
     checkExpiry(doPersist = true) {
+      const prunedAny = this.pruneExpiredStickies(doPersist);
       const ta = document.getElementById("wbTextarea");
       if (this.isOpen() && (this._isDirty || (ta && document.activeElement === ta && ta.value.trim().length > 0))) {
-        return false;
+        return prunedAny;
       }
       const exp = this.parseTs(this.data.expiresAt);
       if (this.hasText() && !this.data.keep && exp > 0 && Date.now() >= exp) {
@@ -13730,7 +13797,7 @@ Content-Type: application/json
         if (doPersist) this.persist(true);
         return true;
       }
-      return false;
+      return prunedAny;
     },
     formatRemaining(ms) {
       if (ms <= 0) return "Expired";
@@ -13793,7 +13860,7 @@ Content-Type: application/json
         bKeep.hidden = isFull;
         bKeep.disabled = isFull;
         bKeep.setAttribute("aria-hidden", isFull ? "true" : "false");
-        bKeep.classList.toggle("is-active", Boolean(this.activeKeptId || (this.data.keep && !isFull)));
+        bKeep.classList.toggle("is-active", Boolean(this.data.keep && (this.activeKeptId || !isFull)));
       }
       if (cd) {
         const nextCd = this.data.keep
@@ -13801,38 +13868,50 @@ Content-Type: application/json
           : (this.hasText() && this.data.expiresAt > 0 ? this.formatRemaining(this.data.expiresAt - Date.now()) : `Auto-clears in ${dur}h`);
         if (cd.textContent !== nextCd) cd.textContent = nextCd;
       }
+      const tsEl = document.getElementById("wbTimestamps");
+      if (tsEl && window.StudioCore && typeof window.StudioCore.formatStickyTimestamps === "function") {
+        const showTs = Boolean(this.hasText() && (this.data.createdAt > 0 || this.data.updatedAt > 0));
+        const tsText = showTs ? window.StudioCore.formatStickyTimestamps(this.data.createdAt, this.data.updatedAt) : "";
+        tsEl.classList.toggle("hidden", !tsText);
+        if (tsEl.textContent !== tsText) tsEl.textContent = tsText;
+      }
     },
     setTimeframe(mode) {
       const ta = document.getElementById("wbTextarea");
-      const rawText = ta ? String(ta.value || "").slice(0, 160) : String(this.data.text || "");
+      const rawText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "");
       const now = Date.now();
       const hasContent = rawText.trim().length > 0;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
       if (mode === "keep") {
         if (!hasContent) {
           this.activeKeptId = null;
           this.data = { text: "", createdAt: 0, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
         } else if (this.activeKeptId) {
           const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
+          const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
           if (existing) {
             existing.text = rawText;
+            existing.keep = true;
+            existing.expiresAt = 0;
+            existing.durationHours = dur;
             existing.updatedAt = now;
           } else {
-            this.keptStickies.unshift({ id: this.activeKeptId, text: rawText, createdAt: now, updatedAt: now });
+            this.keptStickies.unshift({ id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
           }
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
-          this.data = { text: rawText, createdAt: this.data.createdAt || now, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+          this.data = { text: rawText, createdAt, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
         } else {
-          const maxKept = window.StudioCore.MAX_KEPT_STICKIES_DESKTOP;
           if (this.keptStickies.length >= maxKept) {
-            this.toastMsg(`${maxKept} kept stickies max — tap one to edit or delete.`);
+            this.toastMsg(`${maxKept} stickies max — tap one to edit or delete.`);
             this.renderKeptRow();
             return;
           }
           const newId = this.genKeptId();
-          this.keptStickies.unshift({ id: newId, text: rawText, createdAt: now, updatedAt: now });
+          const createdAt = this.data.createdAt || now;
+          this.keptStickies.unshift({ id: newId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
@@ -13851,20 +13930,39 @@ Content-Type: application/json
         }
       } else {
         const hours = [2, 12, 24].includes(Number(mode)) ? Number(mode) : 24;
-        if (this.activeKeptId) {
-          const oldId = this.activeKeptId;
-          this.keptStickies = this.keptStickies.filter(k => k.id !== oldId);
-          this.recordTombstone(oldId);
-          this.activeKeptId = null;
+        const expiresAt = now + hours * 3600000;
+        if (!hasContent) {
+          this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: hours, updatedAt: now };
+        } else if (this.activeKeptId) {
+          const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
+          const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
+          if (existing) {
+            existing.text = rawText;
+            existing.keep = false;
+            existing.durationHours = hours;
+            existing.expiresAt = expiresAt;
+            existing.updatedAt = now;
+          } else {
+            this.keptStickies.unshift({ id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
+          }
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+          this.data = { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
+        } else {
+          const createdAt = this.data.createdAt || now;
+          if (this.keptStickies.length < maxKept) {
+            const newId = this.genKeptId();
+            this.keptStickies.unshift({ id: newId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
+            if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+              this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+            }
+            this.activeKeptId = newId;
+          } else {
+            this.toastMsg(`${maxKept} stickies max — tap one to edit or delete.`);
+          }
+          this.data = { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
         }
-        this.data = {
-          text: rawText,
-          createdAt: hasContent ? (this.data.createdAt || now) : 0,
-          expiresAt: now + hours * 3600000,
-          keep: false,
-          durationHours: hours,
-          updatedAt: now
-        };
       }
       this.persist(true);
       this._isDirty = false;
@@ -13873,39 +13971,52 @@ Content-Type: application/json
       this.syncModalUI(false);
     },
     saveNote(rawText, keepFlag) {
-      const text = String(rawText || "").slice(0, 160);
+      const text = String(rawText || "").slice(0, 168);
       const now = Date.now();
       const hasContent = text.trim().length > 0;
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
       if (this.activeKeptId) {
+        const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
+        const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
+        const itemKeep = existing ? Boolean(existing.keep) : nextKeep;
+        const itemDur = existing && [2, 12, 24].includes(Number(existing.durationHours)) ? Number(existing.durationHours) : dur;
+        const itemExp = itemKeep ? 0 : ((existing && existing.expiresAt > now) ? existing.expiresAt : (this.data.expiresAt > now ? this.data.expiresAt : now + itemDur * 3600000));
         if (hasContent) {
-          const item = this.keptStickies.find(k => k.id === this.activeKeptId);
-          if (item) {
-            item.text = text;
-            item.updatedAt = now;
+          if (existing) {
+            existing.text = text;
+            existing.updatedAt = now;
+            existing.keep = itemKeep;
+            existing.durationHours = itemDur;
+            existing.expiresAt = itemExp;
           } else {
-            this.keptStickies.unshift({ id: this.activeKeptId, text, createdAt: now, updatedAt: now });
+            this.keptStickies.unshift({ id: this.activeKeptId, text, createdAt, updatedAt: now, keep: itemKeep, durationHours: itemDur, expiresAt: itemExp });
           }
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
         }
-        this.data = { text, createdAt: this.data.createdAt || now, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+        this.data = { text, createdAt, expiresAt: itemExp, keep: itemKeep, durationHours: itemDur, updatedAt: now };
       } else if (!hasContent) {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: nextKeep, durationHours: dur, updatedAt: now };
       } else {
         const isFresh = !this.hasText();
         const createdAt = isFresh || !this.data.createdAt ? now : this.data.createdAt;
-        let expiresAt = this.data.expiresAt;
-        if (!nextKeep) {
-          if (isFresh || !expiresAt || expiresAt <= now) expiresAt = now + dur * 3600000;
+        const expiresAt = nextKeep ? 0 : ((isFresh || !this.data.expiresAt || this.data.expiresAt <= now) ? now + dur * 3600000 : this.data.expiresAt);
+        if (this.keptStickies.length < maxKept) {
+          const newId = this.genKeptId();
+          this.keptStickies.unshift({ id: newId, text, createdAt, updatedAt: now, keep: nextKeep, durationHours: dur, expiresAt });
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+          this.activeKeptId = newId;
         }
-        this.data = { text, createdAt, expiresAt: expiresAt || (now + dur * 3600000), keep: nextKeep, durationHours: dur, updatedAt: now };
+        this.data = { text, createdAt, expiresAt, keep: nextKeep, durationHours: dur, updatedAt: now };
       }
       this.persist(true);
       const taNow = document.getElementById("wbTextarea");
-      if (!taNow || String(taNow.value || "").slice(0, 160) === this.data.text) {
+      if (!taNow || String(taNow.value || "").slice(0, 168) === this.data.text) {
         this._isDirty = false;
       }
       this.renderKeptRow();
@@ -14317,7 +14428,7 @@ Content-Type: application/json
             if (res && res[0] && res[0].transcript) transcript += res[0].transcript;
           }
           if (transcript.trim()) this._dictHadSpeech = true;
-          const combined = (this._dictBase + transcript).slice(0, 160);
+          const combined = (this._dictBase + transcript).slice(0, 168);
           if (ta) ta.value = combined;
           this._isDirty = true;
           this._lastInputMs = Date.now(); this._inputRev = (this._inputRev || 0) + 1;
@@ -14404,7 +14515,7 @@ Content-Type: application/json
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
       const ta = document.getElementById("wbTextarea");
       if (ta) {
-        const cur = String(ta.value || "").slice(0, 160);
+        const cur = String(ta.value || "").slice(0, 168);
         if (this._isDirty || cur !== String(this.data.text || "")) {
           this.saveNote(cur, this.data.keep);
         }
@@ -14495,7 +14606,7 @@ Content-Type: application/json
         if (!raw || typeof raw !== "object") return;
         const id = String(raw.id || "").trim();
         if (!id) return;
-        const text = String(raw.text == null ? "" : raw.text).slice(0, 160);
+        const text = String(raw.text == null ? "" : raw.text).slice(0, 168);
         const x = Number.isFinite(Number(raw.x)) ? Math.max(8, Math.round(Number(raw.x))) : 36;
         const y = Number.isFinite(Number(raw.y)) ? Math.max(8, Math.round(Number(raw.y))) : 120;
         const rotate = Number.isFinite(Number(raw.rotate)) ? Number(raw.rotate) : -0.8;
@@ -14560,7 +14671,7 @@ Content-Type: application/json
       const rotate = tilts[this.items.length % tilts.length];
       const newNote = {
         id,
-        text: String(sourceItem.text || "").slice(0, 160),
+        text: String(sourceItem.text || "").slice(0, 168),
         x,
         y,
         rotate,
@@ -14624,7 +14735,7 @@ Content-Type: application/json
         ta.setAttribute("aria-label", "Pinned sticky note text");
         ta.value = item.text;
         ta.addEventListener("input", () => {
-          item.text = String(ta.value || "").slice(0, 160);
+          item.text = String(ta.value || "").slice(0, 168);
           item.updatedAt = Date.now();
           if (this._saveTimers[item.id]) clearTimeout(this._saveTimers[item.id]);
           this._saveTimers[item.id] = setTimeout(() => {
