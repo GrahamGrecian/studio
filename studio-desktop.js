@@ -4693,6 +4693,7 @@ Content-Type: application/json
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
+        dashboardPinnedIds: Array.isArray(state.dashboardPinnedIds) ? state.dashboardPinnedIds.slice(0, 3) : [],
         headerPinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.headerPinnedIds)) ? WhiteboardSheet.headerPinnedIds.slice(0, 3) : [],
         bubblePinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.bubblePinnedIds)) ? WhiteboardSheet.bubblePinnedIds.slice(0, 3) : [],
         pinnedStickies: (typeof PinnedStickies !== "undefined" && PinnedStickies.getPayload()) || [],
@@ -4761,6 +4762,9 @@ Content-Type: application/json
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.keptStickies) && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemoteKept(remoteParsed.keptStickies, state.deletedIds);
           }
+          if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.dashboardPinnedIds)) {
+            state.dashboardPinnedIds = remoteParsed.dashboardPinnedIds.slice(0, 3);
+          }
           if (!Array.isArray(remoteParsed) && typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.mergeRemotePins === "function") {
             WhiteboardSheet.mergeRemotePins(remoteParsed.headerPinnedIds, remoteParsed.bubblePinnedIds);
           }
@@ -4769,6 +4773,9 @@ Content-Type: application/json
           }
           if (typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.renderButton();
+            if (typeof WhiteboardSheet.renderHeaderStickies === "function") WhiteboardSheet.renderHeaderStickies();
+            if (typeof WhiteboardSheet.renderBubbleStickies === "function") WhiteboardSheet.renderBubbleStickies();
+            if (typeof WhiteboardSheet.renderKeptRow === "function") WhiteboardSheet.renderKeptRow();
             if (WhiteboardSheet.isOpen()) WhiteboardSheet.syncModalUI();
           }
           if (!Array.isArray(remoteParsed) && typeof NewsTicker !== "undefined" && typeof NewsTicker.mergeRemotePrivateFeedUrl === "function") {
