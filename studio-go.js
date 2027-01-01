@@ -1,0 +1,4376 @@
+/* STUDIO Go — Extracted & debloated script bundle (bak76) */
+const GoTicker = {
+  timer: null,
+  fns: [],
+  add(fn) { if (typeof fn === "function") this.fns.push(fn); },
+  run() {
+    if (document.hidden || document.visibilityState !== "visible") return;
+    for (let i = 0; i < this.fns.length; i++) {
+      try { this.fns[i](); } catch (e) {}
+    }
+  },
+  start(intervalMs) {
+    if (this.timer) return;
+    const ms = Number.isFinite(intervalMs) && intervalMs >= 5000 ? intervalMs : 30000;
+    this.timer = setInterval(() => this.run(), ms);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && document.visibilityState === "visible") this.run();
+    });
+  }
+};
+
+(() => {
+  "use strict";
+
+  /* =====================================================================
+   * STUDIO_CONFIG — Single toggle point to scale features up or pare down
+   * Edit flags below without touching sync schema or saved localStorage.
+   * ===================================================================== */
+  const STUDIO_CONFIG = {
+    schemaVersion: 1,
+    storageKey: "studio_quick_v1",
+    syncMetaKey: "studio_quick_drive_meta_v1",
+    syncFolderUrl: "https://drive.google.com/drive/folders/1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
+    // Google Drive API Auto-Sync (optional; leave blank to use offline Export/Import)
+    googleClientId: "811099108044-2s4sj5k0do7csiat8ojuit7ask6okvq1.apps.googleusercontent.com",
+    driveFolderName: "STUDIO Sync",
+    driveFolderId: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
+    driveFileId: "1ckmcTCbZCOPHkBWq4UYaCTtL9SP_8n5u",
+    driveFileName: "prep.json",
+    newsFileName: "news.json",
+    newsFileId: "1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt",
+    newsCacheKey: "studio_go_news_cache_v1",
+    privateFeedUrlKey: "studio_go_private_feed_url_v1",
+    privateFeedUrlUpdatedKey: "studio_go_private_feed_url_updated_v1",
+    autoPushDebounceMs: 1200,
+    autoPullIntervalMs: 30000,
+    focusSyncThrottleMs: 5000,
+    tokenExpiryBufferMs: 60000,
+    calendarAutoSync: true,
+    calendarId: "primary",
+    calendarDaysAhead: 14,
+    calendarCacheKey: "studio_go_gcal_cache_v1",
+    features: {
+      autoSortByKeyword: false, // Optional: auto-route "email/draft/research" → Assistant
+      goalsPreview: false,      // Optional: show synced goal titles chip strip
+      driveSyncHelper: true,    // Show collapsible Sync & Setup sheet with Drive link
+      driveAutoSync: true,      // Optional: GIS + Drive v3 REST API auto-sync
+      chatCopy: true,           // Show "Copy for Chat" handoff button
+      swipeDelete: true         // Touch swipe-left to delete on phones
+    }
+  };
+
+  const STATUS_LABELS = {
+    queued: "Queued",
+    in_progress: "In Progress",
+    ready_for_review: "Ready for Review",
+    needs_revision: "Needs Revision",
+    done: "Done"
+  };
+
+  /* =====================================================================
+   * SyncCodec — Shared versioned prep.json schema (v1) + backward compat
+   * Canonical shape: { schemaVersion, updatedAt, assistantQueue, userTasks, goals, notes }
+   * ===================================================================== */
+  const SyncCodec = {
+    uid(prefix) {
+      return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+    },
+    normalizeStatus(raw) {
+      const s = String(raw || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+      if (s === "in_progress" || s === "working" || s === "active") return "in_progress";
+      if (s === "ready_for_review" || s === "ready" || s === "review") return "ready_for_review";
+      if (s === "needs_revision" || s === "revision" || s === "revise") return "needs_revision";
+      if (s === "done" || s === "approved" || s === "complete" || s === "completed") return "done";
+      return "queued";
+    },
+    normalizePriority(raw) {
+      const p = String(raw || "").trim().toLowerCase();
+      if (p === "high" || p === "urgent") return "high";
+      if (p === "low") return "low";
+      return "normal";
+    },
+    normalizeAssistantItem(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const title = String(raw.title || "").trim();
+      if (!title) return null;
+      const output = String(raw.output != null ? raw.output : (raw.content || raw.body || raw.draft || "")).trim();
+      const instructions = String(raw.instructions != null ? raw.instructions : (raw.notes || "")).trim();
+      const rawStatus = raw.status !== undefined ? raw.status : (raw.approved === true ? "done" : (output ? "ready_for_review" : "queued"));
+      return {
+        id: raw.id ? String(raw.id) : this.uid("prep"),
+        title,
+        category: String(raw.category || "Admin").trim() || "Admin",
+        priority: this.normalizePriority(raw.priority),
+        status: this.normalizeStatus(rawStatus),
+        instructions,
+        cue: String(raw.cue || raw.action || "").trim(),
+        output,
+        followUps: Array.isArray(raw.followUps) ? raw.followUps : (Array.isArray(raw.followups) ? raw.followups : []),
+        updatedAt: raw.updatedAt || raw.createdAt || new Date().toISOString()
+      };
+    },
+    normalizeUserTask(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const title = String(raw.title || raw.text || "").trim();
+      if (!title) return null;
+      return {
+        id: raw.id ? String(raw.id) : this.uid("me"),
+        title,
+        done: Boolean(raw.done),
+        updatedAt: raw.updatedAt || new Date().toISOString()
+      };
+    },
+    exportPayload(state) {
+      return {
+        schemaVersion: STUDIO_CONFIG.schemaVersion,
+        updatedAt: new Date().toISOString(),
+        assistantQueue: state.assistantQueue.map(i => this.normalizeAssistantItem(i)).filter(Boolean),
+        userTasks: state.userTasks.map(i => this.normalizeUserTask(i)).filter(Boolean),
+        goals: Array.isArray(state.goals) ? state.goals : [],
+        notes: typeof state.notes === "string" ? state.notes : "",
+        scheduleOverrides: (state.scheduleOverrides && typeof state.scheduleOverrides === "object") ? state.scheduleOverrides : {},
+        customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
+        recurringBlocks: Array.isArray(state.recurringBlocks) ? state.recurringBlocks : [],
+        whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
+        keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
+        pinnedStickies: Array.isArray(state.pinnedStickies) ? state.pinnedStickies : [],
+        privateFeedUrl: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrl === "function") ? FeedTicker.getPrivateFeedUrl() : "",
+        privateFeedUrlUpdatedAt: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrlUpdatedAt === "function") ? FeedTicker.getPrivateFeedUrlUpdatedAt() : "",
+        deletedIds: DriveSync.pruneDeletedIds(state.deletedIds)
+      };
+    },
+    parseImport(parsed) {
+      // Accepts: (1) v1 canonical object, (2) desktop STUDIO backup object, or (3) legacy bare array
+      if (Array.isArray(parsed)) {
+        return {
+          assistantQueue: parsed.map(i => this.normalizeAssistantItem(i)).filter(Boolean),
+          userTasks: [],
+          goals: null,
+          notes: null
+        };
+      }
+      if (!parsed || typeof parsed !== "object") {
+        throw new Error("Invalid prep.json structure");
+      }
+      const rawAssistant = Array.isArray(parsed.assistantQueue)
+        ? parsed.assistantQueue
+        : (Array.isArray(parsed.prepQueue) ? parsed.prepQueue : []);
+      const rawUser = Array.isArray(parsed.userTasks)
+        ? parsed.userTasks
+        : (Array.isArray(parsed.me) ? parsed.me : []);
+      return {
+        assistantQueue: rawAssistant.map(i => this.normalizeAssistantItem(i)).filter(Boolean),
+        userTasks: rawUser.map(i => this.normalizeUserTask(i)).filter(Boolean),
+        goals: Array.isArray(parsed.goals) ? parsed.goals : null,
+        notes: typeof parsed.notes === "string" ? parsed.notes : null,
+        scheduleOverrides: (parsed.scheduleOverrides && typeof parsed.scheduleOverrides === "object" && !Array.isArray(parsed.scheduleOverrides))
+          ? parsed.scheduleOverrides
+          : null,
+        customSprints: Array.isArray(parsed.customSprints) ? parsed.customSprints : null,
+        recurringBlocks: Array.isArray(parsed.recurringBlocks) ? parsed.recurringBlocks : null,
+        whiteboard: (parsed.whiteboard && typeof parsed.whiteboard === "object" && !Array.isArray(parsed.whiteboard)) ? parsed.whiteboard : null,
+        keptStickies: Array.isArray(parsed.keptStickies) ? parsed.keptStickies : null,
+        pinnedStickies: Array.isArray(parsed.pinnedStickies) ? parsed.pinnedStickies : null,
+        privateFeedUrl: typeof parsed.privateFeedUrl === "string" ? parsed.privateFeedUrl : null,
+        privateFeedUrlUpdatedAt: typeof parsed.privateFeedUrlUpdatedAt === "string" ? parsed.privateFeedUrlUpdatedAt : "",
+        deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
+          ? parsed.deletedIds
+          : {}
+      };
+    }
+  };
+
+  /* =====================================================================
+   * Store — Isolated localStorage persistence & state mutations
+   * ===================================================================== */
+  const Store = {
+    makeDefault() {
+      const now = new Date().toISOString();
+      return {
+        schemaVersion: STUDIO_CONFIG.schemaVersion,
+        updatedAt: now,
+        assistantQueue: [
+          {
+            id: "prep-quick-sample",
+            title: "Draft quick reply copy for upcoming studio inquiry",
+            category: "Admin",
+            priority: "normal",
+            status: "queued",
+            instructions: "",
+            cue: "",
+            output: "",
+            followUps: [],
+            updatedAt: now
+          }
+        ],
+        userTasks: [
+          {
+            id: "me-quick-sample",
+            title: "Snap reference photo for tonight's layout",
+            done: false,
+            updatedAt: now
+          }
+        ],
+        goals: [],
+        notes: "",
+        scheduleOverrides: {},
+        customSprints: [],
+        deletedIds: {}
+      };
+    },
+    load() {
+      try {
+        const raw = localStorage.getItem(STUDIO_CONFIG.storageKey);
+        if (!raw) return this.makeDefault();
+        const parsed = JSON.parse(raw);
+        // Migrate older v1 { assistant, me } shape transparently
+        const assistantRaw = Array.isArray(parsed.assistantQueue)
+          ? parsed.assistantQueue
+          : (Array.isArray(parsed.assistant) ? parsed.assistant : []);
+        const userRaw = Array.isArray(parsed.userTasks)
+          ? parsed.userTasks
+          : (Array.isArray(parsed.me) ? parsed.me : []);
+        return {
+          schemaVersion: STUDIO_CONFIG.schemaVersion,
+          updatedAt: parsed.updatedAt || new Date().toISOString(),
+          assistantQueue: assistantRaw.map(i => SyncCodec.normalizeAssistantItem(i)).filter(Boolean),
+          userTasks: userRaw.map(i => SyncCodec.normalizeUserTask(i)).filter(Boolean),
+          goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+          notes: typeof parsed.notes === "string" ? parsed.notes : "",
+          scheduleOverrides: (parsed.scheduleOverrides && typeof parsed.scheduleOverrides === "object" && !Array.isArray(parsed.scheduleOverrides))
+            ? parsed.scheduleOverrides
+            : {},
+          customSprints: Array.isArray(parsed.customSprints) ? parsed.customSprints : [],
+          recurringBlocks: Array.isArray(parsed.recurringBlocks) ? parsed.recurringBlocks : null,
+          deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
+            ? parsed.deletedIds
+            : {}
+        };
+      } catch (e) {
+        return this.makeDefault();
+      }
+    },
+    save(state) {
+      state.schemaVersion = STUDIO_CONFIG.schemaVersion;
+      state.updatedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STUDIO_CONFIG.storageKey, JSON.stringify(state));
+      } catch (e) {
+        UI.toast("Storage unavailable");
+      }
+      if (typeof DriveSync !== "undefined") DriveSync.schedulePush();
+    }
+  };
+
+  /* =====================================================================
+   * UI — Pure rendering & event wiring driven by STUDIO_CONFIG
+   * ===================================================================== */
+  let state = Store.load();
+  let activeTarget = "me";
+  let activeTab = "me";
+  let syncSheetOpen = false;
+  let toastTimer = null;
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    fallbackCopy(text);
+    return Promise.resolve();
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+
+  const UI = {
+    toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    },
+    applyFeatureFlags() {
+      document.getElementById("driveFolderLink").href = STUDIO_CONFIG.syncFolderUrl;
+
+      document.getElementById("goalsPreview").classList.toggle("hidden", !STUDIO_CONFIG.features.goalsPreview || state.goals.length === 0);
+    },
+    setSyncSheet(open) {
+      syncSheetOpen = Boolean(open);
+      const backdrop = document.getElementById("syncModalBackdrop");
+      if (backdrop) backdrop.classList.toggle("hidden", !syncSheetOpen);
+    },
+    render() {
+      const openA = state.assistantQueue.filter(t => t.status !== "done").length;
+      const openM = state.userTasks.filter(t => !t.done).length;
+
+      document.getElementById("tabCountAssistant").textContent = openA;
+      document.getElementById("headCountAssistant").textContent = openA;
+      document.getElementById("tabCountMe").textContent = openM;
+      document.getElementById("headCountMe").textContent = openM;
+
+      const tabsWrap = document.getElementById("listTabsSwitch");
+      if (tabsWrap) tabsWrap.dataset.activeTab = activeTab;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const isAct = btn.dataset.tab === activeTab;
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-selected", String(isAct));
+      });
+      document.getElementById("panelAssistant").classList.toggle("active", activeTab === "assistant");
+      document.getElementById("panelMe").classList.toggle("active", activeTab === "me");
+
+      if (STUDIO_CONFIG.features.goalsPreview && state.goals.length > 0) {
+        const gp = document.getElementById("goalsPreview");
+        gp.classList.remove("hidden");
+        gp.innerHTML = state.goals.slice(0, 6).map(g =>
+          `<span class="goal-chip">${escapeHtml(g.title || g.name || String(g))}</span>`
+        ).join("");
+      }
+
+      const listA = document.getElementById("listAssistant");
+      if (state.assistantQueue.length === 0) {
+        listA.innerHTML = `<li class="empty-state">No STUDIO tasks queued. Type above and tap Add.</li>`;
+      } else {
+        listA.innerHTML = state.assistantQueue.map(item => {
+          const isDone = item.status === "done";
+          const isReview = item.status === "ready_for_review";
+          const cls = ["task-card", "is-assistant", isReview ? "is-review" : "", isDone ? "is-done" : ""].filter(Boolean).join(" ");
+          const stLabel = STATUS_LABELS[item.status] || "Queued";
+          const outHtml = item.output ? `<div class="task-output-preview">${escapeHtml(item.output)}</div>` : "";
+          return `<li class="${cls}" data-list="assistant" data-id="${escapeHtml(item.id)}">
+            <div class="task-card-inner">
+              <input type="checkbox" class="task-check" ${isDone ? "checked" : ""} data-action="toggle" aria-label="Mark ${escapeHtml(item.title)} done">
+              <div class="task-body">
+                <div class="task-text">${escapeHtml(item.title)}</div>
+                <div class="task-meta">
+                  <span class="status-badge ${escapeHtml(item.status)}">${escapeHtml(stLabel)}</span>
+                </div>
+                ${outHtml}
+              </div>
+              <div class="task-actions">
+                <button type="button" class="mini-icon-btn" data-action="move" title="Move to My Tasks">→ Me</button>
+                <button type="button" class="mini-icon-btn del" data-action="delete" title="Delete" aria-label="Delete task">×</button>
+              </div>
+            </div>
+          </li>`;
+        }).join("");
+      }
+
+      const listM = document.getElementById("listMe");
+      if (state.userTasks.length === 0) {
+        listM.innerHTML = `<li class="empty-state">All clear. Capture a personal task above.</li>`;
+      } else {
+        listM.innerHTML = state.userTasks.map(item => {
+          const cls = ["task-card", item.done ? "is-done" : ""].filter(Boolean).join(" ");
+          return `<li class="${cls}" data-list="me" data-id="${escapeHtml(item.id)}">
+            <div class="task-card-inner">
+              <input type="checkbox" class="task-check" ${item.done ? "checked" : ""} data-action="toggle" aria-label="Mark ${escapeHtml(item.title)} done">
+              <div class="task-body">
+                <div class="task-text">${escapeHtml(item.title)}</div>
+              </div>
+              <div class="task-actions">
+                <button type="button" class="mini-icon-btn" data-action="move" title="Move to STUDIO">→ STUDIO</button>
+                <button type="button" class="mini-icon-btn del" data-action="delete" title="Delete" aria-label="Delete task">×</button>
+              </div>
+            </div>
+          </li>`;
+        }).join("");
+      }
+
+      document.getElementById("btnClearDoneAssistant").style.display = state.assistantQueue.some(t => t.status === "done") ? "inline-flex" : "none";
+      document.getElementById("btnClearDoneMe").style.display = state.userTasks.some(t => t.done) ? "inline-flex" : "none";
+    }
+  };
+
+  function detectTarget(title) {
+    if (!STUDIO_CONFIG.features.autoSortByKeyword) return activeTarget;
+    if (/\b(draft|email|research|summarize|pitch|copy|write|compare)\b/i.test(title)) return "assistant";
+    return activeTarget;
+  }
+
+  function addTask(rawTitle) {
+    const title = String(rawTitle || "").trim();
+    if (!title) return;
+    const target = detectTarget(title);
+    const now = new Date().toISOString();
+    if (target === "assistant") {
+      state.assistantQueue.unshift({
+        id: SyncCodec.uid("prep"),
+        title,
+        category: "Admin",
+        priority: "normal",
+        status: "queued",
+        instructions: "",
+        cue: "",
+        output: "",
+        followUps: [],
+        updatedAt: now
+      });
+      activeTab = "assistant";
+    } else {
+      state.userTasks.unshift({
+        id: SyncCodec.uid("me"),
+        title,
+        done: false,
+        updatedAt: now
+      });
+      activeTab = "me";
+    }
+    Store.save(state);
+    UI.render();
+    UI.toast(target === "assistant" ? "Added to Assistant Queue" : "Added to My Tasks");
+  }
+
+  function handleListAction(e) {
+    const card = e.target.closest(".task-card");
+    if (!card) return;
+    const listName = card.dataset.list;
+    const id = card.dataset.id;
+    const actionEl = e.target.closest("[data-action]");
+    if (!actionEl) return;
+    const action = actionEl.dataset.action;
+
+    if (action === "toggle") {
+      if (listName === "assistant") {
+        const item = state.assistantQueue.find(t => t.id === id);
+        if (item) {
+          item.status = item.status === "done" ? "queued" : "done";
+          item.updatedAt = new Date().toISOString();
+        }
+      } else {
+        const item = state.userTasks.find(t => t.id === id);
+        if (item) {
+          item.done = !item.done;
+          item.updatedAt = new Date().toISOString();
+        }
+      }
+      Store.save(state);
+      UI.render();
+    } else if (action === "delete") {
+      DriveSync.recordDeleted(id);
+      if (listName === "assistant") state.assistantQueue = state.assistantQueue.filter(t => t.id !== id);
+      else state.userTasks = state.userTasks.filter(t => t.id !== id);
+      Store.save(state);
+      UI.render();
+      UI.toast("Deleted");
+    } else if (action === "move") {
+      const now = new Date().toISOString();
+      if (listName === "assistant") {
+        const idx = state.assistantQueue.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          const [item] = state.assistantQueue.splice(idx, 1);
+          DriveSync.recordDeleted(item.id);
+          state.userTasks.unshift({ id: SyncCodec.uid("me"), title: item.title, done: item.status === "done", updatedAt: now });
+          UI.toast("Moved to My Tasks");
+        }
+      } else {
+        const idx = state.userTasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          const [item] = state.userTasks.splice(idx, 1);
+          DriveSync.recordDeleted(item.id);
+          state.assistantQueue.unshift({
+            id: SyncCodec.uid("prep"),
+            title: item.title,
+            category: "Admin",
+            priority: "normal",
+            status: item.done ? "done" : "queued",
+            instructions: "",
+            cue: "",
+            output: "",
+            followUps: [],
+            updatedAt: now
+          });
+          UI.toast("Moved to STUDIO");
+        }
+      }
+      Store.save(state);
+      UI.render();
+    }
+  }
+
+  function bindSwipeDelete(container) {
+    if (!STUDIO_CONFIG.features.swipeDelete) return;
+    let startX = 0, curX = 0, activeInner = null, activeCard = null;
+    container.addEventListener("touchstart", (e) => {
+      const card = e.target.closest(".task-card");
+      if (!card || e.target.closest("button, input")) return;
+      activeCard = card;
+      activeInner = card.querySelector(".task-card-inner");
+      startX = e.touches[0].clientX;
+      curX = startX;
+      activeInner.style.transition = "none";
+    }, { passive: true });
+    container.addEventListener("touchmove", (e) => {
+      if (!activeInner) return;
+      curX = e.touches[0].clientX;
+      const dx = Math.min(0, curX - startX);
+      if (dx < -10) activeInner.style.transform = `translateX(${dx}px)`;
+    }, { passive: true });
+    container.addEventListener("touchend", () => {
+      if (!activeInner || !activeCard) return;
+      const dx = curX - startX;
+      activeInner.style.transition = "transform 0.18s ease";
+      if (dx < -95) {
+        const listName = activeCard.dataset.list;
+        const id = activeCard.dataset.id;
+        activeInner.style.transform = "translateX(-110%)";
+        setTimeout(() => {
+          DriveSync.recordDeleted(id);
+          if (listName === "assistant") state.assistantQueue = state.assistantQueue.filter(t => t.id !== id);
+          else state.userTasks = state.userTasks.filter(t => t.id !== id);
+          Store.save(state);
+          UI.render();
+          UI.toast("Deleted");
+        }, 160);
+      } else {
+        activeInner.style.transform = "translateX(0)";
+      }
+      activeInner = null;
+      activeCard = null;
+    });
+  }
+
+  function exportPrepJson() {
+    const payload = SyncCodec.exportPayload(state);
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "prep.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    UI.toast(`Exported prep.json (v${payload.schemaVersion})`);
+  }
+
+  function copyQueueForChat() {
+    const active = state.assistantQueue.filter(t => t.status === "queued" || t.status === "needs_revision" || t.status === "in_progress");
+    if (active.length === 0) {
+      UI.toast("No active STUDIO items");
+      return;
+    }
+    const nowStr = new Date().toLocaleString([], { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+    const lines = [
+      `STUDIO HANDOFF BRIEF (${nowStr})`,
+      `Please work through these ${active.length} active task(s) from my startup board and return a prep.json file (schemaVersion: ${STUDIO_CONFIG.schemaVersion}) using the exact IDs below (setting status to "ready_for_review", filling "output", and updating "updatedAt"):`,
+      ""
+    ];
+    active.forEach((item, idx) => {
+      const label = STATUS_LABELS[item.status] || item.status;
+      lines.push(`${idx + 1}. [${(item.priority || "normal").toUpperCase()} | ${item.category || "Admin"} | ${label}] ${item.title}`);
+      lines.push(`   ID: ${item.id}`);
+      if (item.instructions) lines.push(`   Instructions: ${item.instructions.replace(/\n/g, "\n   ")}`);
+      if (Array.isArray(item.followUps) && item.followUps.length > 0) {
+        const last = item.followUps[item.followUps.length - 1];
+        if (last && last.text) lines.push(`   Latest Follow-Up: ${last.text}`);
+      }
+      lines.push("");
+    });
+    copyText(lines.join("\n")).then(() => UI.toast(`Copied ${active.length} task(s) for chat`));
+  }
+
+  function importPrepJson(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const imported = SyncCodec.parseImport(parsed);
+        let added = 0, updated = 0;
+        imported.assistantQueue.forEach(item => {
+          const idx = state.assistantQueue.findIndex(t => t.id === item.id);
+          if (idx !== -1) { state.assistantQueue[idx] = item; updated++; }
+          else { state.assistantQueue.unshift(item); added++; }
+        });
+        imported.userTasks.forEach(item => {
+          const idx = state.userTasks.findIndex(t => t.id === item.id);
+          if (idx !== -1) { state.userTasks[idx] = item; }
+          else { state.userTasks.unshift(item); }
+        });
+        if (imported.goals) state.goals = imported.goals;
+        if (imported.notes !== null) state.notes = imported.notes;
+        activeTab = "assistant";
+        Store.save(state);
+        UI.render();
+        UI.toast(`Synced: ${added} new, ${updated} updated`);
+      } catch (err) {
+        UI.toast("Invalid prep.json file");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* =====================================================================
+   * DriveSync — Modular GIS + Drive v3 REST auto-sync (drive.file scope)
+   * Works lazily without blocking offline usage.
+   * ===================================================================== */
+  const DriveSync = {
+    accessToken: null,
+    tokenExpiresAt: 0,
+    tokenClient: null,
+    gisLoaded: false,
+    pushTimer: null,
+    pollTimer: null,
+    busy: false,
+    silentRefreshInFlight: false,
+    lastSyncAttemptMs: 0,
+    listenersBound: false,
+    meta: {
+      clientId: "",
+      fileId: "",
+      folderId: "",
+      fileUrl: "",
+      lastSyncedAt: "",
+      accessToken: "",
+      tokenExpiresAt: 0,
+      driveWasConnected: false
+    },
+    hasValidToken() {
+      return Boolean(this.accessToken && this.tokenExpiresAt > Date.now());
+    },
+    saveToken(token, expiresInSec) {
+      const buf = STUDIO_CONFIG.tokenExpiryBufferMs || 60000;
+      const ttlMs = Math.max(0, (Number(expiresInSec) || 3600) * 1000 - buf);
+      this.accessToken = token;
+      this.tokenExpiresAt = Date.now() + ttlMs;
+      this.meta.accessToken = token;
+      this.meta.tokenExpiresAt = this.tokenExpiresAt;
+      this.meta.driveWasConnected = true;
+      this.saveMeta();
+    },
+    clearToken(resetConnected = false) {
+      this.accessToken = null;
+      this.tokenExpiresAt = 0;
+      this.meta.accessToken = "";
+      this.meta.tokenExpiresAt = 0;
+      if (resetConnected) this.meta.driveWasConnected = false;
+      this.saveMeta();
+    },
+    restoreCachedToken() {
+      if (this.meta.accessToken && Number(this.meta.tokenExpiresAt) > Date.now()) {
+        this.accessToken = this.meta.accessToken;
+        this.tokenExpiresAt = Number(this.meta.tokenExpiresAt);
+        return true;
+      }
+      if (this.meta.accessToken || this.meta.tokenExpiresAt) {
+        this.clearToken(false);
+      }
+      return false;
+    },
+    loadMeta() {
+      try {
+        const raw = localStorage.getItem(STUDIO_CONFIG.syncMetaKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          this.meta = { ...this.meta, ...parsed };
+        }
+      } catch (e) {}
+      if (!this.meta.clientId && STUDIO_CONFIG.googleClientId) {
+        this.meta.clientId = STUDIO_CONFIG.googleClientId;
+      }
+      if (!this.meta.fileId && STUDIO_CONFIG.driveFileId) {
+        this.meta.fileId = STUDIO_CONFIG.driveFileId;
+      }
+      if (!this.meta.folderId && STUDIO_CONFIG.driveFolderId) {
+        this.meta.folderId = STUDIO_CONFIG.driveFolderId;
+      }
+    },
+    saveMeta() {
+      try {
+        localStorage.setItem(STUDIO_CONFIG.syncMetaKey, JSON.stringify(this.meta));
+      } catch (e) {}
+    },
+    effectiveClientId() {
+      return (this.meta.clientId || STUDIO_CONFIG.googleClientId || "").trim();
+    },
+    isHttpsLike() {
+      const proto = window.location.protocol;
+      const host = window.location.hostname;
+      return proto === "https:" || host === "localhost" || host === "127.0.0.1";
+    },
+    setStatus(mode, label, detailMsg, msgTone) {
+      const pill = document.getElementById("syncStatusPill");
+      const txt = document.getElementById("syncStatusText");
+      if (pill && txt) {
+        const isOffline = !mode || mode === "offline";
+        const wasOffline = typeof this._wasOffline === "boolean" ? this._wasOffline : isOffline;
+        pill.classList.remove("is-synced", "is-syncing", "is-error", "is-connected");
+        if (!isOffline) pill.classList.add("is-connected");
+        if (mode === "synced") pill.classList.add("is-synced");
+        else if (mode === "syncing") pill.classList.add("is-syncing");
+        else if (mode === "error") pill.classList.add("is-error");
+        txt.textContent = label;
+        const fullLabel = `Google Drive sync: ${label}`;
+        pill.title = fullLabel;
+        pill.setAttribute("aria-label", fullLabel);
+        const stateKey = `${mode || ""}:${label || ""}`;
+        if (!pill.dataset.orbitBound) {
+          pill.dataset.orbitBound = "1";
+          pill.addEventListener("animationend", () => {
+            pill.classList.remove("is-orbiting", "is-traveling");
+          });
+        }
+        if (this._lastOrbitKey && this._lastOrbitKey !== stateKey) {
+          if (wasOffline !== isOffline) {
+            pill.classList.remove("is-orbiting", "is-traveling");
+            void pill.offsetWidth;
+            pill.classList.add("is-traveling");
+          } else if (!isOffline) {
+            pill.classList.remove("is-orbiting", "is-traveling");
+            void pill.offsetWidth;
+            pill.classList.add("is-orbiting");
+          }
+        }
+        this._wasOffline = isOffline;
+        this._lastOrbitKey = stateKey;
+      }
+      const msgEl = document.getElementById("driveStatusMsg");
+      if (msgEl && detailMsg !== undefined) {
+        msgEl.textContent = detailMsg;
+        msgEl.classList.remove("is-error", "is-ok");
+        if (msgTone === "error") msgEl.classList.add("is-error");
+        if (msgTone === "ok") msgEl.classList.add("is-ok");
+      }
+      const connected = this.hasValidToken();
+      const btnConnect = document.getElementById("btnDriveConnect");
+      const btnNow = document.getElementById("btnDriveSyncNow");
+      const btnDisc = document.getElementById("btnDriveDisconnect");
+      if (btnConnect) btnConnect.textContent = connected ? "Reconnect" : "Connect Drive";
+      if (btnNow) btnNow.classList.toggle("hidden", !connected);
+      if (btnDisc) btnDisc.classList.toggle("hidden", !connected);
+    },
+    loadGis() {
+      if (this.gisLoaded && window.google && window.google.accounts && window.google.accounts.oauth2) {
+        return Promise.resolve();
+      }
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[data-studio-gis="1"]');
+        if (existing) {
+          existing.addEventListener("load", () => { this.gisLoaded = true; resolve(); }, { once: true });
+          existing.addEventListener("error", () => reject(new Error("Could not load Google Sign-In script (offline?)")), { once: true });
+          return;
+        }
+        const s = document.createElement("script");
+        s.src = "https://accounts.google.com/gsi/client";
+        s.async = true;
+        s.defer = true;
+        s.dataset.studioGis = "1";
+        s.onload = () => { this.gisLoaded = true; resolve(); };
+        s.onerror = () => reject(new Error("Could not load Google Sign-In script (offline?)"));
+        document.head.appendChild(s);
+      });
+    },
+    async connect() {
+      if (!STUDIO_CONFIG.features.driveAutoSync) return;
+      if (!this.isHttpsLike()) {
+        UI.setSyncSheet(true);
+        this.setStatus("error", "Needs HTTPS", "Google OAuth requires an https:// origin.", "error");
+        return;
+      }
+      const inp = document.getElementById("driveClientIdInput");
+      if (inp && inp.value.trim()) {
+        this.meta.clientId = inp.value.trim();
+        this.saveMeta();
+      }
+      const clientId = this.effectiveClientId();
+      if (!clientId) {
+        UI.setSyncSheet(true);
+        this.setStatus("error", "Client ID needed", "Paste your Client ID above.", "error");
+        if (inp) inp.focus();
+        return;
+      }
+      this.setStatus("syncing", "Connecting…", "Loading Google Sign-In…");
+      try {
+        await this.loadGis();
+      } catch (err) {
+        this.setStatus("error", "Offline", err.message, "error");
+        return;
+      }
+      this.tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events",
+        callback: async (resp) => {
+          if (resp && resp.error) {
+            this.setStatus("error", "Sign in", `Sign-in cancelled or failed (${resp.error}).`, "error");
+            return;
+          }
+          this.saveToken(resp.access_token, resp.expires_in);
+          this.setStatus("syncing", "Syncing…", "Connected! Syncing with Drive…");
+          await this.syncNow();
+        }
+      });
+      this.tokenClient.requestAccessToken({ prompt: this.hasValidToken() ? "" : "consent" });
+    },
+    async trySilentRefresh() {
+      if (!STUDIO_CONFIG.features.driveAutoSync || !this.isHttpsLike()) return;
+      if (!this.meta.driveWasConnected || this.hasValidToken() || this.silentRefreshInFlight) return;
+      const clientId = this.effectiveClientId();
+      if (!clientId) return;
+      this.silentRefreshInFlight = true;
+      try {
+        await this.loadGis();
+        const client = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events",
+          callback: async (resp) => {
+            this.silentRefreshInFlight = false;
+            if (!resp || resp.error || !resp.access_token) {
+              this.clearToken(false);
+              this.setStatus("offline", "Sign in", "Ready to connect.");
+              return;
+            }
+            this.saveToken(resp.access_token, resp.expires_in);
+            await this.syncNow();
+          },
+          error_callback: () => {
+            this.silentRefreshInFlight = false;
+          }
+        });
+        client.requestAccessToken({ prompt: "" });
+      } catch (e) {
+        this.silentRefreshInFlight = false;
+      }
+    },
+    bindAutoSyncListeners() {
+      if (this.listenersBound) return;
+      this.listenersBound = true;
+      const triggerFocusSync = () => {
+        if (document.visibilityState !== "visible") return;
+        const throttle = STUDIO_CONFIG.focusSyncThrottleMs || 5000;
+        if (Date.now() - this.lastSyncAttemptMs < throttle) return;
+        if (this.hasValidToken()) {
+          this.syncNow();
+        } else if (this.meta.driveWasConnected) {
+          this.trySilentRefresh();
+        }
+      };
+      document.addEventListener("visibilitychange", triggerFocusSync);
+      window.addEventListener("focus", triggerFocusSync);
+      const intervalMs = STUDIO_CONFIG.autoPullIntervalMs || 30000;
+      GoTicker.add(() => {
+        if (this.busy) return;
+        if (this.hasValidToken()) {
+          this.syncNow();
+        } else if (this.meta.driveWasConnected) {
+          this.trySilentRefresh();
+        }
+      });
+      GoTicker.start(intervalMs);
+    },
+    disconnect() {
+      if (this.accessToken && window.google && window.google.accounts && window.google.accounts.oauth2) {
+        try { window.google.accounts.oauth2.revoke(this.accessToken, () => {}); } catch (e) {}
+      }
+      this.clearToken(true);
+      clearTimeout(this.pushTimer);
+      this.setStatus("offline", "Offline", "Disconnected. Tasks remain saved locally in this browser.");
+      UI.toast("Disconnected from Drive");
+    },
+    async driveFetch(url, opts = {}) {
+      const headers = { ...(opts.headers || {}), Authorization: `Bearer ${this.accessToken}` };
+      return fetch(url, { ...opts, headers });
+    },
+    async findOrCreateFolder() {
+      const q = encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and name='${STUDIO_CONFIG.driveFolderName.replace(/'/g, "\'")}' and trashed=false`);
+      const res = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=5`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.files && data.files[0]) return data.files[0].id;
+      }
+      const createRes = await this.driveFetch("https://www.googleapis.com/drive/v3/files", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: STUDIO_CONFIG.driveFolderName,
+          mimeType: "application/vnd.google-apps.folder"
+        })
+      });
+      if (!createRes.ok) throw new Error("Failed to create STUDIO Sync folder in Drive.");
+      const created = await createRes.json();
+      return created.id;
+    },
+    async createPrepFile(folderId, payload) {
+      const boundary = "-------studioQuickBoundary" + Date.now();
+      const metadata = {
+        name: STUDIO_CONFIG.driveFileName,
+        mimeType: "application/json",
+        parents: folderId ? [folderId] : undefined
+      };
+      const body =
+        `--${boundary}
+Content-Type: application/json; charset=UTF-8
+
+` +
+        JSON.stringify(metadata) +
+        `
+--${boundary}
+Content-Type: application/json
+
+` +
+        JSON.stringify(payload, null, 2) +
+        `
+--${boundary}--`;
+      const res = await this.driveFetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink", {
+        method: "POST",
+        headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
+        body
+      });
+      if (!res.ok) throw new Error("Failed to create prep.json in Drive.");
+      return res.json();
+    },
+    tombstoneMaxAgeMs: 30 * 24 * 60 * 60 * 1000,
+    tombstoneMaxCount: 250,
+    recordDeleted(id) {
+      if (!id) return;
+      if (!state.deletedIds || typeof state.deletedIds !== "object") state.deletedIds = {};
+      state.deletedIds[String(id)] = new Date().toISOString();
+    },
+    pruneDeletedIds(rawMap) {
+      const out = {};
+      if (!rawMap || typeof rawMap !== "object") return out;
+      const cutoff = Date.now() - this.tombstoneMaxAgeMs;
+      const valid = [];
+      Object.keys(rawMap).forEach(id => {
+        const ts = Date.parse(rawMap[id] || 0) || 0;
+        if (ts > cutoff) valid.push([id, ts]);
+      });
+      valid.sort((a, b) => b[1] - a[1]);
+      valid.slice(0, this.tombstoneMaxCount).forEach(([id, ts]) => {
+        out[id] = new Date(ts).toISOString();
+      });
+      return out;
+    },
+    mergeDeletedIds(localMap, remoteMap) {
+      const merged = {};
+      [remoteMap, localMap].forEach(src => {
+        if (!src || typeof src !== "object") return;
+        Object.keys(src).forEach(id => {
+          const ts = Date.parse(src[id] || 0) || 0;
+          const prev = merged[id] ? (Date.parse(merged[id]) || 0) : 0;
+          if (ts > prev) merged[id] = new Date(ts).toISOString();
+        });
+      });
+      return this.pruneDeletedIds(merged);
+    },
+    isTombstoned(item, deletedIds) {
+      if (!item || !item.id || !deletedIds) return false;
+      const delIso = deletedIds[item.id];
+      if (!delIso) return false;
+      const delTs = Date.parse(delIso) || 0;
+      const updTs = Date.parse(item.updatedAt || 0) || 0;
+      return updTs <= delTs;
+    },
+    mergeItems(localArr, remoteArr, normalizeFn, deletedIds = {}) {
+      const map = new Map();
+      remoteArr.map(i => normalizeFn(i)).filter(Boolean).forEach(item => {
+        if (!this.isTombstoned(item, deletedIds)) map.set(item.id, item);
+      });
+      localArr.map(i => normalizeFn(i)).filter(Boolean).forEach(item => {
+        if (this.isTombstoned(item, deletedIds)) return;
+        const prev = map.get(item.id);
+        if (!prev) {
+          map.set(item.id, item);
+        } else {
+          const lt = Date.parse(item.updatedAt || 0) || 0;
+          const rt = Date.parse(prev.updatedAt || 0) || 0;
+          if (lt >= rt) map.set(item.id, item);
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => (Date.parse(b.updatedAt || 0) || 0) - (Date.parse(a.updatedAt || 0) || 0));
+    },
+    mergeScheduleOverrides(localObj, remoteObj) {
+      const out = {};
+      const keys = new Set([...Object.keys(localObj || {}), ...Object.keys(remoteObj || {})]);
+      keys.forEach(dateKey => {
+        const lArr = Array.isArray(localObj && localObj[dateKey]) ? localObj[dateKey] : [];
+        const rArr = Array.isArray(remoteObj && remoteObj[dateKey]) ? remoteObj[dateKey] : [];
+        const byId = new Map();
+        rArr.forEach(item => {
+          if (item && item.id) byId.set(item.id, { ...item });
+        });
+        lArr.forEach(item => {
+          if (!item || !item.id) return;
+          const prev = byId.get(item.id);
+          if (!prev) {
+            byId.set(item.id, { ...item });
+          } else {
+            const lt = Date.parse(item.updatedAt || 0) || 0;
+            const rt = Date.parse(prev.updatedAt || 0) || 0;
+            if (lt >= rt) byId.set(item.id, { ...item });
+          }
+        });
+        const merged = Array.from(byId.values())
+          .filter(x => !x.deleted && !this.isTombstoned(x, state.deletedIds))
+          .sort((a, b) => (a.startMin || 0) - (b.startMin || 0));
+        if (merged.length > 0) out[dateKey] = merged;
+      });
+      return out;
+    },
+    async syncNow() {
+      if (!this.hasValidToken()) {
+        if (this.meta.driveWasConnected) this.trySilentRefresh();
+        return;
+      }
+      if (this.busy) return;
+      if (this.pushTimer) { clearTimeout(this.pushTimer); this.pushTimer = null; }
+      this.busy = true;
+      this.lastSyncAttemptMs = Date.now();
+      this.setStatus("syncing", "Syncing…", "Pulling & merging prep.json…");
+      try {
+        let fileId = this.meta.fileId || STUDIO_CONFIG.driveFileId;
+        let remoteParsed = null;
+
+        if (fileId) {
+          const getRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+          if (getRes.ok) {
+            const text = await getRes.text();
+            if (text.trim()) remoteParsed = JSON.parse(text);
+          } else if (getRes.status === 403 || getRes.status === 404) {
+            // Expected under drive.file if the starter file was created outside this OAuth client
+            fileId = null;
+          } else if (getRes.status === 401) {
+            this.clearToken(false);
+            this.setStatus("error", "Sign in", "Session expired — tap Connect Drive to re-authorize.", "error");
+            return;
+          }
+        }
+
+        if (!fileId) {
+          // Search for an app-accessible prep.json first
+          const q = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
+          const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,webViewLink)&pageSize=5`);
+          if (findRes.ok) {
+            const findData = await findRes.json();
+            if (findData.files && findData.files[0]) {
+              fileId = findData.files[0].id;
+              this.meta.fileUrl = findData.files[0].webViewLink || this.meta.fileUrl;
+              const pullRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+              if (pullRes.ok) {
+                const txt = await pullRes.text();
+                if (txt.trim()) remoteParsed = JSON.parse(txt);
+              }
+            }
+          }
+        }
+
+        if (remoteParsed) {
+          const remote = SyncCodec.parseImport(remoteParsed);
+          state.deletedIds = this.mergeDeletedIds(state.deletedIds, remote.deletedIds);
+          state.assistantQueue = this.mergeItems(state.assistantQueue, remote.assistantQueue, i => SyncCodec.normalizeAssistantItem(i), state.deletedIds);
+          state.userTasks = this.mergeItems(state.userTasks, remote.userTasks, i => SyncCodec.normalizeUserTask(i), state.deletedIds);
+          if (remote.goals && remote.goals.length > 0 && state.goals.length === 0) state.goals = remote.goals;
+          if (remote.notes && !state.notes) state.notes = remote.notes;
+          if (remote.whiteboard && typeof WhiteboardSheet !== "undefined") {
+            WhiteboardSheet.mergeRemote(remote.whiteboard);
+          }
+          if (Array.isArray(remote.keptStickies) && typeof WhiteboardSheet !== "undefined") {
+            WhiteboardSheet.mergeRemoteKept(remote.keptStickies, state.deletedIds);
+          }
+          if (Array.isArray(remote.pinnedStickies)) {
+            state.pinnedStickies = remote.pinnedStickies;
+          }
+          if (typeof WhiteboardSheet !== "undefined") {
+            WhiteboardSheet.renderButton();
+            if (WhiteboardSheet.isOpen()) WhiteboardSheet.syncModalUI();
+          }
+          if (remote.privateFeedUrl !== null && typeof FeedTicker !== "undefined" && typeof FeedTicker.mergeRemotePrivateFeedUrl === "function") {
+            FeedTicker.mergeRemotePrivateFeedUrl(remote.privateFeedUrl, remote.privateFeedUrlUpdatedAt);
+          }
+          if (remote.customSprints) {
+            const spMap = new Map();
+            remote.customSprints.forEach(s => {
+              if (s && s.id && !this.isTombstoned(s, state.deletedIds)) spMap.set(s.id, { ...s });
+            });
+            (Array.isArray(state.customSprints) ? state.customSprints : []).forEach(s => {
+              if (!s || !s.id || this.isTombstoned(s, state.deletedIds)) return;
+              const prev = spMap.get(s.id);
+              if (!prev || (Date.parse(s.updatedAt || s.createdAt || 0) || 0) >= (Date.parse(prev.updatedAt || prev.createdAt || 0) || 0)) {
+                spMap.set(s.id, { ...s });
+              }
+            });
+            state.customSprints = Array.from(spMap.values());
+          }
+          if (remote.scheduleOverrides) {
+            state.scheduleOverrides = this.mergeScheduleOverrides(state.scheduleOverrides, remote.scheduleOverrides);
+          }
+          if (typeof ScheduleSheet !== "undefined") ScheduleSheet.renderSprintBadge();
+          try { localStorage.setItem(STUDIO_CONFIG.storageKey, JSON.stringify(state)); } catch (e) {}
+          UI.render();
+          if (typeof ScheduleSheet !== "undefined") ScheduleSheet.renderIfOpen();
+        }
+
+        const payload = SyncCodec.exportPayload(state);
+        if (!fileId) {
+          const folderId = await this.findOrCreateFolder();
+          const created = await this.createPrepFile(folderId, payload);
+          fileId = created.id;
+          this.meta.folderId = folderId;
+          this.meta.fileUrl = created.webViewLink || "";
+        } else {
+          const patchRes = await this.driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,webViewLink`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload, null, 2)
+          });
+          if (patchRes.status === 401) {
+            this.clearToken(false);
+            this.setStatus("error", "Sign in", "Session expired — tap Connect Drive to re-authorize.", "error");
+            return;
+          }
+          if (!patchRes.ok) throw new Error(`Upload failed (${patchRes.status})`);
+          const updated = await patchRes.json();
+          if (updated.webViewLink) this.meta.fileUrl = updated.webViewLink;
+        }
+
+        this.meta.fileId = fileId;
+        this.meta.lastSyncedAt = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        this.saveMeta();
+        if (this.meta.fileUrl) {
+          const link = document.getElementById("driveFolderLink");
+          if (link) link.href = this.meta.fileUrl;
+        }
+        if (STUDIO_CONFIG.calendarAutoSync && typeof CalendarSync !== "undefined") {
+          try {
+            await CalendarSync.pullFromCalendar(this, false);
+          } catch (calErr) {
+            // Never break Drive task sync if Calendar API or scope isn't enabled yet
+          }
+        }
+        if (typeof FeedTicker !== "undefined" && typeof FeedTicker.syncFromDrive === "function") {
+          try {
+            await FeedTicker.syncFromDrive(this);
+          } catch (_) {}
+        }
+        if (typeof DropSync !== "undefined") {
+          try { await DropSync.listFiles(this, false); } catch (_) {}
+        }
+        this.setStatus("synced", "Synced", `Synced to ${STUDIO_CONFIG.driveFileName} at ${this.meta.lastSyncedAt}.`, "ok");
+      } catch (err) {
+        this.setStatus("error", "Sync err", err.message || "Could not sync with Drive.", "error");
+      } finally {
+        this.busy = false;
+      }
+    },
+    schedulePush() {
+      if (!STUDIO_CONFIG.features.driveAutoSync || !this.hasValidToken()) return;
+      clearTimeout(this.pushTimer);
+      this.setStatus("syncing", "Syncing…");
+      this.pushTimer = setTimeout(() => { this.syncNow(); }, STUDIO_CONFIG.autoPushDebounceMs);
+    },
+    initUI() {
+      this.loadMeta();
+      const box = document.getElementById("driveAutoSyncBox");
+      if (box) box.classList.toggle("hidden", !STUDIO_CONFIG.features.driveAutoSync);
+      const pill = document.getElementById("syncStatusPill");
+      if (pill) pill.classList.toggle("hidden", !STUDIO_CONFIG.features.driveAutoSync);
+      const inp = document.getElementById("driveClientIdInput");
+      if (inp && this.meta.clientId) inp.value = this.meta.clientId;
+      if (inp) {
+        inp.addEventListener("change", () => {
+          this.meta.clientId = inp.value.trim();
+          this.saveMeta();
+        });
+      }
+      const restored = this.restoreCachedToken();
+      this.bindAutoSyncListeners();
+      if (!this.isHttpsLike()) {
+        this.setStatus("offline", "Offline", "Offline — requires HTTPS origin.");
+      } else if (!this.effectiveClientId()) {
+        this.setStatus("offline", "Sign in", "Add Client ID to sync.");
+      } else if (restored) {
+        this.setStatus("syncing", "Syncing…", "Resuming Drive session…");
+        this.syncNow();
+      } else {
+        this.setStatus("offline", "Sign in", "Ready to connect.");
+        if (this.meta.driveWasConnected) this.trySilentRefresh();
+      }
+      const btnConnect = document.getElementById("btnDriveConnect");
+      const btnNow = document.getElementById("btnDriveSyncNow");
+      const btnDisc = document.getElementById("btnDriveDisconnect");
+      if (btnConnect) btnConnect.addEventListener("click", () => this.connect());
+      if (btnNow) btnNow.addEventListener("click", () => this.syncNow());
+      if (btnDisc) btnDisc.addEventListener("click", () => this.disconnect());
+      if (pill && !pill.dataset.clickBound) {
+        pill.dataset.clickBound = "1";
+        pill.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          UI.setSyncSheet(true);
+        });
+      }
+    }
+  };
+
+  // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
+  const OWNER_ICONS = {
+    assistant: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3.5"></rect><path d="M12 3v4"></path><circle cx="9.2" cy="13" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="14.8" cy="13" r="1.2" fill="currentColor" stroke="none"></circle><path d="M2 13h2M20 13h2"></path></svg>`,
+    me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
+  };
+
+  function syncOwnerIconBtn(animate) {
+    const btn = document.getElementById("ownerToggleBtn");
+    const inp = document.getElementById("captureInput");
+    if (!btn) return;
+    const isAssistant = activeTarget === "assistant";
+    btn.dataset.target = activeTarget;
+    const wrap = document.getElementById("captureInputWrap");
+    if (wrap) wrap.dataset.target = activeTarget;
+    const form = document.getElementById("captureForm");
+    if (form) form.dataset.target = activeTarget;
+    btn.innerHTML = isAssistant ? OWNER_ICONS.assistant : OWNER_ICONS.me;
+    btn.setAttribute("aria-label", isAssistant ? "STUDIO" : "Assign to Me");
+    btn.setAttribute("title", isAssistant ? "STUDIO" : "Me");
+    if (inp) {
+      inp.placeholder = isAssistant ? "Task for STUDIO..." : "Task for me...";
+      inp.setAttribute("aria-label", isAssistant ? "Task for STUDIO" : "Task for me");
+    }
+    if (animate) {
+      btn.classList.remove("is-popping");
+      void btn.offsetWidth;
+      btn.classList.add("is-popping");
+      setTimeout(() => btn.classList.remove("is-popping"), 220);
+    }
+  }
+
+  // Event wiring
+  document.getElementById("ownerToggleBtn").addEventListener("click", () => {
+    activeTarget = activeTarget === "assistant" ? "me" : "assistant";
+    syncOwnerIconBtn(true);
+    document.getElementById("captureInput").focus();
+  });
+
+  document.getElementById("captureForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("captureInput");
+    if (!inp.value.trim()) { inp.focus(); return; }
+    addTask(inp.value);
+    inp.value = "";
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeTab = btn.dataset.tab;
+      UI.render();
+    });
+  });
+
+  const listA = document.getElementById("listAssistant");
+  const listM = document.getElementById("listMe");
+  listA.addEventListener("click", handleListAction);
+  listM.addEventListener("click", handleListAction);
+  bindSwipeDelete(listA);
+  bindSwipeDelete(listM);
+
+  document.getElementById("btnClearDoneAssistant").addEventListener("click", () => {
+    state.assistantQueue.filter(t => t.status === "done").forEach(t => DriveSync.recordDeleted(t.id));
+    state.assistantQueue = state.assistantQueue.filter(t => t.status !== "done");
+    Store.save(state);
+    UI.render();
+    UI.toast("Cleared completed items");
+  });
+  document.getElementById("btnClearDoneMe").addEventListener("click", () => {
+    state.userTasks.filter(t => t.done).forEach(t => DriveSync.recordDeleted(t.id));
+    state.userTasks = state.userTasks.filter(t => !t.done);
+    Store.save(state);
+    UI.render();
+    UI.toast("Cleared completed items");
+  });
+
+  document.getElementById("btnCloseSyncModal").addEventListener("click", () => UI.setSyncSheet(false));
+  document.getElementById("syncModalBackdrop").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) UI.setSyncSheet(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && syncSheetOpen) UI.setSyncSheet(false);
+  });
+
+  const THEME_OVERRIDE_KEY = "studio_go_theme_override_v1";
+  let _lastThemeSignature = null;
+  let _themeToggleBound = false;
+  let _sunFlipTimer = 0;
+
+  function getNaturalThemeMode() {
+    if (window.StudioCore && typeof window.StudioCore.isNightNow === "function") {
+      return window.StudioCore.isNightNow() ? "night" : "day";
+    }
+    const hr = new Date().getHours();
+    return (hr >= 6 && hr < 19) ? "day" : "night";
+  }
+
+  function scheduleNextSunFlip() {
+    if (_sunFlipTimer) { clearTimeout(_sunFlipTimer); _sunFlipTimer = 0; }
+    if (!window.StudioCore || typeof window.StudioCore.getNextSunBoundaryMs !== "function") return;
+    const now = Date.now();
+    const nextMs = window.StudioCore.getNextSunBoundaryMs(now);
+    const delay = Math.max(1000, Math.min(24 * 3600 * 1000, nextMs - now + 1500));
+    _sunFlipTimer = setTimeout(() => {
+      const mark = document.getElementById("brandDayNightMark");
+      const prevMode = document.documentElement.dataset.theme === "night" ? "night" : "day";
+      const nextNatural = getNaturalThemeMode();
+      const applyFlip = () => updateDayNightMark(true);
+      if (document.visibilityState === "visible" && prevMode !== nextNatural && mark && window.StudioCore && typeof window.StudioCore.toggleThemeWithWave === "function") {
+        window.StudioCore.toggleThemeWithWave(mark, applyFlip);
+      } else {
+        applyFlip();
+      }
+      scheduleNextSunFlip();
+    }, delay);
+  }
+
+  function readThemeOverride() {
+    try {
+      const raw = localStorage.getItem(THEME_OVERRIDE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || (parsed.mode !== "day" && parsed.mode !== "night") || (parsed.naturalAtSet !== "day" && parsed.naturalAtSet !== "night")) {
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  function bindThemeToggleButton() {
+    if (_themeToggleBound) return;
+    const mark = document.getElementById("brandDayNightMark");
+    if (!mark) return;
+    _themeToggleBound = true;
+    mark.addEventListener("click", () => {
+      const natural = getNaturalThemeMode();
+      const current = document.documentElement.dataset.theme === "night" ? "night" : "day";
+      const nextMode = current === "day" ? "night" : "day";
+      const expiresAt = (window.StudioCore && typeof window.StudioCore.getNextSunBoundaryMs === "function")
+        ? window.StudioCore.getNextSunBoundaryMs()
+        : 0;
+      try {
+        localStorage.setItem(THEME_OVERRIDE_KEY, JSON.stringify({
+          mode: nextMode,
+          naturalAtSet: natural,
+          expiresAt
+        }));
+      } catch {}
+      if (window.StudioCore && typeof window.StudioCore.toggleThemeWithWave === "function") {
+        window.StudioCore.toggleThemeWithWave(mark, () => updateDayNightMark(true));
+      } else {
+        updateDayNightMark(true);
+      }
+      scheduleNextSunFlip();
+    });
+  }
+
+      /* =====================================================================
+   * DropSync — Minimal two-way file drop via Google Drive (drive.file)
+   * ===================================================================== */
+  const DropSync = {
+    PARENT_FOLDER_ID: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
+    FOLDER_NAME: "STUDIO Drop",
+    dropFolderId: null,
+    files: [],
+    uploading: false,
+    formatSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return n + " B";
+      if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+      return (n / 1048576).toFixed(1) + " MB";
+    },
+    isVisibleFile(f) {
+      if (!f || !f.id) return false;
+      if (f.size !== undefined && f.size !== null && f.size !== "" && Number(f.size) === 0) return false;
+      return true;
+    },
+    visibleFiles() {
+      return (Array.isArray(this.files) ? this.files : []).filter(f => this.isVisibleFile(f));
+    },
+    async _extractDriveError(res, fallback) {
+      let detail = "";
+      try {
+        const txt = await res.text();
+        if (txt) {
+          try {
+            const j = JSON.parse(txt);
+            detail = (j && j.error && j.error.message) ? j.error.message : txt.slice(0, 140);
+          } catch {
+            detail = txt.slice(0, 140);
+          }
+        }
+      } catch {}
+      return detail ? `${fallback} (${res.status}): ${detail}` : `${fallback} (${res.status})`;
+    },
+    async _snapshotFiles(fileList) {
+      const list = Array.from(fileList || []);
+      const snaps = [];
+      for (const f of list) {
+        if (!f) continue;
+        if (f.bytes instanceof ArrayBuffer) {
+          snaps.push({
+            name: f.name || "file",
+            mimeType: f.mimeType || f.type || "application/octet-stream",
+            bytes: f.bytes
+          });
+          continue;
+        }
+        const bytes = await f.arrayBuffer();
+        snaps.push({
+          name: f.name || "file",
+          mimeType: f.type || "application/octet-stream",
+          bytes
+        });
+      }
+      return snaps;
+    },
+    async findDropFolder(driveSync) {
+      if (this.dropFolderId) return this.dropFolderId;
+      const queries = [
+        `appProperties has { key='studioDropFolder' and value='1' } and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+        `appProperties has { key='studioDrop' and value='1' } and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+        `name = '${this.FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`
+      ];
+      let lastErr = null;
+      for (const rawQ of queries) {
+        try {
+          const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(rawQ)}&fields=files(id,name)&pageSize=5`);
+          if (res.ok) {
+            const d = await res.json();
+            if (d.files && d.files.length) {
+              this.dropFolderId = d.files[0].id;
+              return this.dropFolderId;
+            }
+          } else if (res.status === 401) {
+            throw new Error("Drop folder lookup failed (401): Google Drive session expired — please reconnect.");
+          }
+        } catch (err) {
+          if (err && String(err.message || "").includes("(401)")) throw err;
+          lastErr = err;
+        }
+      }
+      if (lastErr) {
+        throw new Error(`Drop folder lookup failed: ${lastErr.message || lastErr}`);
+      }
+      return null;
+    },
+    async findOrCreateDropFolder(driveSync) {
+      const existing = await this.findDropFolder(driveSync);
+      if (existing) return existing;
+      const parentId = (driveSync.meta && driveSync.meta.folderId) || this.PARENT_FOLDER_ID;
+      let res = null;
+      try {
+        if (parentId) {
+          res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: this.FOLDER_NAME,
+              mimeType: "application/vnd.google-apps.folder",
+              parents: [parentId],
+              appProperties: { studioDrop: "1", studioDropFolder: "1" }
+            })
+          });
+        }
+        if (!res || (!res.ok && (res.status === 403 || res.status === 404 || !parentId))) {
+          res = await driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: this.FOLDER_NAME,
+              mimeType: "application/vnd.google-apps.folder",
+              appProperties: { studioDrop: "1", studioDropFolder: "1" }
+            })
+          });
+        }
+      } catch (err) {
+        throw new Error(`Create Drop folder failed: ${err && err.message ? err.message : err}`);
+      }
+      if (!res.ok) throw new Error(await this._extractDriveError(res, "Create Drop folder failed"));
+      const created = await res.json();
+      if (!created || !created.id) throw new Error("Create Drop folder failed: Drive did not return a folder ID.");
+      this.dropFolderId = created.id;
+      return this.dropFolderId;
+    },
+    async listFiles(driveSync, createIfMissing = false) {
+      if (!driveSync || !driveSync.hasValidToken()) {
+        this.files = [];
+        this.render();
+        return;
+      }
+      const folderId = createIfMissing ? await this.findOrCreateDropFolder(driveSync) : await this.findDropFolder(driveSync);
+      if (!folderId) {
+        this.files = [];
+        this.render();
+        return;
+      }
+      const q = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+      const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,size,mimeType,createdTime,appProperties)&orderBy=createdTime%20desc&pageSize=30`);
+      if (res.status === 401 || !res.ok) return;
+      const data = await res.json();
+      this.files = (Array.isArray(data.files) ? data.files : []).filter(f => this.isVisibleFile(f));
+      this.render();
+    },
+    async uploadFiles(driveSync, fileInput) {
+      // Accept either pre-snapshotted {name, mimeType, bytes} objects or a FileList/Array
+      let snaps = [];
+      try {
+        snaps = await this._snapshotFiles(fileInput);
+      } catch (err) {
+        UI.toast(`Read file failed: ${err && err.message ? err.message : err}`);
+        return;
+      }
+      if (!snaps.length) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        UI.toast("You're offline — reconnect to upload to STUDIO Drop.");
+        this.render();
+        return;
+      }
+      if (!driveSync || !driveSync.hasValidToken()) {
+        UI.toast("Sign in to Google Drive (token missing or expired).");
+        this.render();
+        return;
+      }
+      this.uploading = true;
+      this.render();
+      let uploadedCount = 0;
+      const errors = [];
+      try {
+        let folderId = await this.findOrCreateDropFolder(driveSync);
+        for (const snap of snaps) {
+          let stubId = null;
+          try {
+            // Step 2: Create metadata stub with JSON POST
+            const createMeta = (targetFolderId) => driveSync.driveFetch("https://www.googleapis.com/drive/v3/files?fields=id,name,size,mimeType,createdTime,appProperties", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                name: snap.name,
+                mimeType: snap.mimeType,
+                parents: [targetFolderId],
+                appProperties: { studioDrop: "1", uploadedFrom: "go" }
+              })
+            });
+            let metaRes;
+            try {
+              metaRes = await createMeta(folderId);
+            } catch (err) {
+              throw new Error(`Create metadata failed for ${snap.name}: ${err && err.message ? err.message : err}`);
+            }
+            if (metaRes.status === 404) {
+              this.dropFolderId = null;
+              folderId = await this.findOrCreateDropFolder(driveSync);
+              metaRes = await createMeta(folderId);
+            }
+            if (!metaRes.ok) {
+              throw new Error(await this._extractDriveError(metaRes, `Create metadata failed for ${snap.name}`));
+            }
+            const metaData = await metaRes.json();
+            if (!metaData || !metaData.id) {
+              throw new Error(`Create metadata failed for ${snap.name}: missing file ID`);
+            }
+            stubId = metaData.id;
+
+            // Step 3: Upload raw ArrayBuffer bytes with PATCH ?uploadType=media
+            let mediaRes;
+            try {
+              mediaRes = await driveSync.driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(stubId)}?uploadType=media&fields=id,name,size,mimeType,createdTime,appProperties`, {
+                method: "PATCH",
+                headers: { "Content-Type": snap.mimeType },
+                body: snap.bytes
+              });
+            } catch (err) {
+              throw new Error(`Upload media failed for ${snap.name}: ${err && err.message ? err.message : err}`);
+            }
+            if (!mediaRes.ok) {
+              throw new Error(await this._extractDriveError(mediaRes, `Upload media failed for ${snap.name}`));
+            }
+            const uploaded = await mediaRes.json();
+            if (this.isVisibleFile(uploaded)) this.files.unshift(uploaded);
+            uploadedCount++;
+          } catch (fileErr) {
+            if (stubId) {
+              // Clean up 0-byte orphan stub if Step 3 failed
+              try {
+                await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(stubId)}`, { method: "DELETE" });
+              } catch {}
+            }
+            errors.push(fileErr && fileErr.message ? fileErr.message : String(fileErr));
+          }
+        }
+        if (uploadedCount === 0) {
+          UI.toast(errors[0] || "Upload failed: 0 files uploaded.");
+        } else if (errors.length) {
+          UI.toast(`Sent ${uploadedCount} of ${snaps.length} files — ${errors[0]}`);
+        } else {
+          UI.toast(uploadedCount === 1 ? "Sent 1 file to STUDIO Drop." : `Sent ${uploadedCount} files to STUDIO Drop.`);
+        }
+      } catch (err) {
+        UI.toast(err && err.message ? err.message : "Could not upload file.");
+      } finally {
+        this.uploading = false;
+        this.render();
+      }
+    },
+    async downloadAndDelete(driveSync, fileId, fileName) {
+      if (!driveSync.hasValidToken()) {
+        UI.toast("Sign in to Google Drive first");
+        return;
+      }
+      try {
+        const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+        if (!res.ok) throw new Error(`Download failed (${res.status})`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName || "download";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        // Only delete from Drive after blob succeeded
+        await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
+        this.files = this.files.filter(f => f.id !== fileId);
+        this.render();
+        UI.toast("Downloaded & cleared from Drive");
+      } catch (err) {
+        UI.toast(err.message || "Could not download file");
+      }
+    },
+    async deleteFile(driveSync, fileId) {
+      const targetId = String(fileId || "").trim();
+      if (!targetId || !driveSync || !driveSync.hasValidToken()) return;
+      try {
+        const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(targetId)}`, { method: "DELETE" });
+        if (!res.ok && res.status !== 404) throw new Error(`Delete failed (${res.status})`);
+        this.files = this.files.filter(f => String(f && f.id || "") !== targetId);
+        this.render();
+        UI.toast("Removed from Drop");
+      } catch (err) {
+        UI.toast(err && err.message ? err.message : "Could not remove file");
+      }
+    },
+    render() {
+      const shownFiles = this.visibleFiles();
+      const hasWaiting = shownFiles.length > 0;
+      const dot = document.getElementById("goDropDot");
+      if (dot) dot.classList.toggle("hidden", !hasWaiting);
+      const clipBtn = document.getElementById("btnOpenDrop");
+      if (clipBtn) clipBtn.classList.toggle("has-waiting", hasWaiting);
+      const authNote = document.getElementById("goDropAuthNote");
+      const connected = typeof DriveSync !== "undefined" && DriveSync.hasValidToken();
+      if (authNote) authNote.classList.toggle("hidden", connected);
+      const dz = document.getElementById("goDropzoneBtn");
+      const plus = document.getElementById("goDropzonePlus");
+      const stage = document.getElementById("goDropStage");
+      if (stage) stage.classList.toggle("has-files", hasWaiting);
+      const camBtn = document.getElementById("goDropCamBtn");
+      if (camBtn) camBtn.classList.toggle("is-uploading", this.uploading);
+      if (dz) dz.classList.toggle("is-uploading", this.uploading);
+      if (plus) plus.textContent = this.uploading ? "…" : "+";
+      const list = document.getElementById("goDropFileList");
+      if (!list) return;
+      if (!connected) {
+        list.innerHTML = "";
+        return;
+      }
+      if (!shownFiles.length) {
+        list.innerHTML = `<div class="go-drop-empty">No waiting files</div>`;
+        return;
+      }
+      list.innerHTML = shownFiles.map(f => {
+        const safeName = String(f.name || "file").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const safeId = String(f.id || "").replace(/"/g, "&quot;");
+        return `<div class="go-drop-row">
+          <div class="go-drop-meta">
+            <div class="go-drop-name" title="${safeName}">${safeName}</div>
+            <div class="go-drop-size">${this.formatSize(f.size)}</div>
+          </div>
+          <button type="button" class="go-drop-dl" data-drop-dl="${safeId}" data-drop-name="${safeName}">Download</button>
+          <button type="button" class="go-drop-rm" data-drop-rm="${safeId}" aria-label="Remove ${safeName}" title="Remove">×</button>
+        </div>`;
+      }).join("");
+    },
+    open() {
+      const bd = document.getElementById("dropModalBackdrop");
+      if (bd) bd.classList.remove("hidden");
+      this.render();
+      if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken()) {
+        this.listFiles(DriveSync, false).catch(() => {});
+      }
+    },
+    close() {
+      const bd = document.getElementById("dropModalBackdrop");
+      if (bd) bd.classList.add("hidden");
+    },
+    init() {
+      document.getElementById("btnOpenDrop")?.addEventListener("click", () => this.open());
+      document.getElementById("btnCloseDropModal")?.addEventListener("click", () => this.close());
+      document.getElementById("dropModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) this.close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const bd = document.getElementById("dropModalBackdrop");
+          if (bd && !bd.classList.contains("hidden")) this.close();
+        }
+      });
+      const dz = document.getElementById("goDropzoneBtn");
+      const inp = document.getElementById("goDropFileInput");
+      const camBtn = document.getElementById("goDropCamBtn");
+      const camInp = document.getElementById("goDropCameraInput");
+      const handleInputChange = async (inputEl) => {
+        let snaps = [];
+        try {
+          snaps = await this._snapshotFiles(inputEl.files);
+        } catch (err) {
+          UI.toast(`Read file failed: ${err && err.message ? err.message : err}`);
+        } finally {
+          inputEl.value = "";
+        }
+        if (snaps.length) this.uploadFiles(DriveSync, snaps);
+      };
+      if (camBtn && camInp) {
+        camBtn.addEventListener("click", () => { if (!this.uploading) camInp.click(); });
+        camInp.addEventListener("change", () => handleInputChange(camInp));
+      }
+      if (dz && inp) {
+        dz.addEventListener("click", () => { if (!this.uploading) inp.click(); });
+        inp.addEventListener("change", () => handleInputChange(inp));
+        dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
+        dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+        dz.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dz.classList.remove("is-dragover");
+          const dropped = (e.dataTransfer && e.dataTransfer.files) ? Array.from(e.dataTransfer.files) : [];
+          if (dropped.length) this.uploadFiles(DriveSync, dropped);
+        });
+      }
+      document.getElementById("goDropFileList")?.addEventListener("click", (e) => {
+        const dl = e.target.closest("[data-drop-dl]");
+        if (dl) {
+          this.downloadAndDelete(DriveSync, dl.dataset.dropDl, dl.dataset.dropName);
+          return;
+        }
+        const rm = e.target.closest("[data-drop-rm]");
+        if (rm) {
+          this.deleteFile(DriveSync, rm.dataset.dropRm);
+        }
+      });
+      this.render();
+    }
+  };
+  DropSync.init();
+
+  function updateDayNightMark(force = false) {
+    bindThemeToggleButton();
+    const natural = getNaturalThemeMode();
+    let override = readThemeOverride();
+    const overrideExpired = override && (
+      (Number.isFinite(Number(override.expiresAt)) && Number(override.expiresAt) > 0 && Date.now() >= Number(override.expiresAt)) ||
+      override.naturalAtSet !== natural
+    );
+    if (overrideExpired) {
+      override = null;
+      try { localStorage.removeItem(THEME_OVERRIDE_KEY); } catch {}
+    }
+    const mode = override ? override.mode : natural;
+    const isManual = Boolean(override);
+    const sig = `${mode}:${isManual ? "manual" : "auto"}`;
+    if (!force && _lastThemeSignature === sig) return;
+    _lastThemeSignature = sig;
+
+    const isDay = mode === "day";
+    document.documentElement.dataset.theme = mode;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute("content", isDay ? "#EEF2F8" : "#000000");
+
+    const mark = document.getElementById("brandDayNightMark");
+    if (!mark) return;
+    const label = `${isDay ? "Day" : "Night"} (${isManual ? "manual" : "auto"}) · Click to switch`;
+    mark.classList.toggle("is-day", isDay);
+    mark.classList.toggle("is-night", !isDay);
+    mark.title = label;
+    mark.setAttribute("aria-label", label);
+    mark.setAttribute("aria-pressed", isDay ? "false" : "true");
+    mark.innerHTML = isDay ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="4.9" y1="19.1" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.1" y2="4.9"></line></svg>` : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+  }
+  updateDayNightMark();
+  GoTicker.add(updateDayNightMark);
+  scheduleNextSunFlip();
+  if (window.StudioCore && typeof window.StudioCore.requestSunLocation === "function") {
+    window.StudioCore.requestSunLocation(() => { updateDayNightMark(true); scheduleNextSunFlip(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        window.StudioCore.requestSunLocation(() => { updateDayNightMark(true); scheduleNextSunFlip(); });
+        updateDayNightMark();
+        scheduleNextSunFlip();
+      }
+    });
+  }
+
+  /* =====================================================================
+   * CalendarSync — Two-way Google Calendar v3 REST API sync for STUDIO Go
+   * ===================================================================== */
+  const CalendarSync = {
+    status: "idle",
+    statusMessage: "Sign in to sync two-way with Google Calendar.",
+    cache: { updatedAt: "", eventsByDate: {} },
+    loadCache() {
+      try {
+        const raw = localStorage.getItem(STUDIO_CONFIG.calendarCacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && parsed.eventsByDate) this.cache = parsed;
+        }
+      } catch (e) {}
+    },
+    saveCache() {
+      try { localStorage.setItem(STUDIO_CONFIG.calendarCacheKey, JSON.stringify(this.cache)); } catch (e) {}
+    },
+    getCalendarId() {
+      return STUDIO_CONFIG.calendarId || "primary";
+    },
+    toDateKey(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    },
+    parseDateKey(key) {
+      const [y, m, d] = String(key).split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1, 12, 0, 0, 0);
+    },
+    toLocalRfc3339(dateKey, mins) {
+      const d = this.parseDateKey(dateKey);
+      const clamped = Math.max(0, Math.min(1440, Math.round(mins)));
+      if (clamped === 1440) {
+        d.setDate(d.getDate() + 1);
+        d.setHours(0, 0, 0, 0);
+      } else {
+        d.setHours(Math.floor(clamped / 60), clamped % 60, 0, 0);
+      }
+      const pad = n => String(n).padStart(2, "0");
+      const tzOffset = -d.getTimezoneOffset();
+      const sign = tzOffset >= 0 ? "+" : "-";
+      const absOff = Math.abs(tzOffset);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00${sign}${pad(Math.floor(absOff / 60))}:${pad(absOff % 60)}`;
+    },
+    getEventsForDate(dateKey) {
+      const arr = this.cache && this.cache.eventsByDate && this.cache.eventsByDate[dateKey];
+      return Array.isArray(arr) ? arr : [];
+    },
+    upsertCachedEvent(dateKey, ev) {
+      if (!ev || !ev.gcalEventId) return;
+      if (!this.cache.eventsByDate) this.cache.eventsByDate = {};
+      const list = this.getEventsForDate(dateKey).slice();
+      const idx = list.findIndex(x => x.gcalEventId === ev.gcalEventId);
+      if (idx >= 0) list[idx] = { ...list[idx], ...ev };
+      else list.push(ev);
+      list.sort((a, b) => a.startMin - b.startMin);
+      this.cache.eventsByDate[dateKey] = list;
+      this.saveCache();
+    },
+    removeCachedEvent(dateKey, gcalEventId) {
+      if (!this.cache.eventsByDate || !Array.isArray(this.cache.eventsByDate[dateKey])) return;
+      this.cache.eventsByDate[dateKey] = this.cache.eventsByDate[dateKey].filter(x => x.gcalEventId !== gcalEventId);
+      this.saveCache();
+    },
+    normalizeEvent(ev, calId) {
+      if (!ev || ev.status === "cancelled" || !ev.id) return null;
+      if (!ev.start || !ev.start.dateTime || !ev.end || !ev.end.dateTime) return null;
+      const sDt = new Date(ev.start.dateTime);
+      const eDt = new Date(ev.end.dateTime);
+      if (isNaN(sDt.getTime()) || isNaN(eDt.getTime())) return null;
+      const dateKey = this.toDateKey(sDt);
+      const startMin = sDt.getHours() * 60 + sDt.getMinutes();
+      let endMin = eDt.getHours() * 60 + eDt.getMinutes();
+      if (this.toDateKey(eDt) !== dateKey || endMin <= startMin) {
+        endMin = Math.min(1440, Math.max(startMin + 15, this.toDateKey(eDt) !== dateKey ? 1440 : endMin));
+      }
+      return {
+        gcalEventId: ev.id,
+        calendarId: calId,
+        dateKey,
+        title: (ev.summary || "Untitled Event").trim(),
+        htmlLink: ev.htmlLink || "",
+        startMin,
+        endMin
+      };
+    },
+    renderNotice() {
+      const box = document.getElementById("goSchedCalNotice");
+      const dot = document.getElementById("goSchedCalDot");
+      const txt = document.getElementById("goSchedCalText");
+      if (!box || !dot || !txt) return;
+      box.classList.remove("is-synced", "is-warn");
+      dot.classList.remove("is-ok", "is-warn");
+      if (this.status === "synced") {
+        box.classList.add("is-synced");
+        dot.classList.add("is-ok");
+      } else if (this.status === "scope_missing" || this.status === "api_disabled" || this.status === "error") {
+        box.classList.add("is-warn");
+        dot.classList.add("is-warn");
+      }
+      txt.textContent = this.statusMessage;
+    },
+    async pullFromCalendar(driveSync, showToastMsg = false) {
+      if (!STUDIO_CONFIG.calendarAutoSync || !driveSync || !driveSync.hasValidToken()) return;
+      const calId = this.getCalendarId();
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(start);
+      end.setDate(end.getDate() + (STUDIO_CONFIG.calendarDaysAhead || 14));
+      end.setHours(23, 59, 59, 999);
+      const url = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`
+        + `?singleEvents=true&orderBy=startTime&maxResults=250`
+        + `&timeMin=${encodeURIComponent(start.toISOString())}`
+        + `&timeMax=${encodeURIComponent(end.toISOString())}`;
+      try {
+        const res = await driveSync.driveFetch(url);
+        if (!res.ok) {
+          let errText = "";
+          let errReason = "";
+          let errStatus = "";
+          try {
+            const j = await res.json();
+            if (j && j.error) {
+              errText = j.error.message || "";
+              errStatus = j.error.status || "";
+              errReason = (Array.isArray(j.error.errors) && j.error.errors[0] && j.error.errors[0].reason) ? j.error.errors[0].reason : "";
+            }
+          } catch (e) {}
+          const codeTag = errReason || errStatus || `HTTP ${res.status}`;
+          if (res.status === 403 && (/insufficient/i.test(errReason) || /scope|insufficient/i.test(errText))) {
+            this.status = "scope_missing";
+            this.statusMessage = `Calendar scope missing (${codeTag}) — tap Reconnect in ? Sync.`;
+          } else if (res.status === 403 && (/accessNotConfigured|SERVICE_DISABLED/i.test(errReason + " " + errStatus) || /not been used|disabled/i.test(errText))) {
+            this.status = "api_disabled";
+            this.statusMessage = `Google Calendar API disabled on this Cloud project (${codeTag}). Enable it in Cloud Console (Drive sync still works).`;
+          } else if (res.status === 401) {
+            this.status = "scope_missing";
+            this.statusMessage = `Session expired (${codeTag}) — re-sign in via ? Sync.`;
+          } else {
+            this.status = "error";
+            const detail = errText ? ` — ${errText.slice(0, 120)}` : "";
+            this.statusMessage = `Calendar error (${codeTag})${detail}`;
+          }
+          this.renderNotice();
+          if (showToastMsg) UI.toast(this.statusMessage);
+          return;
+        }
+        const data = await res.json();
+        const grouped = {};
+        (data.items || []).forEach(raw => {
+          const norm = this.normalizeEvent(raw, calId);
+          if (!norm) return;
+          if (!grouped[norm.dateKey]) grouped[norm.dateKey] = [];
+          grouped[norm.dateKey].push(norm);
+        });
+        Object.keys(grouped).forEach(k => grouped[k].sort((a, b) => a.startMin - b.startMin));
+        this.cache = { updatedAt: new Date().toISOString(), eventsByDate: grouped };
+        this.saveCache();
+        const tStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+        this.status = "synced";
+        this.statusMessage = `Google Calendar synced (${tStr})`;
+        this.renderNotice();
+        if (typeof ScheduleSheet !== "undefined") ScheduleSheet.renderIfOpen();
+        if (showToastMsg) UI.toast("Calendar refreshed");
+      } catch (err) {
+        this.status = "error";
+        this.statusMessage = "Offline — showing cached events.";
+        this.renderNotice();
+        if (showToastMsg) UI.toast(this.statusMessage);
+      }
+    },
+    async createEvent({ dateKey, title, startMin, endMin }) {
+      const calId = this.getCalendarId();
+      const res = await DriveSync.driveFetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary: title,
+          start: { dateTime: this.toLocalRfc3339(dateKey, startMin) },
+          end: { dateTime: this.toLocalRfc3339(dateKey, endMin) }
+        })
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error((j && j.error && j.error.message) || `HTTP ${res.status}`);
+      }
+      const created = await res.json();
+      return { id: created.id, htmlLink: created.htmlLink || "", calendarId: calId };
+    },
+    async updateEvent({ gcalEventId, calendarId, dateKey, title, startMin, endMin }) {
+      const calId = calendarId || this.getCalendarId();
+      const res = await DriveSync.driveFetch(
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(gcalEventId)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            summary: title,
+            start: { dateTime: this.toLocalRfc3339(dateKey, startMin) },
+            end: { dateTime: this.toLocalRfc3339(dateKey, endMin) }
+          })
+        }
+      );
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        throw new Error((j && j.error && j.error.message) || `HTTP ${res.status}`);
+      }
+      return res.json();
+    },
+    async deleteEvent(gcalEventId, calendarId) {
+      const calId = calendarId || this.getCalendarId();
+      const res = await DriveSync.driveFetch(
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calId)}/events/${encodeURIComponent(gcalEventId)}`,
+        { method: "DELETE" }
+      );
+      if (res.ok || res.status === 404 || res.status === 410) return true;
+      const j = await res.json().catch(() => ({}));
+      throw new Error((j && j.error && j.error.message) || `HTTP ${res.status}`);
+    }
+  };
+
+  /* =====================================================================
+   * ScheduleSheet — Minimal mobile schedule modal (GCal + STUDIO prep.json)
+   * ===================================================================== */
+  function makeDefaultGoRecurringBlocks() {
+    const allDays = [0, 1, 2, 3, 4, 5, 6];
+    return [
+      { id: "rb-gym", title: "Gym & Morning Routine", startMin: 420, endMin: 525, phase: "all", days: allDays, enabled: true },
+      { id: "rb-day", title: "Flexible / Studio Block", startMin: 525, endMin: 1125, phase: "all", days: allDays, enabled: true, isDaytimeToggle: true },
+      { id: "rb-dinner", title: "Dinner & Reset", startMin: 1125, endMin: 1185, phase: "all", days: allDays, enabled: true },
+      { id: "rb-dec-rp", title: "Ruined Place Concept Art", startMin: 1200, endMin: 1320, phase: "dec2026", days: allDays, enabled: true },
+      { id: "rb-dec-em", title: "Emerald Layouts (4/night)", startMin: 1320, endMin: 1350, phase: "dec2026", days: allDays, enabled: true },
+      { id: "rb-wb-em", title: "Emerald Comic (Full Sprint)", startMin: 1200, endMin: 1350, phase: "winterBreak", days: allDays, enabled: true },
+      { id: "rb-sp-study", title: "Homework / Study", startMin: 1200, endMin: 1275, phase: "spring2027", days: [0, 1, 5, 6], enabled: true },
+      { id: "rb-sp-em", title: "Emerald Comic (1 page/day)", startMin: 1275, endMin: 1350, phase: "spring2027", days: [0, 1, 5, 6], enabled: true },
+      { id: "rb-sp-pers", title: "Personal Time", startMin: 1185, endMin: 1350, phase: "spring2027", days: [2, 4], enabled: true },
+      { id: "rb-sp-movie", title: "Movie Night", startMin: 1140, endMin: 1350, phase: "spring2027", days: [3], enabled: true },
+      { id: "rb-wind", title: "Wind-Down", startMin: 1350, endMin: 1380, phase: "all", days: allDays, enabled: true },
+      { id: "rb-sleep", title: "Sleep Window", startMin: 1380, endMin: 1440, phase: "all", days: allDays, enabled: true },
+      { id: "rb-sleep-am", title: "Sleep Window", startMin: 0, endMin: 420, phase: "all", days: allDays, enabled: true }
+    ];
+  }
+
+  const GO_PENCIL_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
+
+  function layoutOverlapColumns(items) {
+    const sorted = items.slice().sort((a, b) => (a.startMin - b.startMin) || ((b.endMin - b.startMin) - (a.endMin - a.startMin)));
+    const placed = [];
+    let cluster = [];
+    let clusterEnd = -1;
+    const flushCluster = () => {
+      if (!cluster.length) return;
+      const colEnds = [];
+      cluster.forEach(ev => {
+        let col = colEnds.findIndex(end => end <= ev.startMin);
+        if (col === -1) { col = colEnds.length; colEnds.push(ev.endMin); }
+        else colEnds[col] = ev.endMin;
+        ev._col = col;
+      });
+      const total = Math.max(1, colEnds.length);
+      cluster.forEach(ev => { ev._cols = total; placed.push(ev); });
+      cluster = [];
+      clusterEnd = -1;
+    };
+    sorted.forEach(raw => {
+      const ev = { ...raw, startMin: Math.max(0, raw.startMin || 0), endMin: Math.min(1440, Math.max((raw.startMin || 0) + 15, raw.endMin || ((raw.startMin || 0) + 60))) };
+      if (cluster.length && ev.startMin >= clusterEnd) flushCluster();
+      cluster.push(ev);
+      clusterEnd = Math.max(clusterEnd, ev.endMin);
+    });
+    flushCluster();
+    return placed;
+  }
+
+  const ScheduleSheet = {
+    selectedDateKey: "",
+    activeTab: "schedule",
+    editingState: null,
+    beTarget: "local",
+    beScope: "day",
+    beColor: "",
+    PX_PER_MIN: 52 / 60,
+    ensureRecurring() {
+      if (!Array.isArray(state.recurringBlocks)) {
+        state.recurringBlocks = makeDefaultGoRecurringBlocks();
+      }
+      return state.recurringBlocks;
+    },
+    getPhaseForDate(dateKey) {
+      if (dateKey <= "2026-12-31") return "dec2026";
+      if (dateKey <= "2027-01-18") return "winterBreak";
+      return "spring2027";
+    },
+    setTab(tab) {
+      this.activeTab = tab === "sprints" ? "sprints" : (tab === "phases" ? "phases" : "schedule");
+      const tabsEl = document.getElementById("goSchedTabs");
+      if (tabsEl) tabsEl.dataset.activeTab = this.activeTab;
+      document.querySelectorAll("#goSchedTabs button").forEach(b => {
+        b.classList.toggle("active", b.dataset.goSchedTab === this.activeTab);
+      });
+      document.getElementById("goSchedMainPane")?.classList.toggle("hidden", this.activeTab !== "schedule");
+      document.getElementById("goSchedPhasesPane")?.classList.toggle("hidden", this.activeTab !== "phases");
+      document.getElementById("goSchedSprintsPane")?.classList.toggle("hidden", this.activeTab !== "sprints");
+      this.render();
+    },
+    formatSprintLabel(name) {
+      const clean = String(name || "").trim();
+      if (!clean) return "Active Sprint";
+      return /sprint$/i.test(clean) ? clean : `${clean} Sprint`;
+    },
+    formatSprintRangeShort(startStr, endStr) {
+      const fmt = (s) => {
+        const [y, m, d] = String(s || "").split("-").map(Number);
+        if (!y || !m || !d) return s || "";
+        return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      };
+      return startStr === endStr ? fmt(startStr) : `${fmt(startStr)} – ${fmt(endStr)}`;
+    },
+    getActiveSprintForDate(dateKey) {
+      const list = Array.isArray(state.customSprints) ? state.customSprints : [];
+      const matches = list.filter(s => s && s.name && s.startDate && s.endDate && s.startDate <= dateKey && dateKey <= s.endDate);
+      if (!matches.length) return null;
+      matches.sort((a, b) => {
+        const spanA = String(a.endDate).localeCompare(String(a.startDate));
+        const spanB = String(b.endDate).localeCompare(String(b.startDate));
+        if (spanA !== spanB) return spanA - spanB;
+        return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+      });
+      return matches[0];
+    },
+    renderSprintBadge() {
+      const txt = document.getElementById("goSprintBadgeText");
+      if (!txt) return;
+      const todayKey = CalendarSync.toDateKey(new Date());
+      const active = this.getActiveSprintForDate(todayKey);
+      if (active) txt.textContent = this.formatSprintLabel(active.name);
+      else if (todayKey <= "2026-12-31") txt.textContent = "Dec 29–31 Sprint";
+      else if (todayKey <= "2027-01-18") txt.textContent = "Winter Break";
+      else txt.textContent = "Spring 2027";
+    },
+    esc(s) {
+      return String(s || "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    },
+    minsToInput(m) {
+      const c = Math.max(0, Math.min(1439, Math.round(m)));
+      return `${String(Math.floor(c / 60)).padStart(2, "0")}:${String(c % 60).padStart(2, "0")}`;
+    },
+    inputToMins(val) {
+      const [h, m] = String(val || "0:0").split(":").map(Number);
+      return (h || 0) * 60 + (m || 0);
+    },
+    formatTime(m) {
+      const c = Math.max(0, Math.min(1440, Math.round(m)));
+      const h24 = Math.floor(c / 60) % 24;
+      const mm = String(c % 60).padStart(2, "0");
+      const ampm = h24 >= 12 ? "PM" : "AM";
+      const h12 = h24 % 12 || 12;
+      return `${h12}:${mm} ${ampm}`;
+    },
+    formatHour(h) {
+      if (h === 0) return "12 AM";
+      if (h < 12) return `${h} AM`;
+      if (h === 12) return "12 PM";
+      return `${h - 12} PM`;
+    },
+    ensureDateArr(dateKey) {
+      if (!state.scheduleOverrides || typeof state.scheduleOverrides !== "object") state.scheduleOverrides = {};
+      if (!Array.isArray(state.scheduleOverrides[dateKey])) state.scheduleOverrides[dateKey] = [];
+      return state.scheduleOverrides[dateKey];
+    },
+    getCombinedForDate(dateKey) {
+      const localArr = (state.scheduleOverrides && Array.isArray(state.scheduleOverrides[dateKey]))
+        ? state.scheduleOverrides[dateKey]
+        : [];
+      const hasOverride = localArr.length > 0;
+      const hiddenRecIds = new Set(localArr.filter(x => x && x.deleted && x.fromRecId).map(x => x.fromRecId));
+      const seenGcal = new Set();
+      const out = [];
+
+      localArr.filter(x => x && !x.deleted).forEach(b => {
+        if (b.gcalEventId) seenGcal.add(b.gcalEventId);
+        const effRecId = b.fromRecId || b.recId || "";
+        out.push({ ...b, recId: effRecId, isGcal: Boolean(b.gcalEventId), isRecurring: Boolean(effRecId) });
+      });
+
+      // Include recurring phase blocks unless overridden away
+      if (!hasOverride || localArr.some(x => x && x.fromRecId)) {
+        const dObj = CalendarSync.parseDateKey(dateKey);
+        const dow = dObj.getDay();
+        const phase = this.getPhaseForDate(dateKey);
+        const overRecIds = new Set(localArr.filter(x => x && x.fromRecId).map(x => x.fromRecId));
+        this.ensureRecurring().forEach(rb => {
+          if (!rb || !rb.enabled) return;
+          if (hiddenRecIds.has(rb.id) || overRecIds.has(rb.id)) return;
+          if (rb.phase !== "all" && rb.phase !== phase) return;
+          if (Array.isArray(rb.days) && !rb.days.includes(dow)) return;
+          out.push({
+            id: `rec:${rb.id}`,
+            recId: rb.id,
+            title: rb.title,
+            startMin: rb.startMin,
+            endMin: rb.endMin,
+            color: rb.color || "",
+            isGcal: false,
+            isRecurring: true
+          });
+        });
+      }
+
+      const normCalTitle = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      const isSameCalEvent = (a, b, tolMin = 5) => {
+        if (!a || !b) return false;
+        const ta = normCalTitle(a.title);
+        const tb = normCalTitle(b.title);
+        if (!ta || ta !== tb) return false;
+        return Math.abs(Number(a.startMin) - Number(b.startMin)) <= tolMin
+          && Math.abs(Number(a.endMin) - Number(b.endMin)) <= tolMin;
+      };
+      CalendarSync.getEventsForDate(dateKey).forEach(ev => {
+        if (!ev || !ev.gcalEventId || seenGcal.has(ev.gcalEventId)) return;
+        const matchIdx = out.findIndex(item => !item.isGcal && isSameCalEvent(item, ev, 5));
+        if (matchIdx >= 0) {
+          const prev = out[matchIdx];
+          out[matchIdx] = {
+            ...prev,
+            gcalEventId: ev.gcalEventId,
+            calendarId: ev.calendarId || CalendarSync.getCalendarId(),
+            htmlLink: ev.htmlLink || "",
+            isGcal: true
+          };
+          seenGcal.add(ev.gcalEventId);
+          return;
+        }
+        out.push({
+          id: `gcal-${ev.gcalEventId}`,
+          gcalEventId: ev.gcalEventId,
+          calendarId: ev.calendarId || CalendarSync.getCalendarId(),
+          htmlLink: ev.htmlLink || "",
+          title: ev.title,
+          startMin: ev.startMin,
+          endMin: ev.endMin,
+          isGcal: true,
+          isRecurring: false
+        });
+      });
+      out.sort((a, b) => (a.startMin || 0) - (b.startMin || 0));
+      return out;
+    },
+    isOpen() {
+      const el = document.getElementById("schedModalBackdrop");
+      return Boolean(el && !el.classList.contains("hidden"));
+    },
+    open(initialTab = "schedule") {
+      if (!this.selectedDateKey) this.selectedDateKey = CalendarSync.toDateKey(new Date());
+      document.getElementById("schedModalBackdrop")?.classList.remove("hidden");
+      this.setTab(initialTab);
+      if (DriveSync.hasValidToken() && CalendarSync.status !== "synced") {
+        CalendarSync.pullFromCalendar(DriveSync, false);
+      }
+      if (this.activeTab === "schedule") this.scrollToCurrentHour();
+    },
+    scrollToCurrentHour() {
+      const scroller = document.getElementById("goTlScroll");
+      if (!scroller) return;
+      const isToday = this.selectedDateKey === CalendarSync.toDateKey(new Date());
+      const targetHr = isToday ? Math.max(0, new Date().getHours() - 1) : 7;
+      setTimeout(() => { scroller.scrollTop = targetHr * 52; }, 20);
+    },
+    close() {
+      document.getElementById("schedModalBackdrop")?.classList.add("hidden");
+      this.closeBlockEditor();
+    },
+    renderIfOpen() {
+      if (this.isOpen()) this.render();
+    },
+    shiftDate(delta) {
+      const d = CalendarSync.parseDateKey(this.selectedDateKey);
+      d.setDate(d.getDate() + delta);
+      this.selectedDateKey = CalendarSync.toDateKey(d);
+      this.render();
+      this.scrollToCurrentHour();
+    },
+    render() {
+      this.renderSprintBadge();
+      if (this.activeTab === "sprints") { this.renderSprints(); return; }
+      if (this.activeTab === "phases") { this.renderPhases(); return; }
+      const todayKey = CalendarSync.toDateKey(new Date());
+      const tom = new Date(); tom.setDate(tom.getDate() + 1);
+      const tomKey = CalendarSync.toDateKey(tom);
+      const picker = document.getElementById("goSchedDatePicker");
+      if (picker) picker.value = this.selectedDateKey;
+      const lbl = document.getElementById("goSchedDateLabel");
+      if (lbl) {
+        lbl.textContent = (window.StudioCore && typeof window.StudioCore.formatCalendarDateLabel === "function")
+          ? window.StudioCore.formatCalendarDateLabel(this.selectedDateKey)
+          : this.selectedDateKey;
+      }
+      const todayJump = document.getElementById("btnGoSchedToday");
+      if (todayJump) todayJump.classList.toggle("hidden", this.selectedDateKey === todayKey);
+      CalendarSync.renderNotice();
+
+      const grid = document.getElementById("goTlGrid");
+      if (!grid) return;
+
+      let hoursHtml = "";
+      for (let h = 0; h < 24; h++) {
+        hoursHtml += `<div class="tl-hour-row" style="top:${h * 52}px;">
+          <div class="tl-hour-label">${this.formatHour(h)}</div>
+          <div class="tl-hour-slot" data-tl-hour="${h}" title="Tap to add block at ${this.formatHour(h)}"></div>
+        </div>`;
+      }
+
+      const items = layoutOverlapColumns(this.getCombinedForDate(this.selectedDateKey));
+      const eventsHtml = items.map(ev => {
+        const top = ev.startMin * this.PX_PER_MIN;
+        const height = Math.max(24, (ev.endMin - ev.startMin) * this.PX_PER_MIN - 2);
+        const colW = 100 / ev._cols;
+        const leftPct = ev._col * colW;
+        const customStyle = ev.color
+          ? `border-left-color:${this.esc(ev.color)};border-color:${this.esc(ev.color)}88;background:${this.esc(ev.color)}2b;`
+          : "";
+        return `<div class="tl-block ${ev.isGcal ? "is-gcal" : "is-studio"}" style="top:${top}px;height:${height}px;left:${leftPct}%;width:calc(${colW}% - 3px);${customStyle}" data-tl-id="${this.esc(ev.id)}">
+          <div class="tl-block-title">${this.esc(ev.title)}</div>
+          ${height >= 36 ? `<div class="tl-block-time">${this.esc(this.formatTime(ev.startMin))} – ${this.esc(this.formatTime(ev.endMin))}</div>` : ""}
+          <button type="button" class="tl-block-edit" data-tl-edit="${this.esc(ev.id)}" aria-label="Edit block" title="Edit">${GO_PENCIL_SVG}</button>
+        </div>`;
+      }).join("");
+
+      const now = new Date();
+      const nowLine = this.selectedDateKey === todayKey
+        ? `<div class="tl-now-line" style="top:${(now.getHours() * 60 + now.getMinutes()) * this.PX_PER_MIN}px;"></div>`
+        : "";
+
+      grid.innerHTML = `${hoursHtml}<div class="tl-events-layer">${eventsHtml}</div>${nowLine}`;
+      this._renderedItems = items;
+    },
+    renderPhases() {
+      const list = document.getElementById("goPhaseList");
+      if (!list) return;
+      const blocks = this.ensureRecurring().slice().sort((a, b) => a.startMin - b.startMin);
+      const pNames = { all: "All Recurring", dec2026: "Dec 29–31", winterBreak: "Winter Break", spring2027: "Spring 2027" };
+      list.innerHTML = blocks.map(b => `
+        <div class="go-phase-row" data-phase-id="${this.esc(b.id)}">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${this.esc(b.title)}</div>
+            <div style="font-size:11px;color:var(--text-dim);">${this.esc(this.formatTime(b.startMin))} – ${this.esc(this.formatTime(b.endMin))} · ${this.esc(pNames[b.phase] || b.phase)}</div>
+          </div>
+          <div class="go-phase-actions">
+            <button type="button" class="go-icon-btn" data-ph-act="edit" title="Edit" aria-label="Edit">${GO_PENCIL_SVG}</button>
+            <button type="button" class="go-icon-btn is-del" data-ph-act="delete" title="Delete" aria-label="Delete">×</button>
+          </div>
+        </div>`).join("");
+    },
+    renderSprints() {
+      const list = document.getElementById("goSprintList");
+      if (!list) return;
+      const todayKey = CalendarSync.toDateKey(new Date());
+      const sprints = (Array.isArray(state.customSprints) ? state.customSprints : [])
+        .slice()
+        .sort((a, b) => String(a.startDate || "").localeCompare(String(b.startDate || "")));
+      if (!sprints.length) {
+        list.innerHTML = `<div class="sched-empty">No custom sprints yet.</div>`;
+        return;
+      }
+      list.innerHTML = sprints.map(s => {
+        const isActive = s.startDate <= todayKey && todayKey <= s.endDate;
+        return `<div class="sched-item" data-sprint-id="${this.esc(s.id)}">
+          <div class="sched-item-top">
+            <div class="sched-item-info">
+              <span class="sched-item-title">${this.esc(this.formatSprintLabel(s.name))}</span>
+              <span class="sched-time-chip">${this.esc(this.formatSprintRangeShort(s.startDate, s.endDate))}</span>
+              ${isActive ? `<span class="sched-badge local">Active</span>` : ""}
+            </div>
+            <button type="button" class="go-icon-btn is-del" data-sp-act="delete" title="Delete" aria-label="Delete">×</button>
+          </div>
+        </div>`;
+      }).join("");
+    },
+    openBlockEditor(opts) {
+      this.editingState = opts || { mode: "new", startMin: 540, endMin: 600 };
+      const st = this.editingState;
+      document.getElementById("goBlockEditTitle").textContent = st.mode === "new" ? "Add Block" : "Edit Block";
+      document.getElementById("goBeTitle").value = st.title || "";
+      document.getElementById("goBeStart").value = this.minsToInput(st.startMin ?? 540);
+      document.getElementById("goBeEnd").value = this.minsToInput(st.endMin ?? 600);
+      this.beTarget = st.isGcal ? "gcal" : "local";
+      this.beScope = st.mode === "phase" ? "all" : "day";
+      this.beColor = st.color || "";
+      document.getElementById("goBeScopeWrap")?.classList.toggle("hidden", !st.isRecurring || st.mode === "phase");
+      document.getElementById("btnGoBeDelete")?.classList.toggle("hidden", st.mode === "new");
+      this.syncBlockEditorUI();
+      document.getElementById("goBlockEditBackdrop")?.classList.remove("hidden");
+    },
+    closeBlockEditor() {
+      document.getElementById("goBlockEditBackdrop")?.classList.add("hidden");
+      this.editingState = null;
+    },
+    syncBlockEditorUI() {
+      document.querySelectorAll("#goBeTargetToggle button").forEach(b => {
+        b.classList.toggle("active", b.dataset.beTarget === this.beTarget);
+      });
+      document.querySelectorAll("#goBeScopeWrap button").forEach(b => {
+        b.classList.toggle("active", b.dataset.beScope === this.beScope);
+      });
+      document.querySelectorAll("#goBeSwatches button").forEach(b => {
+        b.classList.toggle("active", (b.dataset.beColor || "") === this.beColor);
+      });
+      const ci = document.getElementById("goBeColorCustom");
+      if (ci && this.beColor) ci.value = this.beColor;
+    },
+    async saveBlockEditor() {
+      const title = document.getElementById("goBeTitle").value.trim();
+      const sMin = this.inputToMins(document.getElementById("goBeStart").value);
+      const eMin = this.inputToMins(document.getElementById("goBeEnd").value);
+      if (!title || eMin <= sMin) { UI.toast("Enter title and valid time range"); return; }
+      const st = this.editingState || { mode: "new" };
+      const nowIso = new Date().toISOString();
+
+      if (st.mode === "phase" || (st.isRecurring && this.beScope === "all" && st.recId)) {
+        const rb = this.ensureRecurring().find(x => x.id === st.recId);
+        if (rb) { rb.title = title; rb.startMin = sMin; rb.endMin = eMin; rb.color = this.beColor; }
+        Store.save(state);
+        this.closeBlockEditor();
+        this.render();
+        UI.toast("Recurring block updated");
+        return;
+      }
+
+      const arr = this.ensureDateArr(this.selectedDateKey);
+      if (st.mode === "new") {
+        let gcalEventId = "";
+        let calendarId = "";
+        if (this.beTarget === "gcal" && DriveSync.hasValidToken()) {
+          try {
+            const created = await CalendarSync.createEvent(title, this.selectedDateKey, sMin, eMin);
+            if (created && created.id) { gcalEventId = created.id; calendarId = CalendarSync.getCalendarId(); }
+          } catch (_) { UI.toast("Saved locally (Calendar error)"); }
+        }
+        arr.push({ id: SyncCodec.uid("ov"), title, startMin: sMin, endMin: eMin, color: this.beColor, gcalEventId, calendarId, updatedAt: nowIso });
+      } else if (st.isRecurring && this.beScope === "day") {
+        arr.push({ id: SyncCodec.uid("ov"), fromRecId: st.recId, title, startMin: sMin, endMin: eMin, color: this.beColor, updatedAt: nowIso });
+      } else {
+        const existing = arr.find(x => x.id === st.id);
+        if (existing) {
+          existing.title = title; existing.startMin = sMin; existing.endMin = eMin; existing.color = this.beColor; existing.updatedAt = nowIso;
+          if (existing.gcalEventId && DriveSync.hasValidToken()) {
+            try { await CalendarSync.updateEvent(existing.gcalEventId, title, this.selectedDateKey, sMin, eMin, existing.calendarId); } catch (_) {}
+          }
+        } else if (st.gcalEventId) {
+          if (DriveSync.hasValidToken()) {
+            try { await CalendarSync.updateEvent(st.gcalEventId, title, this.selectedDateKey, sMin, eMin, st.calendarId); } catch (_) {}
+          }
+          if (this.beColor || st.isRecurring) {
+            arr.push({ id: SyncCodec.uid("ov"), fromRecId: st.recId || "", title, startMin: sMin, endMin: eMin, color: this.beColor, gcalEventId: st.gcalEventId, calendarId: st.calendarId || CalendarSync.getCalendarId(), updatedAt: nowIso });
+          }
+        }
+      }
+      Store.save(state);
+      this.closeBlockEditor();
+      this.render();
+      UI.toast("Saved");
+    },
+    async deleteFromBlockEditor() {
+      const st = this.editingState;
+      if (!st) return;
+      const recId = st.recId || st.fromRecId || "";
+      if (st.mode === "phase" || ((st.isRecurring || recId) && this.beScope === "all")) {
+        const targetIds = new Set([recId, st.id].filter(Boolean));
+        state.recurringBlocks = this.ensureRecurring().filter(x => x && !targetIds.has(x.id));
+        if (state.scheduleOverrides && typeof state.scheduleOverrides === "object") {
+          Object.keys(state.scheduleOverrides).forEach(dk => {
+            if (Array.isArray(state.scheduleOverrides[dk])) {
+              state.scheduleOverrides[dk] = state.scheduleOverrides[dk].filter(x => {
+                if (!x) return false;
+                if (recId && x.fromRecId === recId) return false;
+                if (st.id && x.id === st.id) return false;
+                return true;
+              });
+            }
+          });
+        }
+        if (recId && typeof SyncCodec.recordDelete === "function") SyncCodec.recordDelete(state, recId);
+        if (st.gcalEventId && DriveSync.hasValidToken()) {
+          try { await CalendarSync.deleteEvent(st.gcalEventId, st.calendarId); } catch (_) {}
+        }
+        Store.save(state);
+        this.closeBlockEditor();
+        this.render();
+        UI.toast("Recurring block removed");
+        return;
+      }
+      const arr = this.ensureDateArr(this.selectedDateKey);
+      if ((st.isRecurring || recId) && this.beScope === "day" && recId) {
+        if (st.gcalEventId && DriveSync.hasValidToken()) {
+          try { await CalendarSync.deleteEvent(st.gcalEventId, st.calendarId); } catch (_) {}
+        }
+        const cleaned = arr.filter(x => x && x.id !== st.id && x.fromRecId !== recId);
+        cleaned.push({ id: SyncCodec.uid("ov"), fromRecId: recId, deleted: true, updatedAt: new Date().toISOString() });
+        state.scheduleOverrides[this.selectedDateKey] = cleaned;
+        if (st.id && st.id !== `rec:${recId}` && typeof SyncCodec.recordDelete === "function") {
+          SyncCodec.recordDelete(state, st.id);
+        }
+      } else {
+        if (st.gcalEventId && DriveSync.hasValidToken()) {
+          try { await CalendarSync.deleteEvent(st.gcalEventId, st.calendarId); } catch (_) {}
+        }
+        state.scheduleOverrides[this.selectedDateKey] = arr.filter(x => x && x.id !== st.id);
+        if (st.id && typeof SyncCodec.recordDelete === "function") SyncCodec.recordDelete(state, st.id);
+      }
+      Store.save(state);
+      this.closeBlockEditor();
+      this.render();
+      UI.toast("Deleted");
+    },
+    init() {
+      this.selectedDateKey = CalendarSync.toDateKey(new Date());
+      this.renderSprintBadge();
+      document.getElementById("btnOpenCalendarTop")?.addEventListener("click", () => this.open("schedule"));
+      document.getElementById("goSprintBadge")?.addEventListener("click", () => this.open("sprints"));
+      document.getElementById("btnCloseSchedModal")?.addEventListener("click", () => this.close());
+      document.getElementById("schedModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) this.close();
+      });
+      document.querySelectorAll("#goSchedTabs button").forEach(b => {
+        b.addEventListener("click", () => this.setTab(b.dataset.goSchedTab));
+      });
+      document.getElementById("btnGoSchedPrev")?.addEventListener("click", () => this.shiftDate(-1));
+      document.getElementById("btnGoSchedNext")?.addEventListener("click", () => this.shiftDate(1));
+      document.getElementById("btnGoSchedToday")?.addEventListener("click", () => { this.selectedDateKey = CalendarSync.toDateKey(new Date()); this.render(); this.scrollToCurrentHour(); });
+      document.getElementById("btnGoSchedTomorrow")?.addEventListener("click", () => { const t = new Date(); t.setDate(t.getDate() + 1); this.selectedDateKey = CalendarSync.toDateKey(t); this.render(); this.scrollToCurrentHour(); });
+      document.getElementById("goSchedDatePicker")?.addEventListener("change", (e) => { if (e.target.value) { this.selectedDateKey = e.target.value; this.render(); } });
+      document.getElementById("goSchedDatePillWrap")?.addEventListener("click", () => { const p = document.getElementById("goSchedDatePicker"); if (p && typeof p.showPicker === "function") { try { p.showPicker(); } catch {} } });
+      document.getElementById("btnGoSchedRefresh")?.addEventListener("click", () => { if (DriveSync.hasValidToken()) CalendarSync.pullFromCalendar(DriveSync, true); else UI.toast("Sign in to sync Calendar"); });
+      document.getElementById("btnGoTlQuickAdd")?.addEventListener("click", () => {
+        const h = new Date().getHours();
+        this.openBlockEditor({ mode: "new", startMin: h * 60, endMin: Math.min(1440, (h + 1) * 60) });
+      });
+
+      document.getElementById("goTlGrid")?.addEventListener("click", (e) => {
+        const slot = e.target.closest("[data-tl-hour]");
+        if (slot) {
+          const h = Number(slot.dataset.tlHour) || 9;
+          this.openBlockEditor({ mode: "new", startMin: h * 60, endMin: Math.min(1440, (h + 1) * 60) });
+          return;
+        }
+        const blk = e.target.closest("[data-tl-id], [data-tl-edit]");
+        if (blk) {
+          const id = blk.dataset.tlEdit || blk.dataset.tlId;
+          const ev = (this._renderedItems || []).find(x => x.id === id);
+          if (ev) this.openBlockEditor({ ...ev, mode: "edit" });
+        }
+      });
+
+      // Block Editor bindings
+      document.getElementById("btnCloseGoBlockEdit")?.addEventListener("click", () => this.closeBlockEditor());
+      document.getElementById("goBlockEditBackdrop")?.addEventListener("click", (e) => { if (e.target === e.currentTarget) this.closeBlockEditor(); });
+      document.querySelectorAll("#goBeTargetToggle button").forEach(b => b.addEventListener("click", () => { this.beTarget = b.dataset.beTarget; this.syncBlockEditorUI(); }));
+      document.querySelectorAll("#goBeScopeWrap button").forEach(b => b.addEventListener("click", () => { this.beScope = b.dataset.beScope; this.syncBlockEditorUI(); }));
+      document.querySelectorAll("#goBeSwatches button").forEach(b => b.addEventListener("click", () => { this.beColor = b.dataset.beColor || ""; this.syncBlockEditorUI(); }));
+      document.getElementById("goBeColorCustom")?.addEventListener("input", (e) => { this.beColor = e.target.value; this.syncBlockEditorUI(); });
+      document.getElementById("btnGoBeSave")?.addEventListener("click", () => this.saveBlockEditor());
+      document.getElementById("btnGoBeDelete")?.addEventListener("click", () => this.deleteFromBlockEditor());
+
+      // Phases tab bindings
+      document.getElementById("btnGoAddPhase")?.addEventListener("click", () => {
+        const title = document.getElementById("goAddPhaseTitle").value.trim();
+        const sMin = this.inputToMins(document.getElementById("goAddPhaseStart").value);
+        const eMin = this.inputToMins(document.getElementById("goAddPhaseEnd").value);
+        const phase = document.getElementById("goAddPhaseGroup").value;
+        if (!title || eMin <= sMin) { UI.toast("Enter valid recurring block"); return; }
+        this.ensureRecurring().push({ id: SyncCodec.uid("rb"), title, phase, startMin: sMin, endMin: eMin, days: [0, 1, 2, 3, 4, 5, 6], enabled: true });
+        document.getElementById("goAddPhaseTitle").value = "";
+        Store.save(state);
+        this.renderPhases();
+        UI.toast("Recurring block added");
+      });
+      document.getElementById("goPhaseList")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-ph-act]");
+        if (!btn) return;
+        const row = btn.closest("[data-phase-id]");
+        const rb = this.ensureRecurring().find(x => x.id === row?.dataset.phaseId);
+        if (!rb) return;
+        if (btn.dataset.phAct === "edit") {
+          this.openBlockEditor({ mode: "phase", recId: rb.id, title: rb.title, startMin: rb.startMin, endMin: rb.endMin, color: rb.color || "", isRecurring: true });
+        } else if (btn.dataset.phAct === "delete") {
+          state.recurringBlocks = this.ensureRecurring().filter(x => x.id !== rb.id);
+          Store.save(state);
+          this.renderPhases();
+          UI.toast("Recurring block removed");
+        }
+      });
+
+      // Sprints tab bindings
+      document.getElementById("btnGoAddSprint")?.addEventListener("click", () => {
+        const name = document.getElementById("goAddSprintName").value.trim();
+        const startDate = document.getElementById("goAddSprintStart").value;
+        const endDate = document.getElementById("goAddSprintEnd").value;
+        if (!name || !startDate || !endDate || endDate < startDate) { UI.toast("Enter name & valid dates"); return; }
+        const nowIso = new Date().toISOString();
+        if (!Array.isArray(state.customSprints)) state.customSprints = [];
+        state.customSprints.push({ id: SyncCodec.uid("sp"), name, startDate, endDate, createdAt: nowIso, updatedAt: nowIso });
+        document.getElementById("goAddSprintName").value = "";
+        Store.save(state);
+        this.renderSprints();
+        this.renderSprintBadge();
+        UI.toast("Sprint added");
+      });
+      document.getElementById("goSprintList")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-sp-act]");
+        if (!btn) return;
+        const id = btn.closest("[data-sprint-id]")?.dataset.sprintId;
+        if (!id) return;
+        state.customSprints = (state.customSprints || []).filter(x => x.id !== id);
+        if (typeof SyncCodec.recordDelete === "function") SyncCodec.recordDelete(state, id);
+        Store.save(state);
+        this.renderSprints();
+        this.renderSprintBadge();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const be = document.getElementById("goBlockEditBackdrop");
+          if (be && !be.classList.contains("hidden")) { this.closeBlockEditor(); return; }
+          if (this.isOpen()) this.close();
+        }
+      });
+    }
+  };
+  /* =====================================================================
+   * WhiteboardSheet — Single-slot 168-char ephemeral sticky note (24h / Keep)
+   * ===================================================================== */
+  const WhiteboardSheet = {
+    STORAGE_KEY: "studio_go_whiteboard_v1",
+    KEPT_STORAGE_KEY: "studio_go_kept_stickies_v1",
+    DAY_MS: 24 * 60 * 60 * 1000,
+    WARN_MS: 60 * 60 * 1000,
+    data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 },
+    keptStickies: [],
+    activeKeptId: null,
+    _saveTimer: null,
+    _isDirty: false,
+    _lastInputMs: 0,
+    isActivelyEditing() {
+      const ta = document.getElementById("wbTextarea");
+      const focused = Boolean(this.isOpen() && ta && document.activeElement === ta);
+      const recent = (Date.now() - (this._lastInputMs || 0)) < 5000;
+      return Boolean(this.isOpen() && (this._isDirty || focused || recent));
+    },
+    parseTs(v) {
+      if (typeof v === "number" && Number.isFinite(v)) return v > 0 ? v : 0;
+      if (typeof v === "string" && v.trim()) {
+        const n = Number(v);
+        if (Number.isFinite(n) && n > 0) return n;
+        const p = Date.parse(v);
+        if (Number.isFinite(p) && p > 0) return p;
+      }
+      return 0;
+    },
+    inferDurationHours(p, createdAt, expiresAt) {
+      const raw = Number(p && p.durationHours);
+      if ([2, 12, 24].includes(raw)) return raw;
+      if (createdAt > 0 && expiresAt > createdAt) {
+        const hrs = (expiresAt - createdAt) / 3600000;
+        if (hrs <= 4) return 2;
+        if (hrs <= 16) return 12;
+      }
+      return 24;
+    },
+    normalize(obj) {
+      const p = (obj && typeof obj === "object") ? obj : {};
+      const createdAt = this.parseTs(p.createdAt);
+      const expiresAt = this.parseTs(p.expiresAt);
+      return {
+        text: typeof p.text === "string" ? p.text.slice(0, 168) : "",
+        createdAt,
+        expiresAt,
+        keep: Boolean(p.keep),
+        durationHours: this.inferDurationHours(p, createdAt, expiresAt),
+        updatedAt: this.parseTs(p.updatedAt)
+      };
+    },
+    genKeptId() {
+      return "ks_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    },
+    toastMsg(msg) {
+      if (typeof UI !== "undefined" && UI.toast) UI.toast(msg);
+    },
+    recordTombstone(id) {
+      if (!id) return;
+      if (typeof DriveSync !== "undefined" && typeof DriveSync.recordDeleted === "function") {
+        DriveSync.recordDeleted(id);
+      } else if (state && typeof state === "object") {
+        if (!state.deletedIds || typeof state.deletedIds !== "object") state.deletedIds = {};
+        state.deletedIds[String(id)] = new Date().toISOString();
+      }
+    },
+    load() {
+      try {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        if (raw) this.data = this.normalize(JSON.parse(raw));
+      } catch {}
+      try {
+        const rawKept = localStorage.getItem(this.KEPT_STORAGE_KEY);
+        if (rawKept && window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+          const parsedKept = JSON.parse(rawKept);
+          const prunedInfo = (typeof window.StudioCore.pruneExpiredStickies === "function")
+            ? window.StudioCore.pruneExpiredStickies(parsedKept)
+            : { active: parsedKept, expiredIds: [] };
+          this.keptStickies = window.StudioCore.normalizeKeptStickies(prunedInfo.active);
+          if (prunedInfo.expiredIds.length) {
+            prunedInfo.expiredIds.forEach(id => this.recordTombstone(id));
+            try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies)); } catch {}
+          }
+        }
+      } catch {}
+      // bak75: Migrate legacy single timed/draft whiteboard note into unified keptStickies array
+      const legacyText = String((this.data && this.data.text) || "").trim();
+      const legacyExp = this.parseTs(this.data && this.data.expiresAt);
+      const legacyExpired = Boolean(this.data && !this.data.keep && legacyExp > 0 && Date.now() >= legacyExp);
+      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      if (legacyText && !legacyExpired && Array.isArray(this.keptStickies) && this.keptStickies.length < cap) {
+        const alreadyExists = this.keptStickies.some(k => String(k.text || "").trim() === legacyText);
+        if (!alreadyExists) {
+          const now = Date.now();
+          const cAt = this.parseTs(this.data.createdAt) || now;
+          const uAt = this.parseTs(this.data.updatedAt) || cAt;
+          const isKeep = Boolean(this.data.keep);
+          const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+          const expAt = isKeep ? 0 : (legacyExp > now ? legacyExp : now + dur * 3600000);
+          const migId = this.genKeptId();
+          this.keptStickies.unshift({
+            id: migId,
+            text: this.data.text.slice(0, 168),
+            createdAt: cAt,
+            updatedAt: uAt,
+            keep: isKeep,
+            durationHours: dur,
+            expiresAt: expAt,
+          });
+          this.activeKeptId = migId;
+          this.data.expiresAt = expAt;
+          this.persist(false);
+        }
+      }
+      this.checkExpiry(true);
+    },
+    persist(scheduleSync = true) {
+      try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data)); } catch {}
+      try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies || [])); } catch {}
+      if (state && typeof state === "object") {
+        state.whiteboard = { ...this.data };
+        state.keptStickies = Array.isArray(this.keptStickies) ? this.keptStickies.map(k => ({ ...k })) : [];
+      }
+      if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+    getPayload() {
+      const d = this.normalize(this.data);
+      if (!d.updatedAt) return null;
+      return d;
+    },
+    getKeptPayload() {
+      return (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function")
+        ? window.StudioCore.normalizeKeptStickies(this.keptStickies)
+        : [];
+    },
+    mergeRemoteKept(remoteArr, deletedIds) {
+      if (!window.StudioCore || typeof window.StudioCore.mergeKeptStickies !== "function") return false;
+      const merged = window.StudioCore.mergeKeptStickies(this.keptStickies, remoteArr, deletedIds);
+      const prunedInfo = (typeof window.StudioCore.pruneExpiredStickies === "function")
+        ? window.StudioCore.pruneExpiredStickies(merged)
+        : { active: merged, expiredIds: [] };
+      if (prunedInfo.expiredIds.length) {
+        prunedInfo.expiredIds.forEach(id => this.recordTombstone(id));
+      }
+      const nextList = prunedInfo.active;
+      const changed = JSON.stringify(nextList) !== JSON.stringify(this.keptStickies) || prunedInfo.expiredIds.length > 0;
+      this.keptStickies = nextList;
+      if (this.activeKeptId && !this.isActivelyEditing() && !this.keptStickies.some(k => k.id === this.activeKeptId)) {
+        this.activeKeptId = null;
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 };
+      }
+      if (changed) {
+        this.persist(false);
+        this.renderKeptRow();
+        if (this.isOpen()) this.syncModalUI(false);
+      }
+      return changed;
+    },
+    getVisibleKept() {
+      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      return Array.isArray(this.keptStickies) ? this.keptStickies.slice(0, cap) : [];
+    },
+    renderKeptRow() {
+      this.pruneExpiredStickies(true);
+      const row = document.getElementById("wbKeptRow");
+      if (!row || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
+      const cap = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
+      const ta = document.getElementById("wbTextarea");
+      const hasDraftText = Boolean((ta && String(ta.value || "").trim().length > 0) || this.hasText());
+      const showNew = Boolean(this.activeKeptId || hasDraftText);
+      const onReorder = (orderedIds) => {
+        if (window.StudioCore && typeof window.StudioCore.reorderStickiesByIds === "function") {
+          this.keptStickies = window.StudioCore.reorderStickiesByIds(this.keptStickies, orderedIds);
+          this.persist(true);
+          this.renderKeptRow();
+        }
+      };
+      window.StudioCore.renderKeptStickiesRow(row, this.getVisibleKept(), this.activeKeptId, (item) => {
+        this.loadKeptSticky(item);
+      }, {
+        maxCap: cap,
+        isDesktop: false,
+        showNewButton: showNew,
+        onNew: () => this.startNewSticky(),
+        onReorder
+      });
+      this.renderHomeWall(onReorder);
+    },
+    renderHomeWall(onReorder) {
+      const wall = document.getElementById("goHomeStickyWall");
+      if (!wall || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
+      const cap = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
+      const reorderFn = onReorder || ((orderedIds) => {
+        this.keptStickies = window.StudioCore.reorderStickiesByIds(this.keptStickies, orderedIds);
+        this.persist(true);
+        this.renderKeptRow();
+      });
+      window.StudioCore.renderKeptStickiesRow(wall, this.getVisibleKept(), null, (item) => {
+        this.loadKeptSticky(item);
+        this.open();
+      }, {
+        maxCap: cap,
+        isDesktop: false,
+        showNewButton: false,
+        onReorder: reorderFn
+      });
+    },
+    requestSummary(id, text) {
+      if (!id) return;
+      const clean = String(text || "").replace(/\s+/g, " ").trim();
+      if (!clean) return;
+      const localSum = (window.StudioCore && typeof window.StudioCore.buildLocalStickySummary === "function")
+        ? window.StudioCore.buildLocalStickySummary(clean)
+        : clean.slice(0, 26);
+      const item = this.keptStickies.find(k => k.id === id);
+      if (item && !item.summary) {
+        item.summary = localSum;
+      }
+      const endpoint = (typeof this.getAiEndpoint === "function") ? this.getAiEndpoint() : "";
+      if (!endpoint || clean.length <= 26) return;
+      fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ mode: "summarize", text: clean })
+      })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          const sum = data && typeof data.summary === "string" ? data.summary.replace(/\s+/g, " ").trim().slice(0, 40) : "";
+          if (!sum) return;
+          const target = this.keptStickies.find(k => k.id === id);
+          if (!target || String(target.text || "").replace(/\s+/g, " ").trim() !== clean) return;
+          target.summary = sum;
+          this.persist(false);
+          this.renderKeptRow();
+        })
+        .catch(() => {});
+    },
+    startNewSticky() {
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      const ta = document.getElementById("wbTextarea");
+      if (ta && this._isDirty) {
+        const curText = String(ta.value || "").slice(0, 168);
+        if (this.activeKeptId || curText.trim().length > 0) {
+          this.saveNote(curText, this.data.keep);
+        }
+      }
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      this.activeKeptId = null;
+      this._isDirty = false;
+      this._lastInputMs = 0;
+      this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: dur, updatedAt: Date.now() };
+      if (ta) ta.value = "";
+      this.renderKeptRow();
+      this.renderButton();
+      this.syncModalUI(true);
+      if (ta) {
+        try { ta.focus(); } catch {}
+      }
+    },
+    loadKeptSticky(item) {
+      if (!item || !item.id) return;
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      const ta = document.getElementById("wbTextarea");
+      if (ta && this._isDirty && item.id !== this.activeKeptId) {
+        const curText = String(ta.value || "").slice(0, 168);
+        this.saveNote(curText, this.data.keep);
+      }
+      const latest = this.keptStickies.find(k => k.id === item.id) || item;
+      this.activeKeptId = latest.id;
+      this._isDirty = false;
+      this._lastInputMs = 0;
+      const itemExp = this.parseTs(latest.expiresAt);
+      const itemKeep = latest.keep === undefined ? !(itemExp > 0) : Boolean(latest.keep);
+      const dur = [2, 12, 24].includes(Number(latest.durationHours)) ? Number(latest.durationHours) : 24;
+      this.data = {
+        text: latest.text,
+        createdAt: latest.createdAt || latest.updatedAt || Date.now(),
+        expiresAt: itemKeep ? 0 : itemExp,
+        keep: itemKeep,
+        durationHours: dur,
+        updatedAt: latest.updatedAt || Date.now()
+      };
+      if (ta) ta.value = latest.text;
+      this.renderKeptRow();
+      this.renderButton();
+      this.syncModalUI(true);
+    },
+    mergeRemote(remote) {
+      if (!remote || typeof remote !== "object") return false;
+      // Never clobber in-progress user typing during background syncNow() pulls
+      if (this.isActivelyEditing()) {
+        this.renderButton();
+        if (this.isOpen()) this.syncModalUI(false);
+        return false;
+      }
+      const r = this.normalize(remote);
+      const lUpd = this.parseTs(this.data.updatedAt);
+      if (r.updatedAt > lUpd) {
+        this.data = r;
+        const expired = this.checkExpiry(false);
+        this.persist(expired);
+        this.renderButton();
+        if (this.isOpen()) this.syncModalUI(true);
+        return true;
+      }
+      return false;
+    },
+    hasText() {
+      return Boolean(this.data && typeof this.data.text === "string" && this.data.text.trim().length > 0);
+    },
+    pruneExpiredStickies(doPersist = true) {
+      if (!Array.isArray(this.keptStickies) || !this.keptStickies.length) return false;
+      if (!window.StudioCore || typeof window.StudioCore.pruneExpiredStickies !== "function") return false;
+      const { active, expiredIds } = window.StudioCore.pruneExpiredStickies(this.keptStickies);
+      if (!expiredIds.length) return false;
+      expiredIds.forEach(id => this.recordTombstone(id));
+      this.keptStickies = active;
+      if (this.activeKeptId && expiredIds.includes(this.activeKeptId)) {
+        const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+        this.activeKeptId = null;
+        this._isDirty = false;
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: dur, updatedAt: Date.now() };
+        const ta = document.getElementById("wbTextarea");
+        if (ta) ta.value = "";
+      }
+      if (doPersist) this.persist(true);
+      return true;
+    },
+    checkExpiry(doPersist = true) {
+      const prunedAny = this.pruneExpiredStickies(doPersist);
+      const ta = document.getElementById("wbTextarea");
+      if (this.isOpen() && (this._isDirty || (ta && document.activeElement === ta && ta.value.trim().length > 0))) {
+        return prunedAny;
+      }
+      const exp = this.parseTs(this.data.expiresAt);
+      if (this.hasText() && !this.data.keep && exp > 0 && Date.now() >= exp) {
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
+        if (doPersist) this.persist(true);
+        return true;
+      }
+      return prunedAny;
+    },
+    formatRemaining(ms) {
+      if (ms <= 0) return "Expired";
+      const totalMin = Math.ceil(ms / 60000);
+      const hrs = Math.floor(totalMin / 60);
+      const mins = totalMin % 60;
+      if (hrs > 0) return `${hrs}h ${mins}m left`;
+      return `${Math.max(1, mins)}m left`;
+    },
+    renderButton() {
+      this.checkExpiry(true);
+      const btn = document.getElementById("goWhiteboardBtn");
+      if (!btn) return;
+      const active = this.hasText();
+      btn.classList.remove("is-filled", "is-warning");
+      if (!active) {
+        btn.textContent = "+";
+        btn.title = "Sticky — tap to jot a note";
+        btn.setAttribute("aria-label", "Sticky empty. Tap to add a note.");
+        return;
+      }
+      if (!this.data.keep && this.data.expiresAt > 0) {
+        const rem = this.data.expiresAt - Date.now();
+        if (rem > 0 && rem <= this.WARN_MS) {
+          btn.textContent = "!";
+          btn.classList.add("is-warning");
+          btn.title = `Sticky expiring soon (${this.formatRemaining(rem)})`;
+          btn.setAttribute("aria-label", `Sticky expiring soon: ${this.formatRemaining(rem)}`);
+          return;
+        }
+      }
+      btn.textContent = "";
+      btn.classList.add("is-filled");
+      btn.title = this.data.keep ? "Sticky note (Kept)" : "Sticky note";
+      btn.setAttribute("aria-label", this.data.keep ? "Sticky note kept. Tap to view." : "Sticky note active. Tap to view.");
+    },
+    syncModalUI(allowOverwriteTextarea = false) {
+      const ta = document.getElementById("wbTextarea");
+      const cnt = document.getElementById("wbCharCount");
+      const cd = document.getElementById("wbCountdown");
+      const b2 = document.getElementById("wbMode2h");
+      const b12 = document.getElementById("wbMode12h");
+      const b24 = document.getElementById("wbMode24h");
+      const bKeep = document.getElementById("wbModeKeep");
+      const canWriteTa = Boolean(ta && (allowOverwriteTextarea || !this.isActivelyEditing()));
+      if (canWriteTa && ta.value !== this.data.text) ta.value = this.data.text;
+      const len = (ta ? ta.value : this.data.text).length;
+      const nextCnt = `${len}/168`;
+      if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      if (b2) b2.classList.toggle("is-active", !this.data.keep && dur === 2);
+      if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
+      if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
+      if (bKeep) {
+        const maxKept = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
+        const isFull = this.getVisibleKept().length >= maxKept && !this.activeKeptId;
+        const tfGroup = document.getElementById("wbTimeframeGroup");
+        if (tfGroup) tfGroup.classList.toggle("is-max-full", isFull);
+        bKeep.classList.toggle("is-hidden-full", isFull);
+        bKeep.hidden = isFull;
+        bKeep.disabled = isFull;
+        bKeep.setAttribute("aria-hidden", isFull ? "true" : "false");
+        bKeep.classList.toggle("is-active", Boolean(this.data.keep && (this.activeKeptId || !isFull)));
+      }
+      if (cd) {
+        const nextCd = this.data.keep
+          ? "Kept"
+          : (this.hasText() && this.data.expiresAt > 0 ? this.formatRemaining(this.data.expiresAt - Date.now()) : `Auto-clears in ${dur}h`);
+        if (cd.textContent !== nextCd) cd.textContent = nextCd;
+      }
+      const tsEl = document.getElementById("wbTimestamps");
+      if (tsEl && window.StudioCore && typeof window.StudioCore.formatStickyTimestamps === "function") {
+        const showTs = Boolean(this.hasText() && (this.data.createdAt > 0 || this.data.updatedAt > 0));
+        const tsText = showTs ? window.StudioCore.formatStickyTimestamps(this.data.createdAt, this.data.updatedAt) : "";
+        tsEl.classList.toggle("hidden", !tsText);
+        if (tsEl.textContent !== tsText) tsEl.textContent = tsText;
+      }
+      const clrBtn = document.getElementById("wbClearBtn");
+      if (clrBtn) clrBtn.classList.toggle("is-empty-hidden", !this.hasText() && !this.activeKeptId);
+    },
+    setTimeframe(mode) {
+      const ta = document.getElementById("wbTextarea");
+      const rawText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "");
+      const now = Date.now();
+      const hasContent = rawText.trim().length > 0;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      if (mode === "keep") {
+        if (!hasContent) {
+          this.activeKeptId = null;
+          this.data = { text: "", createdAt: 0, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+        } else if (this.activeKeptId) {
+          const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
+          const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
+          if (existing) {
+            existing.text = rawText;
+            existing.keep = true;
+            existing.expiresAt = 0;
+            existing.durationHours = dur;
+            existing.updatedAt = now;
+          } else {
+            this.keptStickies.unshift({ id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
+          }
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+          this.data = { text: rawText, createdAt, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+        } else {
+          if (this.getVisibleKept().length >= maxKept) {
+            this.toastMsg(`${maxKept} stickies max — tap one to edit or delete.`);
+            this.renderKeptRow();
+            return;
+          }
+          const newId = this.genKeptId();
+          const createdAt = this.data.createdAt || now;
+          this.keptStickies.unshift({ id: newId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+          // Save to wall and clear the editor to a fresh blank sticky without closing the modal
+          this.activeKeptId = null;
+          this._isDirty = false;
+          this._lastInputMs = 0;
+          this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: dur, updatedAt: now };
+          if (ta) ta.value = "";
+          this.persist(true);
+          this.renderKeptRow();
+          this.renderButton();
+          this.syncModalUI(true);
+          this.toastMsg("Saved to wall.");
+          return;
+        }
+      } else {
+        const hours = [2, 12, 24].includes(Number(mode)) ? Number(mode) : 24;
+        const expiresAt = now + hours * 3600000;
+        if (!hasContent) {
+          this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: hours, updatedAt: now };
+        } else if (this.activeKeptId) {
+          const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
+          const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
+          if (existing) {
+            existing.text = rawText;
+            existing.keep = false;
+            existing.durationHours = hours;
+            existing.expiresAt = expiresAt;
+            existing.updatedAt = now;
+          } else {
+            this.keptStickies.unshift({ id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
+          }
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+          this.data = { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
+        } else {
+          const createdAt = this.data.createdAt || now;
+          if (this.getVisibleKept().length < maxKept) {
+            const newId = this.genKeptId();
+            this.keptStickies.unshift({ id: newId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
+            if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+              this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+            }
+            this.activeKeptId = newId;
+          } else {
+            this.toastMsg(`${maxKept} stickies max — tap one to edit or delete.`);
+          }
+          this.data = { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
+        }
+      }
+      this.persist(true);
+      this._isDirty = false;
+      this.renderKeptRow();
+      this.renderButton();
+      this.syncModalUI(false);
+      if (this.activeKeptId && hasContent) this.requestSummary(this.activeKeptId, text);
+    },
+    saveNote(rawText, keepFlag) {
+      const text = String(rawText || "").slice(0, 168);
+      const now = Date.now();
+      const hasContent = text.trim().length > 0;
+      const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      if (this.activeKeptId) {
+        const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
+        const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
+        const itemKeep = existing ? Boolean(existing.keep) : nextKeep;
+        const itemDur = existing && [2, 12, 24].includes(Number(existing.durationHours)) ? Number(existing.durationHours) : dur;
+        const itemExp = itemKeep ? 0 : ((existing && existing.expiresAt > now) ? existing.expiresAt : (this.data.expiresAt > now ? this.data.expiresAt : now + itemDur * 3600000));
+        if (hasContent) {
+          if (existing) {
+            const textChanged = existing.text !== text;
+            existing.text = text;
+            existing.updatedAt = now;
+            if (textChanged) existing.summary = window.StudioCore.buildLocalStickySummary(text);
+            existing.keep = itemKeep;
+            existing.durationHours = itemDur;
+            existing.expiresAt = itemExp;
+          } else {
+            this.keptStickies.unshift({ id: this.activeKeptId, text, createdAt, updatedAt: now, keep: itemKeep, durationHours: itemDur, expiresAt: itemExp });
+          }
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+        }
+        this.data = { text, createdAt, expiresAt: itemExp, keep: itemKeep, durationHours: itemDur, updatedAt: now };
+      } else if (!hasContent) {
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: nextKeep, durationHours: dur, updatedAt: now };
+      } else {
+        const isFresh = !this.hasText();
+        const createdAt = isFresh || !this.data.createdAt ? now : this.data.createdAt;
+        const expiresAt = nextKeep ? 0 : ((isFresh || !this.data.expiresAt || this.data.expiresAt <= now) ? now + dur * 3600000 : this.data.expiresAt);
+        if (this.getVisibleKept().length < maxKept) {
+          const newId = this.genKeptId();
+          this.keptStickies.unshift({ id: newId, text, createdAt, updatedAt: now, keep: nextKeep, durationHours: dur, expiresAt });
+          if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+            this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
+          }
+          this.activeKeptId = newId;
+        }
+        this.data = { text, createdAt, expiresAt, keep: nextKeep, durationHours: dur, updatedAt: now };
+      }
+      this.persist(true);
+      const taNow = document.getElementById("wbTextarea");
+      if (!taNow || String(taNow.value || "").slice(0, 168) === this.data.text) {
+        this._isDirty = false;
+      }
+      this.renderKeptRow();
+      this.renderButton();
+      this.syncModalUI(false);
+    },
+    _rec: null,
+    _listening: false,
+    _dictBase: "",
+    _dictStartMs: 0,
+    _dictHadSpeech: false,
+    _mediaStream: null,
+    _audioCtx: null,
+    _analyser: null,
+    _mediaRecorder: null,
+    _recChunks: [],
+    _recMimeType: "audio/webm",
+    _rafId: null,
+    _waveBuf: null,
+    _waveFrame: 0,
+    _speechPulse: 0,
+    _speechActive: false,
+    _waveSession: 0,
+    _disableMicProbe: false,
+    _aiBusy: false,
+    _aiSeq: 0,
+    _inputRev: 0,
+    _savedCountdownText: "",
+    getAiEndpoint() {
+      try {
+        const u = String((typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrl === "function") ? FeedTicker.getPrivateFeedUrl() : localStorage.getItem("studio_go_private_feed_url_v1") || "").trim();
+        return /^https?:\/\//i.test(u) ? u : "";
+      } catch {
+        return "";
+      }
+    },
+    setAiStatus(label) {
+      const cd = document.getElementById("wbCountdown");
+      if (!cd) return;
+      if (label) {
+        if (!this._aiBusy) this._savedCountdownText = cd.textContent || "";
+        this._aiBusy = true;
+        if (cd.textContent !== label) cd.textContent = label;
+      } else {
+        this._aiBusy = false;
+        if (this._savedCountdownText && cd.textContent !== this._savedCountdownText) {
+          cd.textContent = this._savedCountdownText;
+        }
+        this._savedCountdownText = "";
+        if (typeof this.syncModalUI === "function") this.syncModalUI();
+      }
+    },
+    blobToBase64(blob) {
+      return window.StudioCore.blobToBase64(blob);
+    },
+    async runAiPolish(rawText, inputStamp) {
+      const endpoint = this.getAiEndpoint();
+      if (!endpoint || !String(rawText || "").trim()) return;
+      const seq = ++this._aiSeq;
+      this.setAiStatus("Polishing\u2026");
+      try {
+        const out = await window.StudioCore.postStudioAi(endpoint, { mode: "polish", text: window.StudioCore.clampText(rawText, 168), maxChars: 168 });
+        if (this._aiSeq !== seq || (this._inputRev || 0) !== inputStamp) return;
+        if (!out.ok) {
+          if (!out.skipped) if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO polish unavailable (${out.error}) \u2014 kept live note.`);
+          return;
+        }
+        const nextText = out.text;
+        const ta = document.getElementById("wbTextarea");
+        if (ta) ta.value = nextText;
+        this._isDirty = true;
+        this._lastInputMs = Date.now(); this._inputRev = (this._inputRev || 0) + 1;
+        if (this.data && typeof this.data === "object") this.data.updatedAt = this._lastInputMs;
+        const cnt = document.getElementById("wbCharCount");
+        const nextCnt = `${nextText.length}/168`;
+        if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
+        if (this._saveTimer) clearTimeout(this._saveTimer);
+        this.saveNote(nextText);
+      } finally {
+        if (this._aiSeq === seq) this.setAiStatus("");
+      }
+    },
+    async runAiTranscribe(blob, mimeType, baseText, inputStamp) {
+      const endpoint = this.getAiEndpoint();
+      if (!endpoint || !blob) return;
+      const seq = ++this._aiSeq;
+      this.setAiStatus("Transcribing\u2026");
+      try {
+        const audioBase64 = await window.StudioCore.blobToBase64(blob);
+        if (this._aiSeq !== seq || (this._inputRev || 0) !== inputStamp) return;
+        const out = await window.StudioCore.postStudioAi(endpoint, { mode: "transcribe", audioBase64, mimeType, maxChars: 168 });
+        if (this._aiSeq !== seq || (this._inputRev || 0) !== inputStamp) return;
+        if (!out.ok) {
+          if (!out.skipped) if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO transcription unavailable (${out.error}) \u2014 kept live note.`);
+          return;
+        }
+        const nextText = window.StudioCore.clampText((baseText || "") + out.text, 160);
+        const ta = document.getElementById("wbTextarea");
+        if (ta) ta.value = nextText;
+        this._isDirty = true;
+        this._lastInputMs = Date.now(); this._inputRev = (this._inputRev || 0) + 1;
+        if (this.data && typeof this.data === "object") this.data.updatedAt = this._lastInputMs;
+        const cnt = document.getElementById("wbCharCount");
+        const nextCnt = `${nextText.length}/168`;
+        if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
+        if (this._saveTimer) clearTimeout(this._saveTimer);
+        this.saveNote(nextText);
+      } catch (err) {
+        if (this._aiSeq === seq) { if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO transcription unavailable (${window.StudioCore.cleanErrorMessage(err, "read error")}) \u2014 kept live note.`); }
+      } finally {
+        if (this._aiSeq === seq) this.setAiStatus("");
+      }
+    },
+    setMicUI(on) {
+      this._listening = Boolean(on);
+      const mic = document.getElementById("wbMicBtn");
+      if (!mic) return;
+      mic.classList.toggle("is-listening", this._listening);
+      const row = document.getElementById("wbActionRow");
+      if (row) row.classList.toggle("is-listening", this._listening);
+      mic.setAttribute("aria-label", this._listening ? "Stop dictation" : "Dictate note");
+      mic.title = this._listening ? "Stop dictation" : "Dictate note";
+    },
+    releaseMicStream() {
+      if (this._mediaStream) {
+        try { this._mediaStream.getTracks().forEach((t) => { try { t.stop(); } catch {} }); } catch {}
+        this._mediaStream = null;
+      }
+      this._analyser = null;
+      if (this._audioCtx) {
+        try { Promise.resolve(this._audioCtx.close()).catch(() => {}); } catch {}
+        this._audioCtx = null;
+      }
+    },
+    startWaveform() {
+      this.stopWaveform();
+      const session = ++this._waveSession;
+      const BAR_MAX = 64;
+      this._waveBuf = new Array(BAR_MAX).fill(0.08);
+      this._waveFrame = 0;
+      this._speechPulse = 0.14;
+      this._speechActive = false;
+
+      const draw = () => {
+        if (!this._listening || this._waveSession !== session) return;
+        this._waveFrame += 1;
+
+        let level = 0;
+        if (this._analyser) {
+          const data = new Uint8Array(this._analyser.fftSize);
+          this._analyser.getByteTimeDomainData(data);
+          let sumSq = 0;
+          let peak = 0;
+          for (let i = 0; i < data.length; i++) {
+            const v = (data[i] - 128) / 128;
+            sumSq += v * v;
+            const av = Math.abs(v);
+            if (av > peak) peak = av;
+          }
+          const rms = Math.sqrt(sumSq / data.length);
+          level = Math.min(1, Math.max(0.07, rms * 3.4 + peak * 0.45));
+        } else {
+          const t = this._waveFrame * 0.18;
+          const decay = this._speechActive ? 0.96 : 0.90;
+          const floor = this._speechActive ? 0.24 : 0.08;
+          this._speechPulse = Math.max(floor, this._speechPulse * decay);
+          const wave = this._speechActive
+            ? (0.14 * Math.abs(Math.sin(t)) + 0.18 * Math.abs(Math.sin(t * 1.9 + 0.7)) + 0.12 * Math.abs(Math.sin(t * 3.1 + 1.4)))
+            : (0.04 * Math.abs(Math.sin(t * 0.7)) + 0.02 * Math.abs(Math.sin(t * 1.3 + 0.5)));
+          level = Math.min(1, Math.max(0.07, this._speechPulse * 0.78 + wave));
+        }
+
+        if (this._waveFrame % 2 === 0 && this._waveBuf) {
+          this._waveBuf.shift();
+          this._waveBuf.push(level);
+        }
+
+        const canvas = document.getElementById("wbWaveCanvas");
+        if (canvas) {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width > 8 && rect.height > 8) {
+            const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 3));
+            const targetW = Math.round(rect.width * dpr);
+            const targetH = Math.round(rect.height * dpr);
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+              canvas.width = targetW;
+              canvas.height = targetH;
+            }
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              const w = rect.width;
+              const h = rect.height;
+              ctx.clearRect(0, 0, w, h);
+
+              const isDay = document.documentElement.getAttribute("data-theme") !== "night";
+              const barColor = isDay ? "#1d1a10" : "#FFE066";
+              const padX = 14;
+              const usableW = Math.max(10, w - padX * 2);
+              const step = 6;
+              const barW = 3;
+              const count = Math.max(8, Math.min(BAR_MAX, Math.floor(usableW / step)));
+              const startX = (w - (count - 1) * step - barW) / 2;
+              const maxBarH = Math.max(12, h - 14);
+              const minBarH = 4;
+              const cy = h / 2;
+              const buf = this._waveBuf || [];
+              const offset = Math.max(0, buf.length - count);
+
+              ctx.fillStyle = barColor;
+              if (!isDay) {
+                ctx.shadowColor = "rgba(255, 224, 102, 0.55)";
+                ctx.shadowBlur = 5;
+              } else {
+                ctx.shadowBlur = 0;
+              }
+
+              for (let i = 0; i < count; i++) {
+                const amp = buf[offset + i] !== undefined ? buf[offset + i] : 0.08;
+                const bh = minBarH + (maxBarH - minBarH) * amp;
+                const x = startX + i * step;
+                const y = cy - bh / 2;
+                const r = barW / 2;
+                if (typeof ctx.roundRect === "function") {
+                  ctx.beginPath();
+                  ctx.roundRect(x, y, barW, bh, r);
+                  ctx.fill();
+                } else {
+                  ctx.fillRect(x, y, barW, bh);
+                }
+              }
+              ctx.shadowBlur = 0;
+            }
+          }
+        }
+        this._rafId = requestAnimationFrame(draw);
+      };
+
+      this._rafId = requestAnimationFrame(draw);
+
+      const isMobileAudio = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+      if (isMobileAudio || this._disableMicProbe) return;
+
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
+        try {
+          Promise.resolve(navigator.mediaDevices.getUserMedia({ audio: true }))
+            .then((stream) => {
+              if (!stream) return;
+              if (!this._listening || this._waveSession !== session || this._disableMicProbe) {
+                try { stream.getTracks().forEach((t) => { try { t.stop(); } catch {} }); } catch {}
+                return;
+              }
+              this._mediaStream = stream;
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) {
+                const ctx = new AC();
+                this._audioCtx = ctx;
+                if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+                  try { Promise.resolve(ctx.resume()).catch(() => {}); } catch {}
+                }
+                const src = ctx.createMediaStreamSource(stream);
+                const analyser = ctx.createAnalyser();
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.55;
+                src.connect(analyser);
+                this._analyser = analyser;
+              }
+            })
+            .catch(() => {});
+        } catch {}
+      }
+    },
+    stopWaveform() {
+      this._waveSession += 1;
+      this._speechActive = false;
+      if (this._rafId !== null) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+      this.releaseMicStream();
+      const canvas = document.getElementById("wbWaveCanvas");
+      if (canvas) {
+        const ctx = canvas.getContext("2d");
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    },
+    stopDictation(runAi = true) {
+      const wasListening = this._listening || Boolean(this._rec);
+      const hadSpeech = Boolean(this._dictHadSpeech);
+      const ta = document.getElementById("wbTextarea");
+      const fullText = ta ? String(ta.value || "") : "";
+      const inputStamp = this._inputRev || 0;
+
+      const rec = this._rec;
+      this._rec = null;
+      if (rec) {
+        try {
+          rec.onresult = null;
+          rec.onerror = null;
+          rec.onend = null;
+          rec.onaudiostart = null;
+          rec.onsoundstart = null;
+          rec.onspeechstart = null;
+          rec.onspeechend = null;
+          rec.onsoundend = null;
+          rec.stop();
+        } catch {}
+      }
+      this._dictHadSpeech = false;
+
+      if (!runAi) {
+        this._aiSeq += 1;
+        this._aiBusy = false;
+      }
+
+      this.setMicUI(false);
+      this.stopWaveform();
+
+      if (runAi && wasListening && hadSpeech && fullText.trim()) {
+        const endpoint = this.getAiEndpoint();
+        if (endpoint) this.runAiPolish(fullText, inputStamp);
+      }
+    },
+    toggleDictation() {
+      if (this._listening) {
+        this.stopDictation(true);
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        if (typeof UI !== "undefined" && UI.toast) UI.toast("Voice dictation isn't supported in this browser.");
+        return;
+      }
+      const ta = document.getElementById("wbTextarea");
+      const existing = ta ? String(ta.value || "") : "";
+      this._dictBase = existing.length > 0 && !/\s$/.test(existing) ? existing + " " : existing;
+      this._dictHadSpeech = false;
+      try {
+        const rec = new SR();
+        rec.lang = navigator.language || "en-US";
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.onaudiostart = () => { this._speechPulse = Math.max(this._speechPulse, 0.28); };
+        rec.onsoundstart = () => { this._speechActive = true; this._speechPulse = Math.max(this._speechPulse, 0.56); };
+        rec.onspeechstart = () => { this._speechActive = true; this._speechPulse = Math.max(this._speechPulse, 0.78); };
+        rec.onspeechend = () => { this._speechActive = false; };
+        rec.onsoundend = () => { this._speechActive = false; };
+        rec.onresult = (event) => {
+          this._speechActive = true;
+          this._speechPulse = 0.92;
+          let transcript = "";
+          for (let i = 0; i < event.results.length; i++) {
+            const res = event.results[i];
+            if (res && res[0] && res[0].transcript) transcript += res[0].transcript;
+          }
+          if (transcript.trim()) this._dictHadSpeech = true;
+          const combined = (this._dictBase + transcript).slice(0, 168);
+          if (ta) ta.value = combined;
+          this._isDirty = true;
+          this._lastInputMs = Date.now(); this._inputRev = (this._inputRev || 0) + 1;
+          if (this.data && typeof this.data === "object") this.data.updatedAt = this._lastInputMs;
+          const cnt = document.getElementById("wbCharCount");
+          const nextCnt = `${combined.length}/168`;
+          if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
+          if (this._saveTimer) clearTimeout(this._saveTimer);
+          this._saveTimer = setTimeout(() => { this.saveNote(combined); }, 350);
+        };
+        rec.onerror = (err) => {
+          const code = err && err.error ? String(err.error) : "";
+          if (code === "no-speech") return;
+          if (code === "audio-capture" || code === "aborted" || code === "not-allowed") {
+            if (this._mediaStream) {
+              this._disableMicProbe = true;
+              this.releaseMicStream();
+            }
+          }
+          if (code === "not-allowed" || code === "service-not-allowed") {
+            if (typeof UI !== "undefined" && UI.toast) UI.toast("Microphone access blocked.");
+          } else if (code === "audio-capture") {
+            if (typeof UI !== "undefined" && UI.toast) UI.toast("Microphone unavailable.");
+          } else if (code === "network") {
+            if (typeof UI !== "undefined" && UI.toast) UI.toast("Dictation network error.");
+          }
+          this.stopDictation(false);
+        };
+        rec.onend = () => {
+          const elapsed = Date.now() - (this._dictStartMs || 0);
+          if (this._mediaStream && elapsed > 0 && elapsed < 1500) {
+            this._disableMicProbe = true;
+            this.releaseMicStream();
+          }
+          this._rec = null;
+          this.setMicUI(false);
+          this.stopWaveform();
+        };
+        this._rec = rec;
+        this._dictStartMs = Date.now();
+        this.setMicUI(true);
+        rec.start();
+        this.startWaveform();
+      } catch {
+        this.stopDictation(false);
+        if (typeof UI !== "undefined" && UI.toast) UI.toast("Voice dictation couldn't start.");
+      }
+    },
+    clear() {
+      this.stopDictation(false);
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      this._isDirty = false;
+      this._lastInputMs = 0;
+      if (this.activeKeptId) {
+        const oldId = this.activeKeptId;
+        this.keptStickies = this.keptStickies.filter(k => k.id !== oldId);
+        this.recordTombstone(oldId);
+        this.activeKeptId = null;
+      }
+      this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
+      const ta = document.getElementById("wbTextarea");
+      if (ta) ta.value = "";
+      this.persist(true);
+      this.renderKeptRow();
+      this.renderButton();
+      this.syncModalUI(true);
+      if (typeof UI !== "undefined" && UI.toast) UI.toast("Sticky cleared");
+    },
+    isOpen() {
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      return Boolean(bd && !bd.classList.contains("hidden"));
+    },
+    open() {
+      this._isDirty = false;
+      this.checkExpiry(true);
+      this.renderKeptRow();
+      this.syncModalUI(true);
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      if (bd) bd.classList.remove("hidden");
+      this.renderButton();
+    },
+    close() {
+      this.stopDictation();
+      if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
+      const ta = document.getElementById("wbTextarea");
+      if (ta) {
+        const cur = String(ta.value || "").slice(0, 168);
+        if (this._isDirty || cur !== String(this.data.text || "")) {
+          this.saveNote(cur, this.data.keep);
+        }
+        this._isDirty = false;
+      }
+      const bd = document.getElementById("whiteboardModalBackdrop");
+      if (bd) bd.classList.add("hidden");
+      this.renderButton();
+    },
+    init() {
+      this.load();
+      this.renderKeptRow();
+      this.renderButton();
+      document.getElementById("goWhiteboardBtn")?.addEventListener("click", () => this.open());
+      const keptRowEl = document.getElementById("wbKeptRow");
+      if (keptRowEl) {
+        ["touchstart", "touchmove"].forEach((evt) => {
+          keptRowEl.addEventListener(evt, (e) => { e.stopPropagation(); }, { passive: true });
+        });
+      }
+      document.getElementById("whiteboardModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) this.close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.isOpen()) this.close();
+      });
+      const ta = document.getElementById("wbTextarea");
+      if (ta) {
+        ta.addEventListener("input", () => {
+          this._isDirty = true;
+          this._lastInputMs = Date.now(); this._inputRev = (this._inputRev || 0) + 1;
+          if (this.data && typeof this.data === "object") {
+            this.data.updatedAt = this._lastInputMs;
+          }
+          const cnt = document.getElementById("wbCharCount");
+          if (cnt) cnt.textContent = `${ta.value.length}/168`;
+          if (this._saveTimer) clearTimeout(this._saveTimer);
+          this._saveTimer = setTimeout(() => { this.saveNote(ta.value); }, 350);
+        });
+      }
+      document.getElementById("wbMode2h")?.addEventListener("click", () => this.setTimeframe(2));
+      document.getElementById("wbMode12h")?.addEventListener("click", () => this.setTimeframe(12));
+      document.getElementById("wbMode24h")?.addEventListener("click", () => this.setTimeframe(24));
+      document.getElementById("wbModeKeep")?.addEventListener("click", () => this.setTimeframe("keep"));
+      document.getElementById("wbClearBtn")?.addEventListener("click", () => this.clear());
+      document.getElementById("wbMicBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.toggleDictation(); });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          this.renderButton();
+          if (this.isOpen()) this.syncModalUI();
+        }
+      });
+      GoTicker.add(() => {
+        this.renderButton();
+        if (this.isOpen()) this.syncModalUI();
+      });
+    }
+  };
+  WhiteboardSheet.init();
+
+  /* =====================================================================
+   * FeedTicker — Scrolling • FEED ticker powered by STUDIO Sync/news.json
+   * Caches latest headlines in localStorage; tap opens detail modal.
+   * ===================================================================== */
+  const FeedTicker = {
+    headlines: [],
+    activeItem: null,
+    defaultHeadlines() {
+      const connected = (typeof DriveSync !== "undefined" && typeof DriveSync.hasValidToken === "function" && DriveSync.hasValidToken());
+      const hasPrivate = Boolean(this.getPrivateFeedUrl());
+      if (connected || hasPrivate) {
+        return [
+          {
+            id: "default-feed-connected",
+            tag: "",
+            text: "No feed items yet — tap Sync or check feed URL",
+            detail: "No readable news.json headlines were returned yet. Add your Private Feed URL in Sync or verify news.json inside STUDIO Sync, then tap Sync.",
+            url: ""
+          }
+        ];
+      }
+      return [
+        {
+          id: "default-feed-1",
+          tag: "",
+          text: "Connect Drive or add Private Feed URL",
+          detail: "Open Sync to connect Google Drive or paste your Private Feed URL to load live headlines.",
+          url: ""
+        }
+      ];
+    },
+    tagClass(tag) {
+      const t = String(tag || "FEED").trim().toLowerCase();
+      if (["trend", "idea", "tip", "deadline", "inbox", "client", "news", "studio"].includes(t)) return "tag-" + t;
+      return "";
+    },
+    loadCache() {
+      try {
+        const raw = localStorage.getItem(STUDIO_CONFIG.newsCacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed)
+            ? parsed
+            : (parsed && Array.isArray(parsed.headlines) ? parsed.headlines : []);
+          const valid = list.filter(h => h && (h.text || h.title));
+          if (valid.length > 0) {
+            this.headlines = valid.map((h, i) => ({
+              id: h.id || `n-${i}`,
+              tag: String(h.tag || "NEWS").toUpperCase(),
+              text: String(h.text || h.title || "").trim(),
+              detail: String(h.detail || h.summary || h.text || h.title || "").trim(),
+              url: typeof h.url === "string" ? h.url.trim() : "",
+              source: typeof h.source === "string" ? h.source.trim() : ""
+            }));
+            return;
+          }
+        }
+      } catch (_) {}
+      this.headlines = [];
+    },
+    saveCache(list) {
+      const clean = (Array.isArray(list) ? list : [])
+        .filter(h => h && (h.text || h.title))
+        .map((h, i) => ({
+          id: h.id || `n-${i}`,
+          tag: String(h.tag || "NEWS").toUpperCase(),
+          text: String(h.text || h.title || "").trim(),
+          detail: String(h.detail || h.summary || h.text || h.title || "").trim(),
+          url: typeof h.url === "string" ? h.url.trim() : ""
+        }));
+      if (clean.length === 0) return false;
+      this.headlines = clean;
+      try {
+        localStorage.setItem(STUDIO_CONFIG.newsCacheKey, JSON.stringify({
+          schemaVersion: 1,
+          updatedAt: new Date().toISOString(),
+          headlines: clean
+        }));
+      } catch (_) {}
+      return true;
+    },
+    escape(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    },
+    render() {
+      const track = document.getElementById("goFeedTrack");
+      if (!track) return;
+      const items = (this.headlines && this.headlines.length > 0) ? this.headlines : this.defaultHeadlines();
+      const single = items.map((h, idx) => {
+        const rawTag = String(h.tag || "").trim().toUpperCase();
+        const showTag = Boolean(rawTag && rawTag !== "FEED");
+        const tagHtml = showTag
+          ? `<span class="go-feed-tag ${this.tagClass(rawTag)}">${this.escape(rawTag)}</span>`
+          : "";
+        return `<button type="button" class="go-feed-item" data-feed-idx="${idx}">`
+          + tagHtml
+          + `<span>${this.escape(h.text)}</span>`
+          + `</button><span class="go-feed-sep" aria-hidden="true">•</span>`;
+      }).join("");
+      // Duplicate for seamless infinite loop
+      track.innerHTML = single + single;
+      const secs = Math.max(24, Math.min(90, items.length * 14));
+      track.style.animationDuration = `${secs}s`;
+    },
+    getPrivateFeedUrl() {
+      try { return String(localStorage.getItem(STUDIO_CONFIG.privateFeedUrlKey) || "").trim(); } catch { return ""; }
+    },
+    getPrivateFeedUrlUpdatedAt() {
+      try { return String(localStorage.getItem(STUDIO_CONFIG.privateFeedUrlUpdatedKey) || "").trim(); } catch { return ""; }
+    },
+    setPrivateFeedUrl(url, isoOverride = null, shouldPush = true) {
+      const clean = String(url || "").trim();
+      const iso = isoOverride || new Date().toISOString();
+      try {
+        if (clean) localStorage.setItem(STUDIO_CONFIG.privateFeedUrlKey, clean);
+        else localStorage.removeItem(STUDIO_CONFIG.privateFeedUrlKey);
+        localStorage.setItem(STUDIO_CONFIG.privateFeedUrlUpdatedKey, iso);
+      } catch {}
+      if (state && typeof state === "object") {
+        state.privateFeedUrl = clean;
+        state.privateFeedUrlUpdatedAt = iso;
+      }
+      const inp = document.getElementById("goPrivateFeedUrlInput");
+      if (inp && inp.value !== clean) inp.value = clean;
+      if (shouldPush && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+    mergeRemotePrivateFeedUrl(remoteUrl, remoteUpdatedAt) {
+      if (typeof remoteUrl !== "string" && !remoteUpdatedAt) return false;
+      const rTs = Date.parse(remoteUpdatedAt || "") || 0;
+      const lTs = Date.parse(this.getPrivateFeedUrlUpdatedAt() || "") || 0;
+      if (rTs > lTs) {
+        const clean = String(remoteUrl || "").trim();
+        this.setPrivateFeedUrl(clean, String(remoteUpdatedAt), false);
+        if (clean) this.pullPrivateFeed().catch(() => {});
+        else this.render();
+        return true;
+      }
+      return false;
+    },
+    async pullPrivateFeed() {
+      const url = this.getPrivateFeedUrl();
+      if (!url || !/^https?:\/\//i.test(url)) return false;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) return false;
+        const rawText = await res.text();
+        if (!rawText || !rawText.trim()) return false;
+        const parsed = JSON.parse(rawText);
+        const list = Array.isArray(parsed)
+          ? parsed
+          : (parsed && Array.isArray(parsed.headlines) ? parsed.headlines : []);
+        if (this.saveCache(list)) {
+          this.render();
+          this._lastFetchMs = Date.now();
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    },
+    async syncFromDrive(driveSync) {
+      // 1. Try Private Feed URL first (works even without Drive OAuth)
+      if (await this.pullPrivateFeed()) return true;
+      // 2. Fallback to Drive news.json if connected
+      if (!driveSync || !driveSync.hasValidToken || !driveSync.hasValidToken()) return false;
+      const folderId = STUDIO_CONFIG.driveFolderId || "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ";
+      const fileName = STUDIO_CONFIG.newsFileName || "news.json";
+      let fileId = "";
+      try {
+        // Match desktop STUDIO query: search news.json globally (not restricted to parent) ordered by newest
+        const q = encodeURIComponent(`name='${fileName.replace(/'/g, "\'")}' and trashed=false`);
+        const findRes = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,parents)&pageSize=5`);
+        if (findRes.ok) {
+          const data = await findRes.json();
+          const files = (data && Array.isArray(data.files)) ? data.files : [];
+          const inFolder = files.find(f => Array.isArray(f.parents) && f.parents.includes(folderId));
+          if (inFolder && inFolder.id) fileId = inFolder.id;
+          else if (files[0] && files[0].id) fileId = files[0].id;
+        }
+      } catch (_) {}
+      if (!fileId) fileId = STUDIO_CONFIG.newsFileId || "";
+      if (!fileId) {
+        this.render();
+        return false;
+      }
+      const res = await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
+      if (!res.ok) {
+        this.render();
+        return false;
+      }
+      const rawText = await res.text();
+      if (!rawText || !rawText.trim()) {
+        this.render();
+        return false;
+      }
+      const parsed = JSON.parse(rawText);
+      const list = Array.isArray(parsed)
+        ? parsed
+        : (parsed && Array.isArray(parsed.headlines) ? parsed.headlines : []);
+      if (this.saveCache(list)) {
+        this.render();
+        return true;
+      }
+      this.render();
+      return false;
+    },
+    isOpen() {
+      const bd = document.getElementById("newsDetailModalBackdrop");
+      return Boolean(bd && !bd.classList.contains("hidden"));
+    },
+    openDetail(idx) {
+      const items = (this.headlines && this.headlines.length > 0) ? this.headlines : this.defaultHeadlines();
+      const item = items[Number(idx)];
+      if (!item) return;
+      this.activeItem = item;
+      const tagEl = document.getElementById("newsDetailTag");
+      const headEl = document.getElementById("newsDetailHeadline");
+      const bodyEl = document.getElementById("newsDetailBody");
+      const linkEl = document.getElementById("newsDetailLink");
+      const tag = String(item.tag || "").trim().toUpperCase();
+      if (tagEl) {
+        const displayTag = tag && tag !== "FEED" ? tag : "FEED";
+        tagEl.textContent = displayTag;
+        tagEl.className = `go-feed-tag ${this.tagClass(displayTag)}`.trim();
+      }
+      if (headEl) headEl.textContent = item.text || "";
+      if (bodyEl) bodyEl.textContent = item.detail || item.text || "";
+      if (linkEl) {
+        const cleanUrl = typeof item.url === "string" ? item.url.trim() : "";
+        if (cleanUrl && /^https?:\/\//i.test(cleanUrl)) {
+          linkEl.href = cleanUrl;
+          linkEl.classList.remove("hidden");
+        } else {
+          linkEl.removeAttribute("href");
+          linkEl.classList.add("hidden");
+        }
+      }
+      document.getElementById("newsDetailModalBackdrop")?.classList.remove("hidden");
+    },
+    closeDetail() {
+      document.getElementById("newsDetailModalBackdrop")?.classList.add("hidden");
+    },
+    init() {
+      this.loadCache();
+      this.render();
+      const bar = document.getElementById("goFeedTicker");
+      document.getElementById("goFeedBadge")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (window.StudioCore?.openFeedModal) window.StudioCore.openFeedModal(this.headlines);
+      });
+      const track = document.getElementById("goFeedTrack");
+      if (track) {
+        track.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-feed-idx]");
+          if (btn) this.openDetail(btn.dataset.feedIdx);
+        });
+      }
+      if (bar) {
+        bar.addEventListener("touchstart", () => bar.classList.add("is-paused"), { passive: true });
+        bar.addEventListener("touchend", () => setTimeout(() => bar.classList.remove("is-paused"), 1200), { passive: true });
+      }
+      document.getElementById("btnCloseNewsDetail")?.addEventListener("click", () => this.closeDetail());
+      document.getElementById("newsDetailModalBackdrop")?.addEventListener("click", (e) => {
+        if (e.target === e.currentTarget) this.closeDetail();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.isOpen()) this.closeDetail();
+      });
+      const pfInput = document.getElementById("goPrivateFeedUrlInput");
+      if (pfInput) pfInput.value = this.getPrivateFeedUrl();
+      document.getElementById("btnToggleGoPrivateFeedUrl")?.addEventListener("click", (e) => {
+        if (!pfInput) return;
+        const show = pfInput.type === "password";
+        pfInput.type = show ? "text" : "password";
+        e.currentTarget.textContent = show ? "Hide" : "Show";
+      });
+      document.getElementById("btnSaveGoPrivateFeedUrl")?.addEventListener("click", async () => {
+        const val = pfInput ? pfInput.value.trim() : "";
+        this.setPrivateFeedUrl(val);
+        if (!val) {
+          this.render();
+          if (typeof UI !== "undefined" && UI.toast) UI.toast("Private Feed URL cleared");
+          return;
+        }
+        const ok = await this.pullPrivateFeed();
+        if (typeof UI !== "undefined" && UI.toast) UI.toast(ok ? "Private feed loaded" : "Saved URL (could not fetch feed yet)");
+      });
+      this._lastFetchMs = 0;
+      const maybeRefreshFeed = () => {
+        if (Date.now() - (this._lastFetchMs || 0) < 15000) return;
+        if (this.getPrivateFeedUrl()) this.pullPrivateFeed().catch(() => {});
+        else if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken && DriveSync.hasValidToken()) {
+          this.syncFromDrive(DriveSync).catch(() => {});
+        }
+      };
+      window.addEventListener("focus", maybeRefreshFeed);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) maybeRefreshFeed(); });
+      // Immediately pull Private Feed URL or news.json on load
+      setTimeout(() => {
+        if (this.getPrivateFeedUrl()) {
+          this.pullPrivateFeed().catch(() => {});
+        } else if (typeof DriveSync !== "undefined" && DriveSync.hasValidToken && DriveSync.hasValidToken()) {
+          this.syncFromDrive(DriveSync).catch(() => {});
+        }
+      }, 0);
+    }
+  };
+  FeedTicker.init();
+
+  ScheduleSheet.init();
+  DriveSync.initUI();
+})();
+
+// === Keyboard Lift ===
+(function () {
+  const backdrop = document.getElementById("whiteboardModalBackdrop");
+  const shell = backdrop && backdrop.querySelector(".go-wb-modal-shell");
+  const textarea = document.getElementById("wbTextarea");
+  if (!backdrop || !shell) return;
+
+  let baseFullHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+  let lastOrientation = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
+  let rafId = 0;
+  let debounceTimer = 0;
+
+  function applyBaseHeight() {
+    if (baseFullHeight > 0) {
+      backdrop.style.setProperty("--wb-base-h", Math.round(baseFullHeight) + "px");
+    }
+  }
+  applyBaseHeight();
+
+  function syncKeyboardLift() {
+    rafId = 0;
+    const ori = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
+    if (ori !== lastOrientation) {
+      lastOrientation = ori;
+      baseFullHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+      applyBaseHeight();
+    }
+
+    const vv = window.visualViewport;
+    const vvH = vv ? vv.height : window.innerHeight;
+    const vvTop = vv ? vv.offsetTop : 0;
+
+    if (vvH > baseFullHeight) {
+      baseFullHeight = vvH;
+      applyBaseHeight();
+    }
+    const isOpen = !backdrop.classList.contains("hidden");
+    const kbHeightDelta = baseFullHeight - vvH;
+    const isKbOpen = isOpen && (kbHeightDelta > 80 || (document.activeElement === textarea && vvH < Math.min(baseFullHeight - 40, 660)));
+
+    if (!isOpen) {
+      backdrop.classList.remove("is-kb-open");
+      backdrop.style.setProperty("--wb-lift-y", "0px");
+      backdrop.style.removeProperty("--wb-vv-height");
+      return;
+    }
+
+    if (isKbOpen) {
+      backdrop.classList.add("is-kb-open");
+      backdrop.style.setProperty("--wb-vv-height", Math.max(240, Math.round(vvH)) + "px");
+      // Backdrop stays anchored to baseFullHeight so translate3d performs the entire smooth glide.
+      const baseCenterY = baseFullHeight / 2;
+      const targetCenterY = vvTop + (vvH / 2);
+      const liftY = Math.round(targetCenterY - baseCenterY);
+      backdrop.style.setProperty("--wb-lift-y", liftY + "px");
+    } else {
+      backdrop.classList.remove("is-kb-open");
+      backdrop.style.setProperty("--wb-vv-height", Math.round(vvH) + "px");
+      backdrop.style.setProperty("--wb-lift-y", "0px");
+    }
+  }
+
+  function schedule() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(syncKeyboardLift);
+  }
+
+  function scheduleSettled() {
+    schedule();
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(schedule, 45);
+  }
+
+  window.syncGoWbKeyboardLift = schedule;
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleSettled, { passive: true });
+    window.visualViewport.addEventListener("scroll", scheduleSettled, { passive: true });
+  }
+  window.addEventListener("resize", scheduleSettled, { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(scheduleSettled, 90), { passive: true });
+
+  if (textarea) {
+    textarea.addEventListener("focus", () => {
+      schedule();
+      setTimeout(schedule, 100);
+      setTimeout(schedule, 280);
+      setTimeout(schedule, 450);
+    });
+    textarea.addEventListener("blur", () => {
+      setTimeout(scheduleSettled, 60);
+      setTimeout(schedule, 260);
+    });
+  }
+
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(schedule).observe(backdrop, { attributes: true, attributeFilter: ["class"] });
+  }
+})();
+
+// === Pull to Refresh ===
+(function () {
+  const wrap = document.getElementById("goPtrBarWrap");
+  const bar = document.getElementById("goPtrBar");
+  const ticker = document.getElementById("goFeedTicker");
+  if (!wrap || !bar) return;
+
+  const READY_DY = 120;      // Deliberate finger pull required for ready state
+  const SLOP = 8;
+  const DOT_SIZE = 7;
+  const REST_RATIO = 0.80;   // Inset 80% resting width so elastic overshoot past 80% is visibly bouncy
+  const MAX_SAG = 26;        // Vertical sag in px pulling visibly off the bottom of the ticker
+
+  let armed = false;
+  let engaged = false;
+  let refreshing = false;
+  let startX = 0;
+  let startY = 0;
+  let currentDy = 0;
+  let currentProgress = 0;
+  let currentSag = 0;
+  let currentW = 0;
+  let currentH = 3.5;
+  let currentO = 0;
+  let cancelTimer = 0;
+
+  function syncTopOffset() {
+    if (!ticker) {
+      wrap.style.setProperty("--ptr-top", "2px");
+      return;
+    }
+    const cs = window.getComputedStyle(ticker);
+    if (cs.display === "none" || cs.visibility === "hidden") {
+      wrap.style.setProperty("--ptr-top", "2px");
+      return;
+    }
+    const bottom = Math.max(0, Math.round(ticker.getBoundingClientRect().bottom));
+    wrap.style.setProperty("--ptr-top", (bottom + 1) + "px");
+    document.documentElement.style.setProperty("--go-ticker-h", bottom + "px");
+  }
+  syncTopOffset();
+  window.addEventListener("resize", syncTopOffset, { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(syncTopOffset, 90), { passive: true });
+
+  function isAnyModalOpen() {
+    const sel = '[aria-modal="true"], #whiteboardModalBackdrop, .sync-modal-backdrop, .modal-backdrop, .modal-overlay';
+    const els = document.querySelectorAll(sel);
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (el.classList.contains("hidden") || el.hasAttribute("hidden")) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function isBlockedTarget(target) {
+    if (!target || !target.closest) return false;
+    return Boolean(target.closest('input, textarea, select, [contenteditable="true"], .go-wb-modal, input[type="range"]'));
+  }
+
+  function isAtTop() {
+    return (window.scrollY || 0) <= 0 && (document.documentElement.scrollTop || 0) <= 0;
+  }
+
+  function computeResistance(dy) {
+    const raw = Math.min(1, Math.max(0, dy) / READY_DY);
+    return 1 - Math.pow(1 - raw, 2.35);
+  }
+
+  function getRestWidth() {
+    return Math.max(60, Math.round((wrap.clientWidth - 20) * REST_RATIO));
+  }
+
+  function setVisual(dy, ready, dragging) {
+    const eased = computeResistance(dy);
+    const over = Math.max(0, dy - READY_DY);
+    const overRatio = over > 0 ? (1 - Math.exp(-over / 85)) : 0;
+
+    const restW = getRestWidth();
+    const barW = Math.max(DOT_SIZE, Math.round(restW - (eased * (restW - DOT_SIZE))));
+    const sagY = Math.round(((eased * MAX_SAG) + (overRatio * 7)) * 10) / 10;
+    const barH = (ready ? DOT_SIZE : (3.5 + (eased * 3.5))) + (overRatio * 1.6);
+    const opacity = dy > 0 ? Math.min(1, 0.3 + eased * 0.85) : 0;
+
+    currentProgress = eased;
+    currentSag = sagY;
+    currentW = barW;
+    currentH = barH;
+    currentO = opacity;
+
+    bar.classList.remove("is-spring-cancel");
+    bar.classList.toggle("is-dragging", Boolean(dragging));
+    bar.classList.toggle("is-ready", Boolean(ready));
+    bar.style.opacity = opacity.toFixed(3);
+    bar.style.width = barW + "px";
+    bar.style.height = barH.toFixed(2) + "px";
+    bar.style.transform = `translate3d(0, ${sagY}px, 0) scaleY(${(1 + eased * 0.25 + overRatio * 0.2).toFixed(3)})`;
+  }
+
+  function seedSpringFromCurrent() {
+    bar.style.setProperty("--ptr-from-w", (currentW || DOT_SIZE) + "px");
+    bar.style.setProperty("--ptr-from-h", (currentH || 3.5).toFixed(2) + "px");
+    bar.style.setProperty("--ptr-from-y", currentSag.toFixed(1) + "px");
+    bar.style.setProperty("--ptr-from-o", Math.max(0.15, currentO).toFixed(3));
+  }
+
+  function snapCancel() {
+    const wasEngaged = engaged && currentDy > 0;
+    armed = false;
+    engaged = false;
+    bar.classList.remove("is-dragging", "is-ready");
+    if (refreshing) return;
+
+    if (wasEngaged) {
+      seedSpringFromCurrent();
+      bar.classList.remove("is-spring-cancel");
+      void bar.offsetWidth; // Force clean animation restart
+      bar.classList.add("is-spring-cancel");
+      if (cancelTimer) clearTimeout(cancelTimer);
+      cancelTimer = setTimeout(() => {
+        bar.classList.remove("is-spring-cancel");
+        bar.style.opacity = "0";
+        bar.style.width = (REST_RATIO * 100) + "%";
+        bar.style.height = "3.5px";
+        bar.style.transform = "translate3d(0, 0px, 0) scaleY(1)";
+      }, 540);
+    } else {
+      bar.style.opacity = "0";
+      bar.style.width = (REST_RATIO * 100) + "%";
+      bar.style.height = "3.5px";
+      bar.style.transform = "translate3d(0, 0px, 0) scaleY(1)";
+    }
+    currentDy = 0;
+    currentProgress = 0;
+    currentSag = 0;
+    currentO = 0;
+  }
+
+  function triggerRefresh() {
+    refreshing = true;
+    seedSpringFromCurrent();
+    bar.classList.remove("is-dragging", "is-ready", "is-spring-cancel");
+    void bar.offsetWidth;
+    bar.classList.add("is-refreshing");
+    try {
+      const guardKey = (window.StudioCore && window.StudioCore.UPDATE_GUARD_KEY) || "studio_reloaded_for_version_v1";
+      sessionStorage.removeItem(guardKey);
+    } catch {}
+    setTimeout(() => {
+      if (typeof window.__goPtrReload === "function") {
+        window.__goPtrReload();
+      } else if (typeof location !== "undefined" && typeof location.reload === "function") {
+        location.reload();
+      }
+    }, 540);
+  }
+
+  document.addEventListener("touchstart", (e) => {
+    if (refreshing || !e.touches || e.touches.length !== 1) return;
+    if (!isAtTop() || isAnyModalOpen() || isBlockedTarget(e.target)) {
+      armed = false;
+      return;
+    }
+    if (cancelTimer) { clearTimeout(cancelTimer); cancelTimer = 0; }
+    syncTopOffset();
+    armed = true;
+    engaged = false;
+    currentDy = 0;
+    currentProgress = 0;
+    currentSag = 0;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!armed || refreshing || !e.touches || e.touches.length !== 1) return;
+    if (!isAtTop() && !engaged) {
+      snapCancel();
+      return;
+    }
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+
+    if (!engaged) {
+      if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
+      if (dy <= 0 || dy <= Math.abs(dx) * 1.4) {
+        snapCancel();
+        return;
+      }
+      engaged = true;
+    }
+
+    currentDy = Math.max(0, dy);
+    setVisual(currentDy, currentDy >= READY_DY, true);
+  }, { passive: true });
+
+  function finish() {
+    if (!armed) return;
+    const shouldRefresh = engaged && currentDy >= READY_DY && !refreshing;
+    if (shouldRefresh) {
+      armed = false;
+      engaged = false;
+      triggerRefresh();
+    } else {
+      snapCancel();
+    }
+  }
+
+  document.addEventListener("touchend", finish, { passive: true });
+  document.addEventListener("touchcancel", snapCancel, { passive: true });
+
+  window.__goPtrDebug = {
+    isEngaged: () => engaged,
+    isReady: () => bar.classList.contains("is-ready"),
+    isRefreshing: () => refreshing,
+    getSag: () => currentSag,
+    getBarWidth: () => bar.style.width,
+    getBarHeight: () => bar.style.height,
+    getTransform: () => bar.style.transform,
+    getAnimName: () => getComputedStyle(bar).animationName,
+    getRestWidth: () => getRestWidth(),
+    reset: () => {
+      refreshing = false;
+      bar.classList.remove("is-refreshing", "is-spring-cancel");
+      snapCancel();
+    }
+  };
+})();
