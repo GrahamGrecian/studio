@@ -869,7 +869,7 @@ const DesktopTicker = {
 
     const upcoming = blocks
       .filter(b => b.start > minsNow && b.title !== active.title && !b.title.includes("Sleep"))
-      .slice(0, 2);
+      .slice(0, 1);
     const strip = document.getElementById("nextUpStrip");
     if (upcoming.length > 0) {
       strip.innerHTML = upcoming
@@ -1305,7 +1305,7 @@ const DesktopTicker = {
 
           <div>
             <h3 class="prep-title">${escapeHtml(item.title)}</h3>
-            <div class="prep-timestamp">Updated ${escapeHtml(formatTimestamp(item.updatedAt))} · ID: ${escapeHtml(item.id)}</div>
+            <div class="prep-timestamp">Updated ${escapeHtml(formatTimestamp(item.updatedAt))}</div>
           </div>
 
           ${item.instructions ? `
@@ -3524,12 +3524,6 @@ const DesktopTicker = {
     slot.dataset.activeWidget = wid;
     const meta = WIDGET_META[wid];
     document.getElementById("slotWidgetName").textContent = meta.label;
-    const hintEl = document.getElementById("slotHint");
-    if (hintEl) {
-      hintEl.textContent = wid === "pdf"
-        ? "Drop images to queue · PDF / CBZ / ZIP"
-        : "Drag an app here to swap";
-    }
     const expandBtn = document.getElementById("slotExpandBtn");
     if (meta.expandAction) {
       expandBtn.textContent = meta.expandLabel;
@@ -4044,7 +4038,20 @@ const DesktopTicker = {
       showToast(`Saved "${tile.name}".`);
     });
 
-    // Request a New App bar
+    // Request a New App bar (collapsed behind + Request toggle in Apps & Tools header)
+    const reqForm = document.getElementById("requestAppForm");
+    const reqToggleBtn = document.getElementById("btnToggleRequestApp");
+    if (reqToggleBtn && reqForm) {
+      reqToggleBtn.addEventListener("click", () => {
+        const willOpen = reqForm.classList.contains("hidden");
+        reqForm.classList.toggle("hidden", !willOpen);
+        reqToggleBtn.setAttribute("aria-expanded", String(willOpen));
+        reqToggleBtn.classList.toggle("active", willOpen);
+        if (willOpen) {
+          document.getElementById("reqAppNameInput")?.focus();
+        }
+      });
+    }
     const catSel = document.getElementById("reqAppCategorySelect");
     const customCatInp = document.getElementById("reqAppCustomCatInput");
     catSel.addEventListener("change", () => {
@@ -4092,6 +4099,8 @@ const DesktopTicker = {
       saveState();
       renderToolsDock();
       document.getElementById("reqAppNameInput").value = "";
+      if (reqForm) reqForm.classList.add("hidden");
+      if (reqToggleBtn) { reqToggleBtn.setAttribute("aria-expanded", "false"); reqToggleBtn.classList.remove("active"); }
       customCatInp.value = "";
       customCatInp.classList.add("hidden");
       catSel.value = cat;
@@ -4693,9 +4702,12 @@ Content-Type: application/json
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
-        dashboardPinnedIds: Array.isArray(state.dashboardPinnedIds) ? state.dashboardPinnedIds.slice(0, 3) : [],
-        headerPinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.headerPinnedIds)) ? WhiteboardSheet.headerPinnedIds.slice(0, 3) : [],
-        bubblePinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.bubblePinnedIds)) ? WhiteboardSheet.bubblePinnedIds.slice(0, 3) : [],
+        // bak88: unified cross-device pin list + last-write-wins timestamp + backward-compat mirrors
+        pinnedStickyIds: (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.getUnifiedPinnedIds === "function") ? WhiteboardSheet.getUnifiedPinnedIds() : [],
+        pinsUpdatedAt: (typeof WhiteboardSheet !== "undefined" && Number(WhiteboardSheet.pinsUpdatedAt)) ? Number(WhiteboardSheet.pinsUpdatedAt) : 0,
+        dashboardPinnedIds: (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.getUnifiedPinnedIds === "function") ? WhiteboardSheet.getUnifiedPinnedIds() : [],
+        headerPinnedIds: (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.getUnifiedPinnedIds === "function") ? WhiteboardSheet.getUnifiedPinnedIds() : [],
+        bubblePinnedIds: (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.getUnifiedPinnedIds === "function") ? WhiteboardSheet.getUnifiedPinnedIds() : [],
         pinnedStickies: (typeof PinnedStickies !== "undefined" && PinnedStickies.getPayload()) || [],
         privateFeedUrl: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrl === "function") ? NewsTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrlUpdatedAt === "function") ? NewsTicker.getPrivateFeedUrlUpdatedAt() : "",
@@ -4762,11 +4774,19 @@ Content-Type: application/json
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.keptStickies) && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemoteKept(remoteParsed.keptStickies, state.deletedIds);
           }
-          if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.dashboardPinnedIds)) {
-            state.dashboardPinnedIds = remoteParsed.dashboardPinnedIds.slice(0, 3);
-          }
+          // bak88: unified cross-device pin sync (last-write-wins by pinsUpdatedAt)
           if (!Array.isArray(remoteParsed) && typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.mergeRemotePins === "function") {
-            WhiteboardSheet.mergeRemotePins(remoteParsed.headerPinnedIds, remoteParsed.bubblePinnedIds);
+            const remotePinList = Array.isArray(remoteParsed.pinnedStickyIds)
+              ? remoteParsed.pinnedStickyIds
+              : (Array.isArray(remoteParsed.dashboardPinnedIds)
+                  ? remoteParsed.dashboardPinnedIds
+                  : (Array.isArray(remoteParsed.headerPinnedIds)
+                      ? remoteParsed.headerPinnedIds
+                      : (Array.isArray(remoteParsed.bubblePinnedIds) ? remoteParsed.bubblePinnedIds : null)));
+            const remotePinsTs = Number(remoteParsed.pinsUpdatedAt) > 0 ? Number(remoteParsed.pinsUpdatedAt) : 0;
+            if (Array.isArray(remotePinList)) {
+              WhiteboardSheet.mergeRemotePins(remotePinList, remotePinsTs, state.deletedIds);
+            }
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.pinnedStickies) && typeof PinnedStickies !== "undefined") {
             PinnedStickies.mergeRemote(remoteParsed.pinnedStickies, state.deletedIds);
@@ -6163,12 +6183,14 @@ Content-Type: application/json
     KEPT_STORAGE_KEY: "studio_kept_stickies_v1",
     HEADER_PIN_KEY: "studio_header_pinned_ids_v1",
     BUBBLE_PIN_KEY: "studio_bubble_pinned_ids_v1",
+    PINS_TS_KEY: "studio_pins_updated_at_v1",
     DAY_MS: 24 * 60 * 60 * 1000,
     WARN_MS: 60 * 60 * 1000,
     data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 },
     keptStickies: [],
     headerPinnedIds: [],
     bubblePinnedIds: [],
+    pinsUpdatedAt: 0,
     _swapCandidateId: null,
     _swapTarget: null,
     _summaryInFlight: {},
@@ -6255,6 +6277,10 @@ Content-Type: application/json
       const legacyExp = this.parseTs(this.data && this.data.expiresAt);
       const legacyExpired = Boolean(this.data && !this.data.keep && legacyExp > 0 && Date.now() >= legacyExp);
       try {
+        const rawPinsTs = Number(localStorage.getItem(this.PINS_TS_KEY) || 0);
+        if (Number.isFinite(rawPinsTs) && rawPinsTs > 0) this.pinsUpdatedAt = rawPinsTs;
+      } catch {}
+      try {
         const rawHP = localStorage.getItem(this.HEADER_PIN_KEY);
         if (rawHP && window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function") {
           this.headerPinnedIds = window.StudioCore.normalizePinnedIds(JSON.parse(rawHP), this.keptStickies, window.StudioCore.MAX_PINNED_STICKIES || 3);
@@ -6303,9 +6329,13 @@ Content-Type: application/json
       try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies || [])); } catch {}
       try { localStorage.setItem(this.HEADER_PIN_KEY, JSON.stringify(this.headerPinnedIds || [])); } catch {}
       try { localStorage.setItem(this.BUBBLE_PIN_KEY, JSON.stringify(this.bubblePinnedIds || [])); } catch {}
+      try { localStorage.setItem(this.PINS_TS_KEY, String(Number(this.pinsUpdatedAt) || 0)); } catch {}
       if (typeof state === "object" && state) {
+        const unified = Array.isArray(this.headerPinnedIds) ? this.headerPinnedIds.slice() : [];
         state.whiteboard = { ...this.data };
         state.keptStickies = Array.isArray(this.keptStickies) ? this.keptStickies.map(k => ({ ...k })) : [];
+        state.pinnedStickyIds = unified;
+        state.pinsUpdatedAt = Number(this.pinsUpdatedAt) || 0;
         state.headerPinnedIds = Array.isArray(this.headerPinnedIds) ? this.headerPinnedIds.slice() : [];
         state.bubblePinnedIds = Array.isArray(this.bubblePinnedIds) ? this.bubblePinnedIds.slice() : [];
       }
@@ -6335,6 +6365,20 @@ Content-Type: application/json
       const nextList = prunedInfo.active;
       const changed = JSON.stringify(nextList) !== JSON.stringify(this.keptStickies) || prunedInfo.expiredIds.length > 0;
       this.keptStickies = nextList;
+      // Prune pins whose sticky was actually deleted or expired (never drop on transient empty list)
+      {
+        const activeIds = new Set(this.keptStickies.map(k => k && k.id).filter(Boolean));
+        const delMap = (deletedIds && typeof deletedIds === "object") ? deletedIds : {};
+        const expSet = new Set(prunedInfo.expiredIds || []);
+        const keepFn = (pid) => !delMap[pid] && !expSet.has(pid) && (activeIds.size === 0 || activeIds.has(pid));
+        const nextH = (this.headerPinnedIds || []).filter(keepFn);
+        const nextB = (this.bubblePinnedIds || []).filter(keepFn);
+        if (JSON.stringify(nextH) !== JSON.stringify(this.headerPinnedIds) || JSON.stringify(nextB) !== JSON.stringify(this.bubblePinnedIds)) {
+          this.headerPinnedIds = nextH;
+          this.bubblePinnedIds = nextB;
+          this.persist(false);
+        }
+      }
       if (this.activeKeptId && !this.isActivelyEditing() && !this.keptStickies.some(k => k.id === this.activeKeptId)) {
         this.activeKeptId = null;
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 };
@@ -6346,26 +6390,31 @@ Content-Type: application/json
       }
       return changed;
     },
-    mergeRemotePins(remoteHeaderPins, remoteBubblePins) {
+    getUnifiedPinnedIds() {
       const maxPin = (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3;
+      return Array.isArray(this.headerPinnedIds) ? this.headerPinnedIds.slice(0, maxPin) : [];
+    },
+    mergeRemotePins(remoteIds, remoteUpdatedAt, deletedIds) {
+      if (!Array.isArray(remoteIds)) return false;
+      const remoteTs = Number(remoteUpdatedAt) > 0 ? Number(remoteUpdatedAt) : 0;
+      const localTs = Number(this.pinsUpdatedAt) > 0 ? Number(this.pinsUpdatedAt) : 0;
+      // Last-write-wins: never overwrite local pins with an older or timestamp-less remote pull
+      if (remoteTs <= localTs) return false;
+      const maxPin = (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3;
+      const delMap = (deletedIds && typeof deletedIds === "object") ? deletedIds : {};
+      const cleaned = remoteIds.map(id => String(id || "").trim()).filter(id => id && !delMap[id]);
       const norm = window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function"
         ? window.StudioCore.normalizePinnedIds
         : (a) => (Array.isArray(a) ? a.slice(0, maxPin) : []);
-      let changed = false;
-      if (Array.isArray(remoteHeaderPins)) {
-        const nextH = norm(remoteHeaderPins, this.keptStickies, maxPin);
-        if (JSON.stringify(nextH) !== JSON.stringify(this.headerPinnedIds)) {
-          this.headerPinnedIds = nextH;
-          changed = true;
-        }
-      }
-      if (Array.isArray(remoteBubblePins)) {
-        const nextB = norm(remoteBubblePins, this.keptStickies, maxPin);
-        if (JSON.stringify(nextB) !== JSON.stringify(this.bubblePinnedIds)) {
-          this.bubblePinnedIds = nextB;
-          changed = true;
-        }
-      }
+      const next = norm(cleaned, this.keptStickies, maxPin);
+      const changed = (
+        JSON.stringify(next) !== JSON.stringify(this.headerPinnedIds) ||
+        JSON.stringify(next) !== JSON.stringify(this.bubblePinnedIds) ||
+        remoteTs !== localTs
+      );
+      this.headerPinnedIds = next.slice();
+      this.bubblePinnedIds = next.slice();
+      this.pinsUpdatedAt = remoteTs;
       if (changed) {
         this.persist(false);
         this.renderHeaderStickies();
@@ -6426,12 +6475,29 @@ Content-Type: application/json
       this.renderHeaderStickies();
       this.renderBubbleStickies();
     },
-    _ensureActiveStickyId() {
-      if (this.activeKeptId && this.keptStickies.some(k => k.id === this.activeKeptId)) {
+    _resolveMatchingKeptId(rawText) {
+      if (this.activeKeptId && Array.isArray(this.keptStickies) && this.keptStickies.some(k => k.id === this.activeKeptId)) {
         return this.activeKeptId;
       }
+      const clean = String(rawText !== undefined ? rawText : ((this.data && this.data.text) || "")).trim();
+      if (!clean || !Array.isArray(this.keptStickies) || !this.keptStickies.length) return null;
+      const cTs = this.data ? this.parseTs(this.data.createdAt) : 0;
+      if (cTs > 0) {
+        const byCreated = this.keptStickies.find(k => k && this.parseTs(k.createdAt) === cTs && String(k.text || "").trim() === clean);
+        if (byCreated && byCreated.id) return byCreated.id;
+      }
+      const byExact = this.keptStickies.filter(k => k && String(k.text || "").trim() === clean);
+      if (byExact.length === 1 && byExact[0].id) return byExact[0].id;
+      return null;
+    },
+    _ensureActiveStickyId() {
       const ta = document.getElementById("wbTextarea");
       const raw = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "").slice(0, 168);
+      const matched = this._resolveMatchingKeptId(raw);
+      if (matched) {
+        this.activeKeptId = matched;
+        return matched;
+      }
       if (!raw.trim()) return null;
       this.saveNote(raw, this.data.keep);
       return this.activeKeptId;
@@ -6446,18 +6512,24 @@ Content-Type: application/json
       const idx = this.headerPinnedIds.indexOf(id);
       if (idx >= 0) {
         this.headerPinnedIds.splice(idx, 1);
+        this.bubblePinnedIds = this.headerPinnedIds.slice();
+        this.pinsUpdatedAt = Date.now();
         this.persist(true);
         this.renderHeaderStickies();
+        this.renderBubbleStickies();
         this.syncModalUI(false);
-        if (typeof showToast === "function") showToast("Unpinned from header.");
+        if (typeof showToast === "function") showToast("Unpinned.");
         return;
       }
       if (this.headerPinnedIds.length < maxPin) {
         this.headerPinnedIds.push(id);
+        this.bubblePinnedIds = this.headerPinnedIds.slice();
+        this.pinsUpdatedAt = Date.now();
         this.persist(true);
         this.renderHeaderStickies();
+        this.renderBubbleStickies();
         this.syncModalUI(false);
-        if (typeof showToast === "function") showToast("Pinned to header.");
+        if (typeof showToast === "function") showToast("Pinned across devices.");
         return;
       }
       this._swapCandidateId = id;
@@ -6477,26 +6549,35 @@ Content-Type: application/json
       const idx = this.bubblePinnedIds.indexOf(id);
       if (idx >= 0) {
         this.bubblePinnedIds.splice(idx, 1);
+        this.headerPinnedIds = this.bubblePinnedIds.slice();
+        this.pinsUpdatedAt = Date.now();
         this.persist(true);
+        this.renderHeaderStickies();
         this.renderBubbleStickies();
         this.syncModalUI(false);
-        if (typeof showToast === "function") showToast("Unpinned from Bubble mode.");
+        if (typeof showToast === "function") showToast("Unpinned.");
         return;
       }
       if (this.bubblePinnedIds.length < maxPin) {
         this.bubblePinnedIds.push(id);
+        this.headerPinnedIds = this.bubblePinnedIds.slice();
+        this.pinsUpdatedAt = Date.now();
         this.persist(true);
+        this.renderHeaderStickies();
         this.renderBubbleStickies();
         this.syncModalUI(false);
-        if (typeof showToast === "function") showToast("Pinned to Bubble mode.");
+        if (typeof showToast === "function") showToast("Pinned across devices.");
         return;
       }
       this.bubblePinnedIds.shift();
       this.bubblePinnedIds.push(id);
+      this.headerPinnedIds = this.bubblePinnedIds.slice();
+      this.pinsUpdatedAt = Date.now();
       this.persist(true);
+      this.renderHeaderStickies();
       this.renderBubbleStickies();
       this.syncModalUI(false);
-      if (typeof showToast === "function") showToast("Swapped oldest Bubble sticky.");
+      if (typeof showToast === "function") showToast("Swapped oldest pinned sticky.");
     },
     renderHeaderStickies() {
       const host = document.getElementById("desktopHeaderStickies");
@@ -6516,12 +6597,15 @@ Content-Type: application/json
             const idx = this.headerPinnedIds.indexOf(dropId);
             if (idx >= 0) this.headerPinnedIds[idx] = nextId;
             else this.headerPinnedIds = [...this.headerPinnedIds.filter(x => x !== dropId), nextId].slice(0, 3);
+            this.bubblePinnedIds = this.headerPinnedIds.slice();
+            this.pinsUpdatedAt = Date.now();
             this._swapCandidateId = null;
             this._swapTarget = null;
             const banner = document.getElementById("deskSwapBanner");
             if (banner) banner.classList.add("hidden");
             this.persist(true);
             this.renderHeaderStickies();
+            this.renderBubbleStickies();
             if (typeof showToast === "function") showToast("Swapped header sticky.");
           };
           if (btnEl && typeof window.StudioCore.animateStickyFallOff === "function") {
@@ -6540,8 +6624,11 @@ Content-Type: application/json
         isSwapping,
         onReorder: (orderedIds) => {
           this.headerPinnedIds = orderedIds.slice(0, 3);
+          this.bubblePinnedIds = this.headerPinnedIds.slice();
+          this.pinsUpdatedAt = Date.now();
           this.persist(true);
           this.renderHeaderStickies();
+          this.renderBubbleStickies();
         }
       });
     },
@@ -6883,6 +6970,10 @@ Content-Type: application/json
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       const maxKept = (window.StudioCore && (window.StudioCore.MAX_SAVED_STICKIES || window.StudioCore.MAX_KEPT_STICKIES)) || 256;
+      if (!this.activeKeptId && hasContent && typeof this._resolveMatchingKeptId === "function") {
+        const matched = this._resolveMatchingKeptId(text);
+        if (matched) this.activeKeptId = matched;
+      }
       if (this.activeKeptId) {
         const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
         const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
@@ -7391,8 +7482,10 @@ Content-Type: application/json
       if (this.activeKeptId) {
         const oldId = this.activeKeptId;
         this.keptStickies = this.keptStickies.filter(k => k.id !== oldId);
+        const wasPinned = this.headerPinnedIds.includes(oldId) || this.bubblePinnedIds.includes(oldId);
         this.headerPinnedIds = this.headerPinnedIds.filter(x => x !== oldId);
         this.bubblePinnedIds = this.bubblePinnedIds.filter(x => x !== oldId);
+        if (wasPinned) this.pinsUpdatedAt = Date.now();
         this.recordTombstone(oldId);
         this.activeKeptId = null;
       }
@@ -7412,6 +7505,10 @@ Content-Type: application/json
     open() {
       this._isDirty = false;
       this.checkExpiry(true);
+      if (!this.activeKeptId && typeof this._resolveMatchingKeptId === "function") {
+        const matched = this._resolveMatchingKeptId(this.data && this.data.text);
+        if (matched) this.activeKeptId = matched;
+      }
       this.renderKeptRow();
       this.syncModalUI(true);
       const bd = document.getElementById("whiteboardModalBackdrop");
