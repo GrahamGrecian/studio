@@ -4730,7 +4730,7 @@ Content-Type: application/json
         }
         if (!fileId) {
           const q = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
-          const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,webViewLink)&pageSize=5`);
+          const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,webViewLink)&pageSize=10`);
           if (findRes.ok) {
             const data = await findRes.json();
             if (data.files && data.files[0]) {
