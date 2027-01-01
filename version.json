@@ -1,9 +1,15 @@
 {
-  "version": "2027-01-01T21:45:00Z",
-  "build": "bak85",
+  "version": "2027-01-01T23:50:00Z",
+  "build": "bak91",
   "apps": {
-    "desktop": "bak85",
-    "go": "bak85"
+    "desktop": {
+      "build": "bak91",
+      "updatedAt": "2027-01-01T23:50:00Z"
+    },
+    "go": {
+      "build": "bak91",
+      "updatedAt": "2027-01-01T23:50:00Z"
+    }
   },
-  "notes": "bak85: Restored warm yellow Post-it Sticky modal & tiles in Desktop Day mode; fixed cross-device prep.json sync by ordering Drive lookup by modifiedTime desc"
+  "notes": "bak91: Added 15-min inactivity-triggered auto-update polling on Desktop only, kept Mobile startup/resume-only, and aligned version.json timestamps so both apps compare ISO timestamps cleanly"
 }
