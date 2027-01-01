@@ -4772,10 +4772,53 @@
     color: #EFF6FF !important;
     box-shadow: 0 0 16px rgba(59, 130, 246, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
+
+  /* ── bak69: Bulletproof flex layout so + Add Block never clips on any Android height ── */
+  #schedModalCard.sched-sheet-card {
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: min(calc(100dvh - 28px), 820px) !important;
+    height: auto;
+    padding-bottom: 16px !important;
+    overflow: hidden !important;
+  }
+  #schedModalCard .go-cal-head,
+  #schedModalCard #goSchedTabs.go-cal-tabs {
+    flex: 0 0 auto !important;
+  }
+  #goSchedMainPane {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  #goSchedMainPane.hidden {
+    display: none !important;
+  }
+  #goSchedMainPane .sched-date-bar,
+  #goSchedMainPane .sched-cal-notice,
+  #goSchedMainPane .go-tl-legend {
+    flex: 0 0 auto !important;
+  }
+  #schedModalCard .tl-scroll {
+    flex: 1 1 360px !important;
+    height: auto !important;
+    min-height: 160px !important;
+    max-height: 100% !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  #btnGoTlQuickAdd.go-tl-add-bar {
+    flex: 0 0 auto !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    margin-top: 2px !important;
+  }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=61"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:36:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:44:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
