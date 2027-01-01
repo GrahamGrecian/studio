@@ -1,16 +1,16 @@
 {
   "version": "2027-01-02T00:04:00Z",
-  "build": "bak94",
+  "build": "bak96",
   "apps": {
     "desktop": {
-      "build": "bak94",
-      "updatedAt": "2027-01-01T22:16:00Z"
+      "build": "bak96",
+      "updatedAt": "2027-01-01T23:16:00Z"
     },
     "go": {
-      "build": "bak94",
-      "updatedAt": "2027-01-01T22:16:00Z"
+      "build": "bak96",
+      "updatedAt": "2027-01-01T23:16:00Z"
     }
   },
   "notes": "bak93: Simplified swap banner to centered Cancel-only pill and replaced jerky wiggle/fall-off with calm breathing ring + silky 160ms scale-out/200ms scale-in transition",
-  "updatedAt": "2027-01-01T22:16:00Z"
+  "updatedAt": "2027-01-01T23:16:00Z"
 }
