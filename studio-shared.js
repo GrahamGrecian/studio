@@ -1754,11 +1754,11 @@
 
 
   /**
-   * Shared touch-only condense-and-launch pull-to-refresh engine (bak98).
+   * Shared touch-only condense-and-launch pull-to-refresh engine (bak99).
    * Strictly ignores mouse wheel scrolling and gates on scrollY === 0.
-   * Phase 1 (0 -> 0.45): Straight horizontal blue-yellow-blue bar shortens
+   * Phase 1 (0 -> 0.68): Straight horizontal blue-yellow-blue bar shortens
    *   symmetrically into a crisp circular dot (zero downward bowing).
-   * Phase 2 (0.45 -> 1.0+): Condensed dot pulls straight downward with elastic
+   * Phase 2 (0.68 -> 1.0+): Condensed dot pulls straight downward with elastic
    *   resistance and brightens/scales slightly (1.08) once armed past threshold.
    * Phase 3 (release >= threshold): Dot rockets straight upward off the top
    *   edge (~250ms, cubic-bezier(0.32, 0, 0.2, 1)) while firing onRefresh.
@@ -1773,10 +1773,10 @@
     const onRefresh = typeof opts.onRefresh === "function" ? opts.onRefresh : () => {};
     const reloadDelayMs = Number.isFinite(opts.reloadDelayMs) ? opts.reloadDelayMs : 0;
 
-    const CONDENSE_END = 0.45;
+    const CONDENSE_END = 0.68;
     const DOT_SIZE = 16;
     const BASE_Y = 10;
-    const BAR_BASE_H = 4.5;
+    const BAR_BASE_H = 5;
     const BAR_CONDENSE_H = 12;
 
     const host = document.createElement("div");
@@ -1805,7 +1805,7 @@
 
     function getMaxBarWidth() {
       const w = (host && host.clientWidth) || (typeof window !== "undefined" ? window.innerWidth : 0) || 400;
-      return Math.max(120, Math.round(w * 0.8));
+      return Math.max(140, Math.round(w * 0.92));
     }
 
     function clearTimers() {
@@ -1857,11 +1857,11 @@
       if (progress < CONDENSE_END) {
         // Phase 1: Straight horizontal bar shortens symmetrically into the dot (zero Y bow)
         const t = Math.min(1, progress / CONDENSE_END);
-        const e = 1 - Math.pow(1 - t, 1.8);
+        const e = Math.sin(t * (Math.PI / 2));
         const barW = Math.max(DOT_SIZE, maxBarW * (1 - e) + DOT_SIZE * e);
         const barH = BAR_BASE_H + (BAR_CONDENSE_H - BAR_BASE_H) * e;
         // Crossfade dot in softly right as bar finishes condensing
-        const cross = t > 0.78 ? (t - 0.78) / 0.22 : 0;
+        const cross = t > 0.86 ? (t - 0.86) / 0.14 : 0;
         const barOpacity = 1 - cross * 0.85;
         const ballOpacity = cross;
         const ballScale = 0.78 + 0.22 * cross;
@@ -1872,7 +1872,7 @@
       } else {
         // Phase 2: Condensed dot moves straight downward with smooth elastic resistance
         const pullNorm = Math.min(1, (progress - CONDENSE_END) / (1 - CONDENSE_END));
-        const pullEased = 1 - Math.pow(1 - pullNorm, 1.9);
+        const pullEased = 1 - Math.pow(1 - pullNorm, 2.0);
         const over = Math.max(0, safeDy - threshold);
         const overRatio = over > 0 ? (1 - Math.exp(-over / 80)) : 0;
         const ballY = BASE_Y + pullEased * (maxDrop - BASE_Y) + overRatio * 14;
