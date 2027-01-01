@@ -4708,10 +4708,34 @@
     -webkit-backdrop-filter: blur(12px);
     box-shadow: 0 0 18px rgba(59, 130, 246, 0.54), 0 8px 20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
+
+  /* ── bak67: Pure #000000 recessed containers/tracks/wells in Night mode ── */
+  html[data-theme="night"] .list-panel,
+  html[data-theme="night"] .task-list,
+  html[data-theme="night"] .list-tabs,
+  html[data-theme="night"] #goSchedTabs.go-cal-tabs,
+  html[data-theme="night"] .go-wb-keep-toggle,
+  html[data-theme="night"] .go-be-dest-toggle,
+  html[data-theme="night"] .go-be-scope,
+  html[data-theme="night"] .sched-target-toggle,
+  html[data-theme="night"] .tl-scroll,
+  html[data-theme="night"] .capture-input-wrap .capture-input,
+  html[data-theme="night"] .capture-input-wrap[data-target="assistant"] .capture-input,
+  html[data-theme="night"] .capture-input-wrap[data-target="me"] .capture-input,
+  html[data-theme="night"] .capture-input-wrap[data-target="assistant"]:focus-within .capture-input,
+  html[data-theme="night"] .capture-input-wrap[data-target="me"]:focus-within .capture-input,
+  html[data-theme="night"] .go-wb-textarea,
+  html[data-theme="night"] .sched-input,
+  html[data-theme="night"] .sched-date-input,
+  html[data-theme="night"] .drive-input,
+  html[data-theme="night"] .sched-cal-notice {
+    background-color: #000000 !important;
+    background-image: none !important;
+  }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=61"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:20:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:28:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
