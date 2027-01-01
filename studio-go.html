@@ -4536,10 +4536,182 @@
   html:not([data-theme="night"]) .sync-modal-card select {
     background-image: none !important;
   }
+
+  /* ── bak66: Redesigned Calendar modal header, full-width 3-col sliding tabs, bigger buttons, centered + FAB ── */
+  #schedModalCard .go-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+    min-height: 38px;
+  }
+  #schedModalCard .go-cal-title {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
+  #schedModalCard .go-cal-close-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    font-size: 20px !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+  }
+  #goSchedTabs.go-cal-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    height: 46px;
+    padding: 4px;
+    border-radius: 999px;
+    background-color: rgba(226, 234, 246, 0.72);
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    box-shadow: inset 0 2px 6px rgba(34, 54, 92, 0.10), 0 1px 0 rgba(255, 255, 255, 0.75);
+    gap: 0;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  #goSchedTabs .go-cal-tabs-slider {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 3);
+    height: calc(100% - 8px);
+    border-radius: 999px;
+    background: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.98);
+    box-shadow: 0 4px 12px rgba(34, 54, 92, 0.12), 0 1px 3px rgba(34, 54, 92, 0.06);
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    pointer-events: none;
+    z-index: 0;
+  }
+  #goSchedTabs[data-active-tab="schedule"] .go-cal-tabs-slider { transform: translateX(0%); }
+  #goSchedTabs[data-active-tab="phases"] .go-cal-tabs-slider { transform: translateX(100%); }
+  #goSchedTabs[data-active-tab="sprints"] .go-cal-tabs-slider { transform: translateX(200%); }
+  #goSchedTabs button {
+    position: relative;
+    z-index: 1;
+    border: none;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #4A5C78;
+    cursor: pointer;
+    height: 100%;
+    padding: 0 6px;
+    white-space: nowrap;
+    transition: color 0.22s ease, text-shadow 0.22s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #goSchedTabs button.active {
+    color: #1D4ED8;
+  }
+  html[data-theme="night"] #goSchedTabs.go-cal-tabs {
+    background-color: rgba(8, 10, 14, 0.9);
+    background-image: none !important;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  html[data-theme="night"] #goSchedTabs .go-cal-tabs-slider {
+    background: #1C2029;
+    border: 1px solid rgba(91, 155, 255, 0.62);
+    box-shadow: 0 0 16px rgba(76, 139, 245, 0.34), inset 0 0 10px rgba(91, 155, 255, 0.14);
+  }
+  html[data-theme="night"] #goSchedTabs button {
+    color: #7E8899;
+  }
+  html[data-theme="night"] #goSchedTabs button.active {
+    color: #60A5FA;
+    text-shadow: 0 0 12px rgba(91, 155, 255, 0.55);
+  }
+  #goSchedMainPane {
+    position: relative;
+  }
+  #schedModalCard .sched-date-bar {
+    gap: 4px;
+  }
+  #schedModalCard .sched-date-bar .sched-chip-btn {
+    height: 38px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  #schedModalCard .sched-date-bar .go-date-arrow {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    font-size: 13.5px;
+  }
+  #schedModalCard .sched-date-input {
+    height: 38px;
+    font-size: 11px;
+    font-weight: 650;
+    padding: 0 7px;
+    flex: 1 1 0%;
+    min-width: 0;
+  }
+  #schedModalCard .sched-act-btn {
+    min-height: 34px;
+    padding: 0 13px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #schedModalCard .tl-scroll {
+    height: min(52vh, 410px);
+  }
+  #schedModalCard .tl-grid {
+    padding-bottom: 72px;
+  }
+  #btnGoTlQuickAdd.go-tl-add-fab {
+    position: absolute !important;
+    bottom: 14px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    margin-left: 0 !important;
+    z-index: 6;
+    width: 46px !important;
+    height: 46px !important;
+    min-width: 46px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important;
+    border: 2px solid rgba(255, 255, 255, 0.94) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.44), 0 0 0 2px rgba(59, 130, 246, 0.16);
+    transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  }
+  #btnGoTlQuickAdd.go-tl-add-fab:active {
+    transform: translateX(-50%) scale(0.92) !important;
+  }
+  html[data-theme="night"] #btnGoTlQuickAdd.go-tl-add-fab {
+    background: rgba(29, 78, 216, 0.52) !important;
+    border: 1.5px solid rgba(96, 165, 250, 0.92) !important;
+    color: #EFF6FF !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 0 18px rgba(59, 130, 246, 0.54), 0 8px 20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=61"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:12:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:20:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -4694,26 +4866,25 @@
   <!-- Centered Schedule & Calendar Modal (Hour-by-Hour Timeline + Phases + Sprints) -->
   <div class="sync-modal-backdrop hidden" id="schedModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="schedModalTitle">
     <div class="sync-modal-card sched-sheet-card go-cal-card" id="schedModalCard">
-      <div class="sync-modal-head" style="margin-bottom:0 !important;">
-        <div style="display:inline-flex; align-items:center; gap:8px;">
-          <span class="sync-modal-title" id="schedModalTitle" style="display:none;">Schedule</span>
-          <div class="sched-target-toggle go-cal-tabs" id="goSchedTabs" role="tablist" aria-label="Schedule sections">
-            <button type="button" data-go-sched-tab="schedule" class="active" role="tab">Day</button>
-            <button type="button" data-go-sched-tab="phases" role="tab">Recurring</button>
-            <button type="button" data-go-sched-tab="sprints" role="tab">Sprints</button>
-          </div>
-        </div>
-        <button type="button" class="sync-modal-close" id="btnCloseSchedModal" aria-label="Close schedule" title="Close">×</button>
+      <div class="sync-modal-head go-cal-head" style="margin-bottom:0 !important;">
+        <span class="sync-modal-title go-cal-title" id="schedModalTitle">Calendar</span>
+        <button type="button" class="sync-modal-close go-cal-close-btn" id="btnCloseSchedModal" aria-label="Close schedule" title="Close">×</button>
+      </div>
+
+      <div class="go-cal-tabs" id="goSchedTabs" data-active-tab="schedule" role="tablist" aria-label="Schedule sections">
+        <div class="go-cal-tabs-slider" aria-hidden="true"></div>
+        <button type="button" data-go-sched-tab="schedule" class="active" role="tab">Day</button>
+        <button type="button" data-go-sched-tab="phases" role="tab">Recurring</button>
+        <button type="button" data-go-sched-tab="sprints" role="tab">Sprints</button>
       </div>
 
       <div class="go-sched-pane" id="goSchedMainPane">
         <div class="sched-date-bar">
-          <button type="button" class="sched-chip-btn" id="btnGoSchedPrev" aria-label="Previous day">&lt;</button>
+          <button type="button" class="sched-chip-btn go-date-arrow" id="btnGoSchedPrev" aria-label="Previous day">&lt;</button>
           <button type="button" class="sched-chip-btn" id="btnGoSchedToday">Today</button>
           <button type="button" class="sched-chip-btn" id="btnGoSchedTomorrow">Tomorrow</button>
           <input type="date" class="sched-date-input" id="goSchedDatePicker" aria-label="Select date">
-          <button type="button" class="sched-chip-btn" id="btnGoSchedNext" aria-label="Next day">&gt;</button>
-          <button type="button" class="sched-chip-btn go-tl-add-btn" id="btnGoTlQuickAdd" title="Add block" aria-label="Add block"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+          <button type="button" class="sched-chip-btn go-date-arrow" id="btnGoSchedNext" aria-label="Next day">&gt;</button>
         </div>
 
         <div class="sched-cal-notice" id="goSchedCalNotice" aria-live="polite">
@@ -4732,6 +4903,8 @@
         <div class="tl-scroll" id="goTlScroll">
           <div class="tl-grid" id="goTlGrid"></div>
         </div>
+
+        <button type="button" class="go-tl-add-btn go-tl-add-fab" id="btnGoTlQuickAdd" title="Add block" aria-label="Add block"><svg viewBox="0 0 20 20" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
       </div>
 
       <div class="go-sched-pane hidden" id="goSchedPhasesPane">
@@ -6975,6 +7148,8 @@ Content-Type: application/json
     },
     setTab(tab) {
       this.activeTab = tab === "sprints" ? "sprints" : (tab === "phases" ? "phases" : "schedule");
+      const tabsEl = document.getElementById("goSchedTabs");
+      if (tabsEl) tabsEl.dataset.activeTab = this.activeTab;
       document.querySelectorAll("#goSchedTabs button").forEach(b => {
         b.classList.toggle("active", b.dataset.goSchedTab === this.activeTab);
       });
