@@ -4349,7 +4349,7 @@ Content-Type: application/json
 
   if (!window.StudioCore || typeof window.StudioCore.createSlingshotPtr !== "function") return;
   const ptr = window.StudioCore.createSlingshotPtr({
-    threshold: 112,
+    threshold: 140,
     slop: 8,
     maxSag: 42,
     gradientId: "goPtrSlingshotGrad",
