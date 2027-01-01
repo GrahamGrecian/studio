@@ -493,7 +493,7 @@ html.studio-wave-active::view-transition-old(root) {
   max-width: 100%;
   box-sizing: border-box;
   margin-bottom: 4px;
-  padding: 2px 2px 6px;
+  padding: 8px 8px 12px;
 }
 .studio-wb-kept-row.hidden {
   display: none !important;
@@ -519,7 +519,7 @@ html.studio-wave-active::view-transition-old(root) {
   font-weight: 500;
   line-height: 1.3;
   transform-origin: center top;
-  transform: rotate(var(--kept-tilt, 0deg));
+  transform: rotate(0deg);
   transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   background: transparent;
   color: #FEF9C3;
@@ -543,11 +543,14 @@ html.studio-wave-active::view-transition-old(root) {
   z-index: -1;
   transition: box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
-/* Whisper-subtle alternating wall tilts */
-.studio-wb-kept-card:nth-child(1) { --kept-tilt: -1.4deg; }
-.studio-wb-kept-card:nth-child(2) { --kept-tilt: 0.9deg; }
-.studio-wb-kept-card:nth-child(3) { --kept-tilt: -0.7deg; }
-.studio-wb-kept-card:nth-child(4) { --kept-tilt: 1.2deg; }
+/* bak70: Random deterministic tilt in Day mode; strictly straight (0deg) in Night/dark mode */
+html[data-theme="day"] .studio-wb-kept-card {
+  transform: rotate(var(--sticky-rot, 0deg));
+}
+html[data-theme="night"] .studio-wb-kept-card,
+html:not([data-theme="day"]) .studio-wb-kept-card {
+  transform: rotate(0deg);
+}
 
 /* Bottom-edge lifted wall shadow strictly UNDERNEATH the note face (z-index: -2) */
 .studio-wb-kept-card::after {
