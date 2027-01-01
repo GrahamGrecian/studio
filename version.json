@@ -1,8 +1,5 @@
 {
-  "version": "2027-01-01T20:05:00Z",
-  "apps": {
-    "desktop": "2027-01-01T20:05:00Z",
-    "go": "2027-01-01T19:55:00Z"
-  },
-  "note": "bak80"
+  "version": "2027-01-01T20:20:00Z",
+  "build": "bak81",
+  "notes": "bak81: Desktop Day/Night AMOLED parity, touch-only PTR, 256 stickies + 3 pinned header/dashboard/bubble slots with shake-to-swap, Calendar modal polish"
 }
