@@ -1754,36 +1754,40 @@
 
 
   /**
-   * Shared touch-only slingshot pull-to-refresh engine (bak95).
+   * Shared touch-only condense-and-launch pull-to-refresh engine (bak98).
    * Strictly ignores mouse wheel scrolling and gates on scrollY === 0.
-   * Pull -> elastic bows downward -> release past threshold -> morphs into ball -> rockets upward!
+   * Phase 1 (0 -> 0.45): Straight horizontal blue-yellow-blue bar shortens
+   *   symmetrically into a crisp circular dot (zero downward bowing).
+   * Phase 2 (0.45 -> 1.0+): Condensed dot pulls straight downward with elastic
+   *   resistance and brightens/scales slightly (1.08) once armed past threshold.
+   * Phase 3 (release >= threshold): Dot rockets straight upward off the top
+   *   edge (~250ms, cubic-bezier(0.32, 0, 0.2, 1)) while firing onRefresh.
    */
   function createSlingshotPtr(options) {
     const opts = options || {};
     const threshold = Number(opts.threshold) || 100;
     const slop = Number(opts.slop) || 8;
-    const maxSag = Number(opts.maxSag) || 40;
+    const maxDrop = Math.max(24, Number(opts.maxSag) || 44);
     const getTopOffset = typeof opts.getTopOffset === "function" ? opts.getTopOffset : () => 0;
     const isBlocked = typeof opts.isBlocked === "function" ? opts.isBlocked : () => false;
     const onRefresh = typeof opts.onRefresh === "function" ? opts.onRefresh : () => {};
     const reloadDelayMs = Number.isFinite(opts.reloadDelayMs) ? opts.reloadDelayMs : 0;
-    const gradId = opts.gradientId || "studioPtrGrad";
+
+    const CONDENSE_END = 0.45;
+    const DOT_SIZE = 16;
+    const BASE_Y = 10;
+    const BAR_BASE_H = 4.5;
+    const BAR_CONDENSE_H = 12;
 
     const host = document.createElement("div");
     host.className = "studio-ptr-overlay";
     host.setAttribute("aria-hidden", "true");
     host.innerHTML =
-      `<svg class="studio-ptr-svg" viewBox="0 0 1000 110" preserveAspectRatio="none">` +
-      `<defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">` +
-      `<stop offset="0%" stop-color="#2563eb"/>` +
-      `<stop offset="50%" stop-color="#facc15"/>` +
-      `<stop offset="100%" stop-color="#2563eb"/>` +
-      `</linearGradient></defs>` +
-      `<path class="studio-ptr-band" stroke="url(#${gradId})" d="M 100 2 Q 500 2 900 2"/>` +
-      `</svg><div class="studio-ptr-ball"></div>`;
+      `<div class="studio-ptr-bar"></div>` +
+      `<div class="studio-ptr-ball"></div>`;
     document.body.appendChild(host);
 
-    const pathEl = host.querySelector(".studio-ptr-band");
+    const barEl = host.querySelector(".studio-ptr-bar");
     const ballEl = host.querySelector(".studio-ptr-ball");
 
     let armed = false;
@@ -1792,14 +1796,21 @@
     let startX = 0;
     let startY = 0;
     let currentDy = 0;
-    let currentSag = 0;
-    let phase = "idle"; // idle | pulling | armed | morphing | launching | canceling
-    let t1 = 0, t2 = 0, t3 = 0, rafCancel = 0;
+    let currentProgress = 0;
+    let currentBarW = 0;
+    let currentBarH = BAR_BASE_H;
+    let currentBallY = BASE_Y;
+    let phase = "idle"; // idle | condensing | pulling | armed | launching | canceling
+    let t1 = 0, t2 = 0, rafCancel = 0;
+
+    function getMaxBarWidth() {
+      const w = (host && host.clientWidth) || (typeof window !== "undefined" ? window.innerWidth : 0) || 400;
+      return Math.max(120, Math.round(w * 0.8));
+    }
 
     function clearTimers() {
       if (t1) { clearTimeout(t1); t1 = 0; }
       if (t2) { clearTimeout(t2); t2 = 0; }
-      if (t3) { clearTimeout(t3); t3 = 0; }
       if (rafCancel) { cancelAnimationFrame(rafCancel); rafCancel = 0; }
     }
 
@@ -1808,10 +1819,16 @@
       host.style.setProperty("--ptr-top", topPx + "px");
     }
 
-    function setBand(x0, x1, sag) {
-      const ctrlY = Math.max(2, 2 + sag * 2);
-      pathEl.setAttribute("d", `M ${x0.toFixed(1)} 2 Q 500 ${ctrlY.toFixed(1)} ${x1.toFixed(1)} 2`);
-      currentSag = sag;
+    function applyVisuals(barW, barH, barOpacity, ballY, ballOpacity, ballScale) {
+      currentBarW = Math.round(barW * 10) / 10;
+      currentBarH = Math.round(barH * 10) / 10;
+      currentBallY = Math.round(ballY * 10) / 10;
+      host.style.setProperty("--ptr-bar-w", currentBarW + "px");
+      host.style.setProperty("--ptr-bar-h", currentBarH + "px");
+      host.style.setProperty("--ptr-bar-opacity", String(Math.max(0, Math.min(1, Math.round(barOpacity * 100) / 100))));
+      host.style.setProperty("--ptr-ball-y", currentBallY + "px");
+      host.style.setProperty("--ptr-ball-opacity", String(Math.max(0, Math.min(1, Math.round(ballOpacity * 100) / 100))));
+      host.style.setProperty("--ptr-ball-scale", String(Math.round(ballScale * 1000) / 1000));
     }
 
     function isAtTop() {
@@ -1824,50 +1841,91 @@
       engaged = false;
       busy = false;
       currentDy = 0;
-      currentSag = 0;
+      currentProgress = 0;
       phase = "idle";
-      host.classList.remove("is-pulling", "is-armed", "is-morphing", "is-launching", "is-canceling");
-      setBand(100, 900, 0);
-      host.style.setProperty("--ptr-ball-y", "24px");
+      host.classList.remove("is-condensing", "is-pulling", "is-armed", "is-launching", "is-canceling");
+      applyVisuals(getMaxBarWidth(), BAR_BASE_H, 1, BASE_Y, 0, 0.72);
     }
 
     function updatePull(dy) {
-      const raw = Math.min(1, Math.max(0, dy) / threshold);
-      const eased = 1 - Math.pow(1 - raw, 2.2);
-      const over = Math.max(0, dy - threshold);
-      const overRatio = over > 0 ? (1 - Math.exp(-over / 80)) : 0;
-      const sag = Math.round((eased * maxSag + overRatio * 14) * 10) / 10;
-      // Gently draw ends inward slightly as tension peaks
-      const inset = eased * 55 + overRatio * 30;
-      setBand(100 + inset, 900 - inset, sag);
-      host.style.setProperty("--ptr-ball-y", Math.max(8, Math.round(sag)) + "px");
-      const isReady = dy >= threshold;
-      phase = isReady ? "armed" : "pulling";
-      host.classList.add("is-pulling");
-      host.classList.toggle("is-armed", isReady);
+      const safeDy = Math.max(0, dy);
+      currentDy = safeDy;
+      const progress = safeDy / threshold;
+      currentProgress = progress;
+      const maxBarW = getMaxBarWidth();
+
+      if (progress < CONDENSE_END) {
+        // Phase 1: Straight horizontal bar shortens symmetrically into the dot (zero Y bow)
+        const t = Math.min(1, progress / CONDENSE_END);
+        const e = 1 - Math.pow(1 - t, 1.8);
+        const barW = Math.max(DOT_SIZE, maxBarW * (1 - e) + DOT_SIZE * e);
+        const barH = BAR_BASE_H + (BAR_CONDENSE_H - BAR_BASE_H) * e;
+        // Crossfade dot in softly right as bar finishes condensing
+        const cross = t > 0.78 ? (t - 0.78) / 0.22 : 0;
+        const barOpacity = 1 - cross * 0.85;
+        const ballOpacity = cross;
+        const ballScale = 0.78 + 0.22 * cross;
+        applyVisuals(barW, barH, barOpacity, BASE_Y, ballOpacity, ballScale);
+        phase = "condensing";
+        host.classList.add("is-condensing", "is-pulling");
+        host.classList.remove("is-armed", "is-canceling");
+      } else {
+        // Phase 2: Condensed dot moves straight downward with smooth elastic resistance
+        const pullNorm = Math.min(1, (progress - CONDENSE_END) / (1 - CONDENSE_END));
+        const pullEased = 1 - Math.pow(1 - pullNorm, 1.9);
+        const over = Math.max(0, safeDy - threshold);
+        const overRatio = over > 0 ? (1 - Math.exp(-over / 80)) : 0;
+        const ballY = BASE_Y + pullEased * (maxDrop - BASE_Y) + overRatio * 14;
+        const isReady = safeDy >= threshold;
+        applyVisuals(DOT_SIZE, BAR_CONDENSE_H, 0, ballY, 1, isReady ? 1.08 : 1);
+        phase = isReady ? "armed" : "pulling";
+        host.classList.remove("is-condensing", "is-canceling");
+        host.classList.add("is-pulling");
+        host.classList.toggle("is-armed", isReady);
+      }
     }
 
     function springCancel() {
-      const fromSag = currentSag;
+      const fromBallY = currentBallY;
+      const fromBarW = currentBarW;
+      const fromBarH = currentBarH;
+      const fromProgress = currentProgress;
+      const maxBarW = getMaxBarWidth();
       armed = false;
       engaged = false;
       if (busy) return;
-      if (fromSag <= 1) {
+      if (fromProgress <= 0.01 && fromBallY <= BASE_Y + 0.5) {
         resetAll();
         return;
       }
+      clearTimers();
       phase = "canceling";
-      host.classList.remove("is-pulling", "is-armed");
+      host.classList.remove("is-condensing", "is-pulling", "is-armed");
       host.classList.add("is-canceling");
-      const start = performance.now();
-      const dur = 280;
+      const start = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+      const dur = fromBallY > BASE_Y + 0.5 ? 250 : 190;
       function step(now) {
-        const p = Math.min(1, (now - start) / dur);
-        // Elastic ease-out back to flat
-        const decay = Math.pow(1 - p, 2.6) * Math.cos(p * Math.PI * 1.4);
-        const sag = Math.max(0, fromSag * decay);
-        const inset = (1 - p) * 40;
-        setBand(100 + inset, 900 - inset, sag);
+        const cur = now || ((typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now());
+        const p = Math.min(1, (cur - start) / dur);
+        const easeOut = 1 - Math.pow(1 - p, 2.5);
+        if (fromBallY > BASE_Y + 0.5) {
+          if (p < 0.6) {
+            const tp = p / 0.6;
+            const te = 1 - Math.pow(1 - tp, 2.2);
+            const y = fromBallY + (BASE_Y - fromBallY) * te;
+            applyVisuals(DOT_SIZE, BAR_CONDENSE_H, 0, y, 1, 1 - 0.08 * te);
+          } else {
+            const ep = (p - 0.6) / 0.4;
+            const ee = 1 - Math.pow(1 - ep, 1.8);
+            const w = DOT_SIZE + (maxBarW * 0.55 - DOT_SIZE) * ee;
+            const h = BAR_CONDENSE_H + (BAR_BASE_H - BAR_CONDENSE_H) * ee;
+            applyVisuals(w, h, (1 - ee) * 0.9, BASE_Y, 1 - ee, 0.78);
+          }
+        } else {
+          const w = fromBarW + (maxBarW - fromBarW) * easeOut;
+          const h = fromBarH + (BAR_BASE_H - fromBarH) * easeOut;
+          applyVisuals(w, h, 1 - easeOut, BASE_Y, 0, 0.72);
+        }
         if (p < 1) {
           rafCancel = requestAnimationFrame(step);
         } else {
@@ -1877,52 +1935,31 @@
       rafCancel = requestAnimationFrame(step);
     }
 
-    function launchMorph() {
+    function launchBall() {
       clearTimers();
       armed = false;
       engaged = false;
       busy = true;
-      const fromSag = Math.max(18, currentSag);
-      const seatY = Math.max(10, Math.round(fromSag));
-      host.style.setProperty("--ptr-ball-y", seatY + "px");
-      host.classList.remove("is-pulling", "is-armed", "is-canceling");
+      const launchY = Math.max(BASE_Y + 4, currentBallY);
+      applyVisuals(DOT_SIZE, BAR_CONDENSE_H, 0, launchY, 1, 1.08);
+      host.classList.remove("is-condensing", "is-pulling", "is-armed", "is-canceling");
       void host.offsetWidth;
-      phase = "morphing";
-      host.classList.add("is-morphing");
+      phase = "launching";
+      host.classList.add("is-launching");
 
-      // Rapidly snap left & right ends inward to condense into the ball (120ms)
-      const morphStart = performance.now();
-      const morphDur = 120;
-      function morphStep(now) {
-        const p = Math.min(1, (now - morphStart) / morphDur);
-        const e = p * p;
-        const x0 = 155 + (498 - 155) * e;
-        const x1 = 845 - (845 - 502) * e;
-        setBand(x0, x1, fromSag * (1 - 0.15 * e));
-        if (p < 1) {
-          rafCancel = requestAnimationFrame(morphStep);
-        }
+      if (reloadDelayMs <= 0) {
+        try { onRefresh(); } catch {}
       }
-      rafCancel = requestAnimationFrame(morphStep);
 
-      // Step B: Launch ball straight upward into/off the top of the screen!
       t1 = setTimeout(() => {
-        phase = "launching";
-        host.classList.remove("is-morphing");
-        void host.offsetWidth;
-        host.classList.add("is-launching");
-        if (reloadDelayMs <= 0) {
-          try { onRefresh(); } catch {}
-        }
-      }, 120);
-
-      // Step C: Clean up seamlessly after ball exits top edge
-      t2 = setTimeout(() => {
         if (reloadDelayMs > 0) {
           try { onRefresh(); } catch {}
         }
+      }, Math.max(255, reloadDelayMs));
+
+      t2 = setTimeout(() => {
         resetAll();
-      }, Math.max(410, reloadDelayMs));
+      }, Math.max(290, reloadDelayMs + 20));
     }
 
     function onTouchStart(e) {
@@ -1936,6 +1973,7 @@
       armed = true;
       engaged = false;
       currentDy = 0;
+      currentProgress = 0;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
     }
@@ -1956,14 +1994,13 @@
         }
         engaged = true;
       }
-      currentDy = Math.max(0, dy);
-      updatePull(currentDy);
+      updatePull(Math.max(0, dy));
     }
 
     function onTouchEnd() {
       if (!armed) return;
       if (engaged && currentDy >= threshold && !busy) {
-        launchMorph();
+        launchBall();
       } else {
         springCancel();
       }
@@ -1975,14 +2012,19 @@
     document.addEventListener("touchcancel", springCancel, { passive: true });
     window.addEventListener("resize", syncTop, { passive: true });
     syncTop();
+    resetAll();
 
     return {
       isEngaged: () => engaged,
       isReady: () => host.classList.contains("is-armed"),
       isRefreshing: () => busy,
       getPhase: () => phase,
-      getSag: () => currentSag,
-      getPath: () => pathEl.getAttribute("d") || "",
+      getSag: () => 0,
+      getProgress: () => currentProgress,
+      getBarWidthPx: () => currentBarW,
+      getBarHeightPx: () => currentBarH,
+      getBallY: () => currentBallY,
+      getBarEl: () => barEl,
       getBallEl: () => ballEl,
       getHostEl: () => host,
       reset: resetAll,
