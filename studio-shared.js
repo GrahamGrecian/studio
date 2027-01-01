@@ -1039,7 +1039,7 @@
     h = (h ^ (h >>> 16)) >>> 0;
     const sign = (h & 1) === 0 ? -1 : 1;
     const norm = ((h >>> 1) % 1000) / 1000;
-    const mag = 1.2 + norm * 4.3; // 1.2deg .. 5.5deg
+    const mag = 0.3 + norm * 7.0; // 0.3deg .. 7.3deg
     return Number((sign * mag).toFixed(2));
   }
 
