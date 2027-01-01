@@ -1119,3 +1119,26 @@ html[data-theme="day"] .studio-wb-under-text {
     display: none !important;
   }
 }
+
+/* bak71: Rounded corners + thicker amber outline for kept stickies in Night/dark mode ONLY */
+html[data-theme="night"] .studio-wb-kept-card,
+html:not([data-theme="day"]) .studio-wb-kept-card {
+  border-radius: 12px;
+  transform: rotate(0deg);
+}
+html[data-theme="night"] .studio-wb-kept-card::before,
+html:not([data-theme="day"]) .studio-wb-kept-card::before {
+  border-radius: 12px;
+  border-width: 2px;
+  border-color: rgba(255, 224, 102, 0.56);
+  border-top-color: rgba(255, 224, 102, 0.78);
+}
+html[data-theme="night"] .studio-wb-kept-card::after,
+html:not([data-theme="day"]) .studio-wb-kept-card::after {
+  border-radius: 12px;
+}
+html[data-theme="night"] .studio-wb-kept-new,
+html:not([data-theme="day"]) .studio-wb-kept-new {
+  border-radius: 12px;
+  border-width: 2px;
+}
