@@ -7989,48 +7989,27 @@ Content-Type: application/json
 
 
 /* =====================================================================
- * bak81: Touch-only Desktop Pull-to-Refresh (blue-yellow-blue spring bar)
+ * bak95: Touch-only Desktop Pull-to-Refresh (slingshot -> ball launch)
  * Strictly ignores mouse wheel scrolling.
  * ===================================================================== */
 (function initDesktopTouchPtr() {
   const wrap = document.getElementById("deskPtrWrap");
-  const bar = document.getElementById("deskPtrBar");
-  if (!wrap || !bar) return;
-  let startY = 0;
-  let pulling = false;
-  let triggered = false;
-  const THRESHOLD = 84;
+  if (wrap) wrap.classList.add("is-slingshot-managed");
+  if (!window.StudioCore || typeof window.StudioCore.createSlingshotPtr !== "function") return;
 
-  window.addEventListener("touchstart", (e) => {
-    if (window.scrollY > 0 || !e.touches || e.touches.length !== 1) return;
-    if (document.querySelector(".modal-backdrop:not(.hidden), .wb-modal-backdrop:not(.hidden)")) return;
-    startY = e.touches[0].clientY;
-    pulling = true;
-    triggered = false;
-  }, { passive: true });
-
-  window.addEventListener("touchmove", (e) => {
-    if (!pulling || !e.touches || e.touches.length !== 1) return;
-    const dy = e.touches[0].clientY - startY;
-    if (dy <= 6 || window.scrollY > 0) {
-      wrap.classList.remove("is-pulling", "is-ready");
-      bar.style.transform = "scaleX(0)";
-      return;
-    }
-    const pct = Math.min(1, dy / THRESHOLD);
-    wrap.classList.add("is-pulling");
-    wrap.classList.toggle("is-ready", pct >= 1);
-    bar.style.transform = `scaleX(${pct.toFixed(3)})`;
-    triggered = pct >= 1;
-  }, { passive: true });
-
-  const endPull = () => {
-    if (!pulling) return;
-    pulling = false;
-    wrap.classList.remove("is-pulling", "is-ready");
-    bar.style.transform = "scaleX(0)";
-    if (triggered) {
-      triggered = false;
+  const ptr = window.StudioCore.createSlingshotPtr({
+    threshold: 88,
+    slop: 8,
+    maxSag: 38,
+    gradientId: "deskPtrSlingshotGrad",
+    getTopOffset: () => 2,
+    isBlocked: (target) => {
+      if (document.querySelector(".modal-backdrop.open, .wb-modal-backdrop:not(.hidden)")) return true;
+      if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) return true;
+      return false;
+    },
+    reloadDelayMs: 0,
+    onRefresh: () => {
       if (typeof DriveSync !== "undefined" && typeof DriveSync.syncNow === "function") {
         DriveSync.syncNow();
       }
@@ -8038,7 +8017,7 @@ Content-Type: application/json
         NewsTicker.fetch(true);
       }
     }
-  };
-  window.addEventListener("touchend", endPull, { passive: true });
-  window.addEventListener("touchcancel", endPull, { passive: true });
+  });
+
+  window.__deskPtrDebug = ptr;
 })();
