@@ -1,9 +1,9 @@
 {
-  "version": "2027-01-01T21:15:00Z",
-  "build": "bak83",
+  "version": "2027-01-01T21:30:00Z",
+  "build": "bak84",
   "apps": {
-    "desktop": "bak83",
+    "desktop": "bak84",
     "go": "bak82"
   },
-  "notes": "bak83: Desktop Day mode styled like STUDIO Go Night mode (midnight-blue wash -> #000000, dark cards, glowing blue/yellow accents), Night mode ultra toned-down matte AMOLED, studio-logo.png?v=83 cache-buster"
+  "notes": "bak84: Ultra-dark zero-glare Desktop Night mode (#06070a cards, #080a0f inner rows, pure #000000 wells, softer #d4dae4 ink, muted accents)"
 }
