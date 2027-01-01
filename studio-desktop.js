@@ -4693,6 +4693,8 @@ Content-Type: application/json
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
+        headerPinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.headerPinnedIds)) ? WhiteboardSheet.headerPinnedIds.slice(0, 3) : [],
+        bubblePinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.bubblePinnedIds)) ? WhiteboardSheet.bubblePinnedIds.slice(0, 3) : [],
         pinnedStickies: (typeof PinnedStickies !== "undefined" && PinnedStickies.getPayload()) || [],
         privateFeedUrl: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrl === "function") ? NewsTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrlUpdatedAt === "function") ? NewsTicker.getPrivateFeedUrlUpdatedAt() : "",
@@ -4758,6 +4760,9 @@ Content-Type: application/json
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.keptStickies) && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemoteKept(remoteParsed.keptStickies, state.deletedIds);
+          }
+          if (!Array.isArray(remoteParsed) && typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.mergeRemotePins === "function") {
+            WhiteboardSheet.mergeRemotePins(remoteParsed.headerPinnedIds, remoteParsed.bubblePinnedIds);
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.pinnedStickies) && typeof PinnedStickies !== "undefined") {
             PinnedStickies.mergeRemote(remoteParsed.pinnedStickies, state.deletedIds);
@@ -6149,10 +6154,17 @@ Content-Type: application/json
   const WhiteboardSheet = {
     STORAGE_KEY: "studio_whiteboard_v1",
     KEPT_STORAGE_KEY: "studio_kept_stickies_v1",
+    HEADER_PIN_KEY: "studio_header_pinned_ids_v1",
+    BUBBLE_PIN_KEY: "studio_bubble_pinned_ids_v1",
     DAY_MS: 24 * 60 * 60 * 1000,
     WARN_MS: 60 * 60 * 1000,
     data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 },
     keptStickies: [],
+    headerPinnedIds: [],
+    bubblePinnedIds: [],
+    _swapCandidateId: null,
+    _swapTarget: null,
+    _summaryInFlight: {},
     activeKeptId: null,
     _saveTimer: null,
     _isDirty: false,
@@ -6235,7 +6247,19 @@ Content-Type: application/json
       const legacyText = String((this.data && this.data.text) || "").trim();
       const legacyExp = this.parseTs(this.data && this.data.expiresAt);
       const legacyExpired = Boolean(this.data && !this.data.keep && legacyExp > 0 && Date.now() >= legacyExp);
-      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      try {
+        const rawHP = localStorage.getItem(this.HEADER_PIN_KEY);
+        if (rawHP && window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function") {
+          this.headerPinnedIds = window.StudioCore.normalizePinnedIds(JSON.parse(rawHP), this.keptStickies, window.StudioCore.MAX_PINNED_STICKIES || 3);
+        }
+      } catch {}
+      try {
+        const rawBP = localStorage.getItem(this.BUBBLE_PIN_KEY);
+        if (rawBP && window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function") {
+          this.bubblePinnedIds = window.StudioCore.normalizePinnedIds(JSON.parse(rawBP), this.keptStickies, window.StudioCore.MAX_PINNED_STICKIES || 3);
+        }
+      } catch {}
+      const cap = (window.StudioCore && (window.StudioCore.MAX_SAVED_STICKIES || window.StudioCore.MAX_KEPT_STICKIES)) || 256;
       if (legacyText && !legacyExpired && Array.isArray(this.keptStickies) && this.keptStickies.length < cap) {
         const alreadyExists = this.keptStickies.some(k => String(k.text || "").trim() === legacyText);
         if (!alreadyExists) {
@@ -6264,10 +6288,19 @@ Content-Type: application/json
     },
     persist(scheduleSync = true) {
       try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data)); } catch {}
+      const maxPin = (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3;
+      if (window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function") {
+        this.headerPinnedIds = window.StudioCore.normalizePinnedIds(this.headerPinnedIds, this.keptStickies, maxPin);
+        this.bubblePinnedIds = window.StudioCore.normalizePinnedIds(this.bubblePinnedIds, this.keptStickies, maxPin);
+      }
       try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies || [])); } catch {}
+      try { localStorage.setItem(this.HEADER_PIN_KEY, JSON.stringify(this.headerPinnedIds || [])); } catch {}
+      try { localStorage.setItem(this.BUBBLE_PIN_KEY, JSON.stringify(this.bubblePinnedIds || [])); } catch {}
       if (typeof state === "object" && state) {
         state.whiteboard = { ...this.data };
         state.keptStickies = Array.isArray(this.keptStickies) ? this.keptStickies.map(k => ({ ...k })) : [];
+        state.headerPinnedIds = Array.isArray(this.headerPinnedIds) ? this.headerPinnedIds.slice() : [];
+        state.bubblePinnedIds = Array.isArray(this.bubblePinnedIds) ? this.bubblePinnedIds.slice() : [];
       }
       if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
         DriveSync.schedulePush();
@@ -6306,20 +6339,241 @@ Content-Type: application/json
       }
       return changed;
     },
+    mergeRemotePins(remoteHeaderPins, remoteBubblePins) {
+      const maxPin = (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3;
+      const norm = window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function"
+        ? window.StudioCore.normalizePinnedIds
+        : (a) => (Array.isArray(a) ? a.slice(0, maxPin) : []);
+      let changed = false;
+      if (Array.isArray(remoteHeaderPins)) {
+        const nextH = norm(remoteHeaderPins, this.keptStickies, maxPin);
+        if (JSON.stringify(nextH) !== JSON.stringify(this.headerPinnedIds)) {
+          this.headerPinnedIds = nextH;
+          changed = true;
+        }
+      }
+      if (Array.isArray(remoteBubblePins)) {
+        const nextB = norm(remoteBubblePins, this.keptStickies, maxPin);
+        if (JSON.stringify(nextB) !== JSON.stringify(this.bubblePinnedIds)) {
+          this.bubblePinnedIds = nextB;
+          changed = true;
+        }
+      }
+      if (changed) {
+        this.persist(false);
+        this.renderHeaderStickies();
+        this.renderBubbleStickies();
+        if (this.isOpen()) this.syncModalUI(false);
+      }
+      return changed;
+    },
+    getPinnedItems(ids) {
+      if (!Array.isArray(ids) || !Array.isArray(this.keptStickies)) return [];
+      const byId = new Map(this.keptStickies.map(k => [k.id, k]));
+      return ids.map(id => byId.get(id)).filter(Boolean).slice(0, (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3);
+    },
+    reorderStickies(orderedIds) {
+      if (!Array.isArray(orderedIds) || !orderedIds.length) return;
+      if (window.StudioCore && typeof window.StudioCore.reorderStickiesByIds === "function") {
+        this.keptStickies = window.StudioCore.reorderStickiesByIds(this.keptStickies, orderedIds);
+        this.persist(true);
+        this.renderKeptRow();
+        this.renderHeaderStickies();
+        this.renderBubbleStickies();
+      }
+    },
+    requestSummary(id, text) {
+      const clean = String(text || "").trim();
+      if (!id || !clean) return;
+      const target = this.keptStickies.find(k => k.id === id);
+      if (target && window.StudioCore && typeof window.StudioCore.buildLocalStickySummary === "function") {
+        target.summary = window.StudioCore.buildLocalStickySummary(clean);
+      }
+      const feedUrl = (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrl === "function")
+        ? String(NewsTicker.getPrivateFeedUrl() || "").trim()
+        : "";
+      if (!feedUrl || this._summaryInFlight[id] === clean) return;
+      this._summaryInFlight[id] = clean;
+      fetch(feedUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ mode: "summarize", text: clean.slice(0, 168) })
+      }).then(r => r.ok ? r.json() : null).then(res => {
+        if (!res || !res.summary) return;
+        const t = this.keptStickies.find(k => k.id === id);
+        if (!t || String(t.text || "").trim() !== clean) return;
+        t.summary = String(res.summary).trim().slice(0, 48);
+        this.persist(false);
+        this.renderKeptRow();
+        this.renderHeaderStickies();
+        this.renderBubbleStickies();
+      }).catch(() => {}).finally(() => {
+        if (this._summaryInFlight[id] === clean) delete this._summaryInFlight[id];
+      });
+    },
+    cancelSwapMode() {
+      this._swapCandidateId = null;
+      this._swapTarget = null;
+      const banner = document.getElementById("deskSwapBanner");
+      if (banner) banner.classList.add("hidden");
+      this.renderHeaderStickies();
+      this.renderBubbleStickies();
+    },
+    _ensureActiveStickyId() {
+      if (this.activeKeptId && this.keptStickies.some(k => k.id === this.activeKeptId)) {
+        return this.activeKeptId;
+      }
+      const ta = document.getElementById("wbTextarea");
+      const raw = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "").slice(0, 168);
+      if (!raw.trim()) return null;
+      this.saveNote(raw, this.data.keep);
+      return this.activeKeptId;
+    },
+    togglePinHeader() {
+      const id = this._ensureActiveStickyId();
+      if (!id) {
+        if (typeof showToast === "function") showToast("Write a sticky first to pin it.");
+        return;
+      }
+      const maxPin = (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3;
+      const idx = this.headerPinnedIds.indexOf(id);
+      if (idx >= 0) {
+        this.headerPinnedIds.splice(idx, 1);
+        this.persist(true);
+        this.renderHeaderStickies();
+        this.syncModalUI(false);
+        if (typeof showToast === "function") showToast("Unpinned from header.");
+        return;
+      }
+      if (this.headerPinnedIds.length < maxPin) {
+        this.headerPinnedIds.push(id);
+        this.persist(true);
+        this.renderHeaderStickies();
+        this.syncModalUI(false);
+        if (typeof showToast === "function") showToast("Pinned to header.");
+        return;
+      }
+      this._swapCandidateId = id;
+      this._swapTarget = "header";
+      this.close();
+      const banner = document.getElementById("deskSwapBanner");
+      if (banner) banner.classList.remove("hidden");
+      this.renderHeaderStickies();
+    },
+    togglePinBubble() {
+      const id = this._ensureActiveStickyId();
+      if (!id) {
+        if (typeof showToast === "function") showToast("Write a sticky first to pin it.");
+        return;
+      }
+      const maxPin = (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3;
+      const idx = this.bubblePinnedIds.indexOf(id);
+      if (idx >= 0) {
+        this.bubblePinnedIds.splice(idx, 1);
+        this.persist(true);
+        this.renderBubbleStickies();
+        this.syncModalUI(false);
+        if (typeof showToast === "function") showToast("Unpinned from Bubble mode.");
+        return;
+      }
+      if (this.bubblePinnedIds.length < maxPin) {
+        this.bubblePinnedIds.push(id);
+        this.persist(true);
+        this.renderBubbleStickies();
+        this.syncModalUI(false);
+        if (typeof showToast === "function") showToast("Pinned to Bubble mode.");
+        return;
+      }
+      this.bubblePinnedIds.shift();
+      this.bubblePinnedIds.push(id);
+      this.persist(true);
+      this.renderBubbleStickies();
+      this.syncModalUI(false);
+      if (typeof showToast === "function") showToast("Swapped oldest Bubble sticky.");
+    },
+    renderHeaderStickies() {
+      const host = document.getElementById("desktopHeaderStickies");
+      if (!host || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
+      const pinned = this.getPinnedItems(this.headerPinnedIds);
+      const isSwapping = Boolean(this._swapCandidateId && this._swapTarget === "header");
+      host.classList.toggle("hidden", pinned.length === 0);
+      if (!pinned.length) {
+        host.innerHTML = "";
+        return;
+      }
+      window.StudioCore.renderKeptStickiesRow(host, pinned, this.activeKeptId, (item, btnEl) => {
+        if (isSwapping && this._swapCandidateId) {
+          const dropId = item.id;
+          const nextId = this._swapCandidateId;
+          const finishSwap = () => {
+            const idx = this.headerPinnedIds.indexOf(dropId);
+            if (idx >= 0) this.headerPinnedIds[idx] = nextId;
+            else this.headerPinnedIds = [...this.headerPinnedIds.filter(x => x !== dropId), nextId].slice(0, 3);
+            this._swapCandidateId = null;
+            this._swapTarget = null;
+            const banner = document.getElementById("deskSwapBanner");
+            if (banner) banner.classList.add("hidden");
+            this.persist(true);
+            this.renderHeaderStickies();
+            if (typeof showToast === "function") showToast("Swapped header sticky.");
+          };
+          if (btnEl && typeof window.StudioCore.animateStickyFallOff === "function") {
+            window.StudioCore.animateStickyFallOff(btnEl, finishSwap);
+          } else {
+            finishSwap();
+          }
+          return;
+        }
+        this.loadKeptSticky(item);
+        this.open();
+      }, {
+        maxCap: 3,
+        isDesktop: true,
+        showNewButton: false,
+        isSwapping,
+        onReorder: (orderedIds) => {
+          this.headerPinnedIds = orderedIds.slice(0, 3);
+          this.persist(true);
+          this.renderHeaderStickies();
+        }
+      });
+    },
+    renderBubbleStickies() {
+      const host = document.getElementById("bubbleStickyStack");
+      if (!host || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
+      const pinned = this.getPinnedItems(this.bubblePinnedIds);
+      host.classList.toggle("hidden", pinned.length === 0);
+      if (!pinned.length) {
+        host.innerHTML = "";
+        return;
+      }
+      window.StudioCore.renderKeptStickiesRow(host, pinned, null, (item) => {
+        this.loadKeptSticky(item);
+        this.open();
+      }, {
+        maxCap: 3,
+        isDesktop: true,
+        showNewButton: false
+      });
+    },
     renderKeptRow() {
       this.pruneExpiredStickies(true);
+      this.renderHeaderStickies();
+      this.renderBubbleStickies();
       const row = document.getElementById("wbKeptRow");
       if (!row || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
       const ta = document.getElementById("wbTextarea");
       const hasDraftText = Boolean((ta && String(ta.value || "").trim().length > 0) || this.hasText());
       const showNew = Boolean(this.activeKeptId || hasDraftText);
+      const maxSaved = (window.StudioCore && window.StudioCore.MAX_SAVED_STICKIES) || 256;
       window.StudioCore.renderKeptStickiesRow(row, this.keptStickies, this.activeKeptId, (item) => {
         this.loadKeptSticky(item);
       }, {
-        maxCap: window.StudioCore.MAX_KEPT_STICKIES_DESKTOP,
+        maxCap: maxSaved,
         isDesktop: true,
         showNewButton: showNew,
         onNew: () => this.startNewSticky(),
+        onReorder: (orderedIds) => this.reorderStickies(orderedIds),
         onPinOut: (item, dropPos) => {
           if (typeof PinnedStickies !== "undefined" && typeof PinnedStickies.addDuplicate === "function") {
             PinnedStickies.addDuplicate(item, dropPos);
@@ -6485,15 +6739,25 @@ Content-Type: application/json
       if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
       if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
       if (bKeep) {
-        const maxKept = window.StudioCore.MAX_KEPT_STICKIES_DESKTOP;
-        const isFull = Array.isArray(this.keptStickies) && this.keptStickies.length >= maxKept && !this.activeKeptId;
         const tfGroup = document.getElementById("wbTimeframeGroup");
-        if (tfGroup) tfGroup.classList.toggle("is-max-full", isFull);
-        bKeep.classList.toggle("is-hidden-full", isFull);
-        bKeep.hidden = isFull;
-        bKeep.disabled = isFull;
-        bKeep.setAttribute("aria-hidden", isFull ? "true" : "false");
-        bKeep.classList.toggle("is-active", Boolean(this.data.keep && (this.activeKeptId || !isFull)));
+        if (tfGroup) tfGroup.classList.remove("is-max-full");
+        bKeep.classList.remove("is-hidden-full");
+        bKeep.hidden = false;
+        bKeep.disabled = false;
+        bKeep.setAttribute("aria-hidden", "false");
+        bKeep.classList.toggle("is-active", Boolean(this.data.keep));
+      }
+      const pinHdrBtn = document.getElementById("wbPinHeaderBtn");
+      if (pinHdrBtn) {
+        const isPinH = Boolean(this.activeKeptId && this.headerPinnedIds.includes(this.activeKeptId));
+        pinHdrBtn.classList.toggle("is-pinned", isPinH);
+        pinHdrBtn.setAttribute("aria-pressed", isPinH ? "true" : "false");
+      }
+      const pinBblBtn = document.getElementById("wbPinBubbleBtn");
+      if (pinBblBtn) {
+        const isPinB = Boolean(this.activeKeptId && this.bubblePinnedIds.includes(this.activeKeptId));
+        pinBblBtn.classList.toggle("is-pinned", isPinB);
+        pinBblBtn.setAttribute("aria-pressed", isPinB ? "true" : "false");
       }
       if (cd) {
         const nextCd = this.data.keep
@@ -6517,7 +6781,7 @@ Content-Type: application/json
       const now = Date.now();
       const hasContent = rawText.trim().length > 0;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
-      const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      const maxKept = (window.StudioCore && (window.StudioCore.MAX_SAVED_STICKIES || window.StudioCore.MAX_KEPT_STICKIES)) || 256;
       if (mode === "keep") {
         if (!hasContent) {
           this.activeKeptId = null;
@@ -6611,7 +6875,7 @@ Content-Type: application/json
       const hasContent = text.trim().length > 0;
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
-      const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      const maxKept = (window.StudioCore && (window.StudioCore.MAX_SAVED_STICKIES || window.StudioCore.MAX_KEPT_STICKIES)) || 256;
       if (this.activeKeptId) {
         const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
         const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
@@ -7120,6 +7384,8 @@ Content-Type: application/json
       if (this.activeKeptId) {
         const oldId = this.activeKeptId;
         this.keptStickies = this.keptStickies.filter(k => k.id !== oldId);
+        this.headerPinnedIds = this.headerPinnedIds.filter(x => x !== oldId);
+        this.bubblePinnedIds = this.bubblePinnedIds.filter(x => x !== oldId);
         this.recordTombstone(oldId);
         this.activeKeptId = null;
       }
@@ -7163,6 +7429,8 @@ Content-Type: application/json
     init() {
       this.load();
       this.renderButton();
+      this.renderHeaderStickies();
+      this.renderBubbleStickies();
       const dock = document.getElementById("cornerFabDock");
       if (dock) {
         dock.addEventListener("pointerenter", () => {
@@ -7200,6 +7468,9 @@ Content-Type: application/json
       document.getElementById("wbMode24h")?.addEventListener("click", () => this.setTimeframe(24));
       document.getElementById("wbModeKeep")?.addEventListener("click", () => this.setTimeframe("keep"));
       document.getElementById("wbClearBtn")?.addEventListener("click", () => this.clear());
+      document.getElementById("wbPinHeaderBtn")?.addEventListener("click", () => this.togglePinHeader());
+      document.getElementById("wbPinBubbleBtn")?.addEventListener("click", () => this.togglePinBubble());
+      document.getElementById("deskSwapCancelBtn")?.addEventListener("click", () => this.cancelSwapMode());
       document.getElementById("wbMicBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.toggleDictation(); });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
@@ -7685,4 +7956,60 @@ Content-Type: application/json
   window.openTasksFullscreen = openFs;
   window.closeTasksFullscreen = closeFs;
   window.renderTasksFullscreen = render;
+})();
+
+
+/* =====================================================================
+ * bak81: Touch-only Desktop Pull-to-Refresh (blue-yellow-blue spring bar)
+ * Strictly ignores mouse wheel scrolling.
+ * ===================================================================== */
+(function initDesktopTouchPtr() {
+  const wrap = document.getElementById("deskPtrWrap");
+  const bar = document.getElementById("deskPtrBar");
+  if (!wrap || !bar) return;
+  let startY = 0;
+  let pulling = false;
+  let triggered = false;
+  const THRESHOLD = 84;
+
+  window.addEventListener("touchstart", (e) => {
+    if (window.scrollY > 0 || !e.touches || e.touches.length !== 1) return;
+    if (document.querySelector(".modal-backdrop:not(.hidden), .wb-modal-backdrop:not(.hidden)")) return;
+    startY = e.touches[0].clientY;
+    pulling = true;
+    triggered = false;
+  }, { passive: true });
+
+  window.addEventListener("touchmove", (e) => {
+    if (!pulling || !e.touches || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy <= 6 || window.scrollY > 0) {
+      wrap.classList.remove("is-pulling", "is-ready");
+      bar.style.transform = "scaleX(0)";
+      return;
+    }
+    const pct = Math.min(1, dy / THRESHOLD);
+    wrap.classList.add("is-pulling");
+    wrap.classList.toggle("is-ready", pct >= 1);
+    bar.style.transform = `scaleX(${pct.toFixed(3)})`;
+    triggered = pct >= 1;
+  }, { passive: true });
+
+  const endPull = () => {
+    if (!pulling) return;
+    pulling = false;
+    wrap.classList.remove("is-pulling", "is-ready");
+    bar.style.transform = "scaleX(0)";
+    if (triggered) {
+      triggered = false;
+      if (typeof DriveSync !== "undefined" && typeof DriveSync.syncNow === "function") {
+        DriveSync.syncNow();
+      }
+      if (typeof NewsTicker !== "undefined" && typeof NewsTicker.fetch === "function") {
+        NewsTicker.fetch(true);
+      }
+    }
+  };
+  window.addEventListener("touchend", endPull, { passive: true });
+  window.addEventListener("touchcancel", endPull, { passive: true });
 })();
