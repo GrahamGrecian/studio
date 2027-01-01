@@ -4900,8 +4900,8 @@
   }
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=73">
-  <script src="./studio-shared.js?v=72"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:00:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script src="./studio-shared.js?v=74"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:05:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -5180,9 +5180,9 @@
     <div class="sync-modal go-wb-modal">
       <div class="go-wb-meta-row">
         <span id="wbCountdown">Auto-clears in 24h</span>
-        <span id="wbCharCount">0/160</span>
+        <span id="wbCharCount">0/168</span>
       </div>
-      <textarea class="go-wb-textarea" id="wbTextarea" maxlength="160" placeholder="New note..." aria-label="Sticky note text"></textarea>
+      <textarea class="go-wb-textarea" id="wbTextarea" maxlength="168" placeholder="New note..." aria-label="Sticky note text"></textarea>
       <div class="go-wb-actions-row">
         <div class="go-wb-keep-toggle" id="wbTimeframeGroup" role="group" aria-label="Note expiration">
           <button type="button" class="go-wb-keep-opt" id="wbMode2h" data-wb-hours="2">2h</button>
@@ -7865,7 +7865,7 @@ Content-Type: application/json
     }
   };
   /* =====================================================================
-   * WhiteboardSheet — Single-slot 160-char ephemeral sticky note (24h / Keep)
+   * WhiteboardSheet — Single-slot 168-char ephemeral sticky note (24h / Keep)
    * ===================================================================== */
   const WhiteboardSheet = {
     STORAGE_KEY: "studio_go_whiteboard_v1",
@@ -7983,7 +7983,7 @@ Content-Type: application/json
       return changed;
     },
     getVisibleKept() {
-      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 10;
+      const cap = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
       return Array.isArray(this.keptStickies) ? this.keptStickies.slice(0, cap) : [];
     },
     renderKeptRow() {
@@ -8132,7 +8132,7 @@ Content-Type: application/json
       const canWriteTa = Boolean(ta && (allowOverwriteTextarea || !this.isActivelyEditing()));
       if (canWriteTa && ta.value !== this.data.text) ta.value = this.data.text;
       const len = (ta ? ta.value : this.data.text).length;
-      const nextCnt = `${len}/160`;
+      const nextCnt = `${len}/168`;
       if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       if (b2) b2.classList.toggle("is-active", !this.data.keep && dur === 2);
@@ -8321,7 +8321,7 @@ Content-Type: application/json
       const seq = ++this._aiSeq;
       this.setAiStatus("Polishing\u2026");
       try {
-        const out = await window.StudioCore.postStudioAi(endpoint, { mode: "polish", text: window.StudioCore.clampText(rawText, 160), maxChars: 160 });
+        const out = await window.StudioCore.postStudioAi(endpoint, { mode: "polish", text: window.StudioCore.clampText(rawText, 168), maxChars: 168 });
         if (this._aiSeq !== seq || (this._inputRev || 0) !== inputStamp) return;
         if (!out.ok) {
           if (!out.skipped) if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO polish unavailable (${out.error}) \u2014 kept live note.`);
@@ -8334,7 +8334,7 @@ Content-Type: application/json
         this._lastInputMs = Date.now(); this._inputRev = (this._inputRev || 0) + 1;
         if (this.data && typeof this.data === "object") this.data.updatedAt = this._lastInputMs;
         const cnt = document.getElementById("wbCharCount");
-        const nextCnt = `${nextText.length}/160`;
+        const nextCnt = `${nextText.length}/168`;
         if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
         if (this._saveTimer) clearTimeout(this._saveTimer);
         this.saveNote(nextText);
@@ -8350,7 +8350,7 @@ Content-Type: application/json
       try {
         const audioBase64 = await window.StudioCore.blobToBase64(blob);
         if (this._aiSeq !== seq || (this._inputRev || 0) !== inputStamp) return;
-        const out = await window.StudioCore.postStudioAi(endpoint, { mode: "transcribe", audioBase64, mimeType, maxChars: 160 });
+        const out = await window.StudioCore.postStudioAi(endpoint, { mode: "transcribe", audioBase64, mimeType, maxChars: 168 });
         if (this._aiSeq !== seq || (this._inputRev || 0) !== inputStamp) return;
         if (!out.ok) {
           if (!out.skipped) if (typeof UI !== "undefined" && UI.toast) UI.toast(`STUDIO transcription unavailable (${out.error}) \u2014 kept live note.`);
@@ -8363,7 +8363,7 @@ Content-Type: application/json
         this._lastInputMs = Date.now(); this._inputRev = (this._inputRev || 0) + 1;
         if (this.data && typeof this.data === "object") this.data.updatedAt = this._lastInputMs;
         const cnt = document.getElementById("wbCharCount");
-        const nextCnt = `${nextText.length}/160`;
+        const nextCnt = `${nextText.length}/168`;
         if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
         if (this._saveTimer) clearTimeout(this._saveTimer);
         this.saveNote(nextText);
@@ -8622,7 +8622,7 @@ Content-Type: application/json
           this._lastInputMs = Date.now(); this._inputRev = (this._inputRev || 0) + 1;
           if (this.data && typeof this.data === "object") this.data.updatedAt = this._lastInputMs;
           const cnt = document.getElementById("wbCharCount");
-          const nextCnt = `${combined.length}/160`;
+          const nextCnt = `${combined.length}/168`;
           if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
           if (this._saveTimer) clearTimeout(this._saveTimer);
           this._saveTimer = setTimeout(() => { this.saveNote(combined); }, 350);
@@ -8738,7 +8738,7 @@ Content-Type: application/json
             this.data.updatedAt = this._lastInputMs;
           }
           const cnt = document.getElementById("wbCharCount");
-          if (cnt) cnt.textContent = `${ta.value.length}/160`;
+          if (cnt) cnt.textContent = `${ta.value.length}/168`;
           if (this._saveTimer) clearTimeout(this._saveTimer);
           this._saveTimer = setTimeout(() => { this.saveNote(ta.value); }, 350);
         });
