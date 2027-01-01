@@ -1984,3 +1984,27 @@ html:not([data-theme="day"]) .studio-wb-pin-btn.is-pinned {
   background: linear-gradient(90deg, #2563eb 0%, #facc15 50%, #2563eb 100%);
   border-radius: 0 0 4px 4px;
 }
+
+/* Tactile icon/button feedback (replaces routine confirmation toasts) */
+@keyframes studioTactilePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+.studio-tactile-pop {
+  animation: studioTactilePop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.studio-copy-flash {
+  border-color: #10b981 !important;
+  color: #10b981 !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25) !important;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-theme="dark"] .studio-copy-flash,
+body.theme-night .studio-copy-flash {
+  border-color: #34d399 !important;
+  color: #34d399 !important;
+  background: rgba(52, 211, 153, 0.16) !important;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28) !important;
+}
