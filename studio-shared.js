@@ -716,6 +716,21 @@
     return MAX_KEPT_STICKIES;
   }
 
+  function formatCalendarDateLabel(dateKey, nowDate) {
+    if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return dateKey || "";
+    const parts = dateKey.split("-").map(Number);
+    const target = new Date(parts[0], parts[1] - 1, parts[2]);
+    const now = nowDate instanceof Date ? nowDate : new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000);
+    const md = target.toLocaleDateString([], { month: "short", day: "numeric" });
+    if (diffDays === 0) return `Today · ${md}`;
+    if (diffDays === 1) return `Tomorrow · ${md}`;
+    if (diffDays === -1) return `Yesterday · ${md}`;
+    const wd = target.toLocaleDateString([], { weekday: "short" });
+    return `${wd}, ${md}`;
+  }
+
   function formatStickyShortTime(ts, nowMs) {
     const t = parseTs(ts);
     if (!t) return "";
@@ -1516,6 +1531,7 @@
     LOGO_SRC,
     MAX_KEPT_STICKIES,
     getKeptCap,
+    formatCalendarDateLabel,
     formatStickyShortTime,
     formatStickyTimestamps,
     formatStickyTileTimer,
