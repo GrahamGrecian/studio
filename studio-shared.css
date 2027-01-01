@@ -2009,7 +2009,7 @@ body.theme-night .studio-copy-flash {
   box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.28) !important;
 }
 
-/* ── bak98: Condense-and-Launch Pull-to-Refresh (straight bar -> dot -> pull down -> launch up) ── */
+/* ── bak99: Stiff-Elastic Condense-and-Launch Pull-to-Refresh (straight bar -> dot -> pull down -> launch up) ── */
 .studio-ptr-overlay {
   position: fixed;
   top: var(--ptr-top, 0px);
@@ -2028,13 +2028,14 @@ body.theme-night .studio-copy-flash {
 .studio-ptr-overlay.is-launching,
 .studio-ptr-overlay.is-canceling {
   opacity: 1;
+  transition: none;
 }
 .studio-ptr-bar {
   position: absolute;
   left: 50%;
   top: 10px;
-  width: var(--ptr-bar-w, 80%);
-  height: var(--ptr-bar-h, 4.5px);
+  width: var(--ptr-bar-w, 92%);
+  height: var(--ptr-bar-h, 5px);
   border-radius: 999px;
   opacity: var(--ptr-bar-opacity, 1);
   transform: translate3d(-50%, -50%, 0);
