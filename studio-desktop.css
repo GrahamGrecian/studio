@@ -6589,14 +6589,35 @@ html[data-theme="day"] .desk-cal-close-btn {
   color: #f2f5fa !important;
 }
 
-/* --- Desktop Night Mode (ultra toned-down matte AMOLED) --- */
+/* --- Desktop Night Mode (bak84: Ultra-dark zero-glare AMOLED) --- */
+html[data-theme="night"],
+html:not([data-theme="day"]) {
+  --bg: #000000;
+  --bg-elev: #050608;
+  --bg-card: #06070a;
+  --bg-card-hover: #0a0c11;
+  --bg-input: #000000;
+  --surface: #050608;
+  --surface-2: #080a0f;
+  --border: rgba(255, 255, 255, 0.065);
+  --border-strong: rgba(255, 255, 255, 0.11);
+  --text: #d4dae4;
+  --text-muted: #8e98aa;
+  --text-dim: #5e6778;
+  --accent: #3b6fc2;
+  --accent-bright: #6f9de0;
+  --amber: #c7a238;
+  --amber-bright: #d9b64c;
+  --shadow-elev: 0 4px 16px rgba(0, 0, 0, 0.72);
+  --shadow-modal: 0 18px 48px rgba(0, 0, 0, 0.92);
+}
 html[data-theme="night"],
 html[data-theme="night"] body,
 html:not([data-theme="day"]),
 html:not([data-theme="day"]) body {
   background-color: #000000 !important;
   background-image: none !important;
-  color: #e4e8f0 !important;
+  color: #d4dae4 !important;
 }
 html[data-theme="night"] body::before,
 html:not([data-theme="day"]) body::before {
@@ -6605,17 +6626,17 @@ html:not([data-theme="day"]) body::before {
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.048) 1px, transparent 1.1px) !important;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.04) 0.95px, transparent 1.05px) !important;
   background-size: 21px 21px !important;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0.06) 100%) !important;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0.06) 100%) !important;
-  opacity: 0.72 !important;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.48) 0%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0.03) 100%) !important;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.48) 0%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0.03) 100%) !important;
+  opacity: 0.55 !important;
 }
 html[data-theme="night"] .news-ticker-sticky-wrap,
 html:not([data-theme="day"]) .news-ticker-sticky-wrap {
   background: #000000 !important;
   box-shadow: none !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055) !important;
 }
 html[data-theme="night"] .news-ticker-bar,
 html[data-theme="night"] .focus-banner,
@@ -6641,12 +6662,54 @@ html:not([data-theme="day"]) .color-popover,
 html:not([data-theme="day"]) .ticker-popover,
 html:not([data-theme="day"]) .bubble-speech,
 html:not([data-theme="day"]) .wb-modal-card {
-  background-color: #0b0d12 !important;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.035) 1px, transparent 1.05px) !important;
+  background-color: #06070a !important;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.028) 0.95px, transparent 1.05px) !important;
   background-size: 14px 14px !important;
-  color: #e4e8f0 !important;
-  border-color: rgba(255, 255, 255, 0.09) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+  color: #d4dae4 !important;
+  border-color: rgba(255, 255, 255, 0.065) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="night"] #prepSection,
+html:not([data-theme="day"]) #prepSection {
+  border-top: 1px solid rgba(59, 111, 194, 0.34) !important;
+}
+html[data-theme="night"] #goalsSection,
+html:not([data-theme="day"]) #goalsSection {
+  border-top: 1px solid rgba(199, 162, 56, 0.3) !important;
+}
+html[data-theme="night"] .goal-card,
+html[data-theme="night"] .prep-card,
+html[data-theme="night"] .tool-tile,
+html[data-theme="night"] .btn-util,
+html[data-theme="night"] .sync-status-pill,
+html[data-theme="night"] .ticker-restore-chip,
+html[data-theme="night"] .corner-fab-dock .bubble-fab,
+html[data-theme="night"] .corner-fab-dock .theme-toggle-btn,
+html[data-theme="night"] .desk-cal-close-btn,
+html:not([data-theme="day"]) .goal-card,
+html:not([data-theme="day"]) .prep-card,
+html:not([data-theme="day"]) .tool-tile,
+html:not([data-theme="day"]) .btn-util,
+html:not([data-theme="day"]) .sync-status-pill,
+html:not([data-theme="day"]) .ticker-restore-chip,
+html:not([data-theme="day"]) .corner-fab-dock .bubble-fab,
+html:not([data-theme="day"]) .corner-fab-dock .theme-toggle-btn,
+html:not([data-theme="day"]) .desk-cal-close-btn {
+  background-color: #080a0f !important;
+  background-image: none !important;
+  color: #d4dae4 !important;
+  border-color: rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .goal-card:hover,
+html[data-theme="night"] .prep-card:hover,
+html[data-theme="night"] .tool-tile:hover,
+html[data-theme="night"] .btn-util:hover,
+html:not([data-theme="day"]) .goal-card:hover,
+html:not([data-theme="day"]) .prep-card:hover,
+html:not([data-theme="day"]) .tool-tile:hover,
+html:not([data-theme="day"]) .btn-util:hover {
+  background-color: #0e1118 !important;
 }
 html[data-theme="night"] .clock-inner-card,
 html[data-theme="night"] .segmented,
@@ -6656,7 +6719,9 @@ html[data-theme="night"] .timer-display,
 html[data-theme="night"] .timer-bar-track,
 html[data-theme="night"] .timer-presets.timer-presets-rail,
 html[data-theme="night"] input[type="text"],
+html[data-theme="night"] input[type="url"],
 html[data-theme="night"] input[type="search"],
+html[data-theme="night"] input[type="number"],
 html[data-theme="night"] textarea:not(.wb-textarea),
 html[data-theme="night"] select,
 html[data-theme="night"] .sched-cal-notice,
@@ -6668,14 +6733,52 @@ html:not([data-theme="day"]) .timer-display,
 html:not([data-theme="day"]) .timer-bar-track,
 html:not([data-theme="day"]) .timer-presets.timer-presets-rail,
 html:not([data-theme="day"]) input[type="text"],
+html:not([data-theme="day"]) input[type="url"],
 html:not([data-theme="day"]) input[type="search"],
+html:not([data-theme="day"]) input[type="number"],
 html:not([data-theme="day"]) textarea:not(.wb-textarea),
 html:not([data-theme="day"]) select,
 html:not([data-theme="day"]) .sched-cal-notice {
   background-color: #000000 !important;
   background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #d4dae4 !important;
   box-shadow: none !important;
+  color-scheme: dark;
+}
+html[data-theme="night"] .live-clock,
+html[data-theme="night"] .timer-display-input,
+html[data-theme="night"] .focus-title,
+html[data-theme="night"] .panel-title,
+html[data-theme="night"] .ticker-item,
+html[data-theme="night"] .ticker-text,
+html[data-theme="night"] .task-text,
+html[data-theme="night"] .prep-title,
+html[data-theme="night"] .tool-name,
+html[data-theme="night"] h1, html[data-theme="night"] h2, html[data-theme="night"] h3,
+html:not([data-theme="day"]) .live-clock,
+html:not([data-theme="day"]) .timer-display-input,
+html:not([data-theme="day"]) .focus-title,
+html:not([data-theme="day"]) .panel-title,
+html:not([data-theme="day"]) .ticker-item,
+html:not([data-theme="day"]) .ticker-text,
+html:not([data-theme="day"]) .task-text,
+html:not([data-theme="day"]) .prep-title,
+html:not([data-theme="day"]) .tool-name,
+html:not([data-theme="day"]) h1, html:not([data-theme="day"]) h2, html:not([data-theme="day"]) h3 {
+  color: #d4dae4 !important;
+}
+html[data-theme="night"] .muted,
+html[data-theme="night"] .sub,
+html[data-theme="night"] .focus-meta,
+html[data-theme="night"] .tools-dock-sub,
+html[data-theme="night"] .panel-sub,
+html:not([data-theme="day"]) .muted,
+html:not([data-theme="day"]) .sub,
+html:not([data-theme="day"]) .focus-meta,
+html:not([data-theme="day"]) .tools-dock-sub,
+html:not([data-theme="day"]) .panel-sub {
+  color: #8e98aa !important;
 }
 html[data-theme="night"] .btn-accent,
 html[data-theme="night"] .corner-fab-btn,
@@ -6687,7 +6790,38 @@ html:not([data-theme="day"]) .phase-pill,
 html:not([data-theme="day"]) .desk-tl-add-pill {
   box-shadow: none !important;
 }
+html[data-theme="night"] .btn-accent,
+html[data-theme="night"] .desk-tl-add-pill,
+html:not([data-theme="day"]) .btn-accent,
+html:not([data-theme="day"]) .desk-tl-add-pill {
+  background: #1f3d70 !important;
+  color: #d4dae4 !important;
+  border-color: rgba(111, 157, 224, 0.25) !important;
+}
+html[data-theme="night"] .phase-pill,
+html:not([data-theme="day"]) .phase-pill {
+  background: #2b2410 !important;
+  color: #d9b64c !important;
+  border-color: rgba(217, 182, 76, 0.28) !important;
+}
+html[data-theme="night"] .header-ring-logo,
+html:not([data-theme="day"]) .header-ring-logo {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  background: #06070a !important;
+  box-shadow: none !important;
+}
 html[data-theme="night"] .bubble-backdrop,
 html:not([data-theme="day"]) .bubble-backdrop {
   background: #000000 !important;
+}
+html[data-theme="night"] .desk-cal-tabs-v81 button.active,
+html[data-theme="night"] .segmented button.active,
+html[data-theme="night"] .seg-slider,
+html:not([data-theme="day"]) .desk-cal-tabs-v81 button.active,
+html:not([data-theme="day"]) .segmented button.active,
+html:not([data-theme="day"]) .seg-slider {
+  background-color: #0e1118 !important;
+  background-image: none !important;
+  color: #d4dae4 !important;
+  box-shadow: none !important;
 }
