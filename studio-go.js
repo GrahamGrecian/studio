@@ -1061,7 +1061,7 @@ Content-Type: application/json
         if (!fileId) {
           // Search for an app-accessible prep.json first
           const q = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
-          const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,webViewLink)&pageSize=5`);
+          const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,webViewLink)&pageSize=10`);
           if (findRes.ok) {
             const findData = await findRes.json();
             if (findData.files && findData.files[0]) {
