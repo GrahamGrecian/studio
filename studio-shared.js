@@ -872,6 +872,22 @@
     } catch {}
   }
 
+  function computeStickyRotation(id, fallbackIdx) {
+    const seed = String(id || `sticky-${fallbackIdx || 0}`);
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seed.length; i++) {
+      h ^= seed.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    h = Math.imul(h ^ (h >>> 16), 2246822507) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+    const sign = (h & 1) === 0 ? -1 : 1;
+    const norm = ((h >>> 1) % 1000) / 1000;
+    const mag = 1.2 + norm * 4.3; // 1.2deg .. 5.5deg
+    return Number((sign * mag).toFixed(2));
+  }
+
   function renderKeptStickiesRow(containerEl, items, activeId, onSelect, options) {
     if (!containerEl) return;
     const opts = options || {};
@@ -916,6 +932,8 @@
       btn.className = "studio-wb-kept-card" + (isActive ? " is-active" : "") + (isDesktopOnly ? " is-desktop-only" : "");
       btn.setAttribute("role", "listitem");
       btn.setAttribute("data-kept-id", item.id);
+      const stickyRot = computeStickyRotation(item.id, idx);
+      btn.style.setProperty("--sticky-rot", `${stickyRot}deg`);
       if (isDesktopOnly) btn.setAttribute("data-desktop-only", "true");
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
       btn.setAttribute("aria-label", isDesktopOnly ? `Kept sticky (Desktop only): ${item.text}` : `Kept sticky: ${item.text}`);
