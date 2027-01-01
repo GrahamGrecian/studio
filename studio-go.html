@@ -15,10 +15,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>STUDIO Go</title>
-<link rel="stylesheet" href="./studio-go.css?v=76">
-  <link rel="stylesheet" href="./studio-shared.css?v=75">
-  <script src="./studio-shared.js?v=75"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:20:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+<link rel="stylesheet" href="./studio-go.css?v=77">
+  <link rel="stylesheet" href="./studio-shared.css?v=77">
+  <script src="./studio-shared.js?v=77"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T19:30:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -186,12 +186,15 @@
       </div>
 
       <div class="go-sched-pane" id="goSchedMainPane">
-        <div class="sched-date-bar">
-          <button type="button" class="sched-chip-btn go-date-arrow" id="btnGoSchedPrev" aria-label="Previous day">&lt;</button>
-          <button type="button" class="sched-chip-btn" id="btnGoSchedToday">Today</button>
-          <button type="button" class="sched-chip-btn" id="btnGoSchedTomorrow">Tomorrow</button>
-          <input type="date" class="sched-date-input" id="goSchedDatePicker" aria-label="Select date">
-          <button type="button" class="sched-chip-btn go-date-arrow" id="btnGoSchedNext" aria-label="Next day">&gt;</button>
+        <div class="studio-date-pill-bar" id="goSchedDateBar">
+          <button type="button" class="studio-date-nav-btn" id="btnGoSchedPrev" aria-label="Previous day">&lt;</button>
+          <div class="studio-date-pill-wrap" id="goSchedDatePillWrap" role="button" tabindex="0" aria-label="Pick date">
+            <span class="studio-date-pill-label" id="goSchedDateLabel">Today</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <input type="date" id="goSchedDatePicker" aria-label="Select date">
+          </div>
+          <button type="button" class="studio-date-today-jump hidden" id="btnGoSchedToday" aria-label="Jump to Today">Today</button>
+          <button type="button" class="studio-date-nav-btn" id="btnGoSchedNext" aria-label="Next day">&gt;</button>
         </div>
 
         <div class="sched-cal-notice" id="goSchedCalNotice" aria-live="polite">
@@ -360,7 +363,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="./studio-go.js?v=76"></script>
+<script src="./studio-go.js?v=77"></script>
 
 </body>
 </html>
