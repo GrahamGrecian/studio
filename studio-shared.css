@@ -1725,3 +1725,26 @@ html:not([data-theme="day"]) .studio-date-today-jump {
   width: 17px !important;
   height: 17px !important;
 }
+
+/* bak78: Homepage sticky wall & long-press drag-to-reorder */
+.go-home-sticky-wall {
+  margin: 0 0 12px 0 !important;
+  padding: 6px 4px 8px 4px !important;
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: flex-start;
+}
+.go-home-sticky-wall.hidden {
+  display: none !important;
+}
+.studio-wb-kept-row.is-reordering {
+  touch-action: none !important;
+  user-select: none !important;
+}
+.studio-wb-kept-card.is-dragging {
+  transform: scale(1.07) rotate(0deg) !important;
+  z-index: 30 !important;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28) !important;
+  transition: transform 0.08s ease !important;
+  cursor: grabbing !important;
+}
