@@ -1,16 +1,16 @@
 {
   "version": "2027-01-02T00:04:00Z",
-  "build": "bak96",
+  "build": "bak98",
   "apps": {
     "desktop": {
-      "build": "bak96",
-      "updatedAt": "2027-01-01T23:16:00Z"
+      "build": "bak98",
+      "updatedAt": "2027-01-01T23:28:00Z"
     },
     "go": {
-      "build": "bak96",
-      "updatedAt": "2027-01-01T23:16:00Z"
+      "build": "bak98",
+      "updatedAt": "2027-01-01T23:28:00Z"
     }
   },
-  "notes": "bak93: Simplified swap banner to centered Cancel-only pill and replaced jerky wiggle/fall-off with calm breathing ring + silky 160ms scale-out/200ms scale-in transition",
-  "updatedAt": "2027-01-01T23:16:00Z"
+  "notes": "bak98: Replaced bowed pull-to-refresh band with straight bar shortening into dot, pulling dot straight down, and shooting upward on release",
+  "updatedAt": "2027-01-01T23:28:00Z"
 }
