@@ -1221,6 +1221,182 @@
     }
   }
 
+  /* ── bak72: Shared Feed Headlines Modal (clickable FEED badge) ── */
+  const FRIENDLY_FEED_HOSTS = {
+    "mail.google.com": "Gmail",
+    "drive.google.com": "Google Drive",
+    "calendar.google.com": "Google Calendar",
+    "docs.google.com": "Google Docs",
+    "sheets.google.com": "Google Sheets",
+    "slides.google.com": "Google Slides",
+    "youtube.com": "YouTube",
+    "youtu.be": "YouTube",
+    "reddit.com": "Reddit",
+    "x.com": "X",
+    "twitter.com": "X"
+  };
+
+  function deriveFeedSource(item) {
+    if (!item) return "";
+    if (typeof item.source === "string" && item.source.trim()) return item.source.trim();
+    const rawUrl = typeof item.url === "string" ? item.url.trim() : "";
+    if (!rawUrl) return "";
+    try {
+      const host = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, "");
+      return FRIENDLY_FEED_HOSTS[host] || host;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function isSafeHttpUrl(url) {
+    if (typeof url !== "string") return false;
+    const t = url.trim();
+    return /^https?:\/\//i.test(t);
+  }
+
+  let _feedModalState = { items: [], activeTag: "ALL", keyBound: false };
+
+  function ensureFeedModalDom() {
+    let backdrop = document.getElementById("studioFeedListBackdrop");
+    if (backdrop) return backdrop;
+    backdrop = document.createElement("div");
+    backdrop.id = "studioFeedListBackdrop";
+    backdrop.className = "studio-feed-backdrop hidden";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-labelledby", "studioFeedModalTitle");
+    backdrop.innerHTML = `
+      <div class="studio-feed-card" id="studioFeedModalCard">
+        <div class="studio-feed-head">
+          <div class="studio-feed-title-wrap">
+            <span class="studio-feed-live-dot" aria-hidden="true"></span>
+            <h2 class="studio-feed-title" id="studioFeedModalTitle">Feed</h2>
+            <span class="studio-feed-count" id="studioFeedCount">0</span>
+          </div>
+          <button type="button" class="studio-feed-close" id="btnCloseStudioFeedModal" aria-label="Close feed headlines" title="Close">×</button>
+        </div>
+        <div class="studio-feed-filters hidden" id="studioFeedFilters" role="tablist" aria-label="Filter feed by tag"></div>
+        <div class="studio-feed-list" id="studioFeedList" role="list"></div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeFeedModal();
+    });
+    backdrop.querySelector("#btnCloseStudioFeedModal")?.addEventListener("click", () => closeFeedModal());
+    backdrop.querySelector("#studioFeedFilters")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-feed-filter-tag]");
+      if (!btn) return;
+      _feedModalState.activeTag = btn.dataset.feedFilterTag || "ALL";
+      renderFeedModalList();
+    });
+    if (!_feedModalState.keyBound) {
+      _feedModalState.keyBound = true;
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && isFeedModalOpen()) closeFeedModal();
+      });
+    }
+    return backdrop;
+  }
+
+  function renderFeedModalList() {
+    const backdrop = ensureFeedModalDom();
+    const listEl = backdrop.querySelector("#studioFeedList");
+    const countEl = backdrop.querySelector("#studioFeedCount");
+    const filtersEl = backdrop.querySelector("#studioFeedFilters");
+    const allItems = _feedModalState.items || [];
+
+    const tags = [];
+    const seen = new Set();
+    for (const h of allItems) {
+      const t = String(h.tag || "NEWS").trim().toUpperCase();
+      if (t && !seen.has(t)) {
+        seen.add(t);
+        tags.push(t);
+      }
+    }
+    if (filtersEl) {
+      if (tags.length >= 2) {
+        filtersEl.classList.remove("hidden");
+        const chips = ["ALL", ...tags];
+        filtersEl.innerHTML = chips.map((t) => {
+          const active = _feedModalState.activeTag === t;
+          const label = t === "ALL" ? "All" : t;
+          return `<button type="button" class="studio-feed-filter-chip${active ? " is-active" : ""}" data-feed-filter-tag="${escapeHtml(t)}" role="tab" aria-selected="${active ? "true" : "false"}">${escapeHtml(label)}</button>`;
+        }).join("");
+      } else {
+        filtersEl.classList.add("hidden");
+        filtersEl.innerHTML = "";
+        _feedModalState.activeTag = "ALL";
+      }
+    }
+
+    const filtered = _feedModalState.activeTag === "ALL"
+      ? allItems
+      : allItems.filter((h) => String(h.tag || "NEWS").trim().toUpperCase() === _feedModalState.activeTag);
+
+    if (countEl) countEl.textContent = String(filtered.length);
+    if (!listEl) return;
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="studio-feed-empty">No headlines loaded yet. Connect Drive or check your Private Feed URL in Sync, then refresh.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((h) => {
+      const tag = String(h.tag || "NEWS").trim().toUpperCase();
+      const tagCls = `tag-${tag.toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
+      const text = String(h.text || h.title || "").trim();
+      const detail = String(h.detail || h.summary || "").trim();
+      const showDetail = Boolean(detail && detail !== text);
+      const url = typeof h.url === "string" ? h.url.trim() : "";
+      const safeUrl = isSafeHttpUrl(url);
+      const source = deriveFeedSource(h);
+
+      const sourceHtml = source
+        ? (safeUrl
+            ? `<a class="studio-feed-source is-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source)} <span aria-hidden="true">↗</span></a>`
+            : `<span class="studio-feed-source">${escapeHtml(source)}</span>`)
+        : (safeUrl
+            ? `<a class="studio-feed-source is-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open source <span aria-hidden="true">↗</span></a>`
+            : `<span class="studio-feed-source is-muted">No source link</span>`);
+
+      const headlineHtml = safeUrl
+        ? `<a class="studio-feed-item-title is-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`
+        : `<div class="studio-feed-item-title">${escapeHtml(text)}</div>`;
+
+      return `<article class="studio-feed-item" role="listitem">
+        <div class="studio-feed-item-top">
+          <span class="studio-feed-tag ${escapeHtml(tagCls)}">${escapeHtml(tag)}</span>
+          ${sourceHtml}
+        </div>
+        ${headlineHtml}
+        ${showDetail ? `<p class="studio-feed-item-detail">${escapeHtml(detail)}</p>` : ""}
+      </article>`;
+    }).join("");
+  }
+
+  function openFeedModal(headlines) {
+    const clean = (Array.isArray(headlines) ? headlines : [])
+      .filter((h) => h && (h.text || h.title));
+    _feedModalState.items = clean;
+    _feedModalState.activeTag = "ALL";
+    const backdrop = ensureFeedModalDom();
+    renderFeedModalList();
+    backdrop.classList.remove("hidden");
+  }
+
+  function closeFeedModal() {
+    document.getElementById("studioFeedListBackdrop")?.classList.add("hidden");
+  }
+
+  function isFeedModalOpen() {
+    const el = document.getElementById("studioFeedListBackdrop");
+    return Boolean(el && !el.classList.contains("hidden"));
+  }
+
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_DEFAULT_HOURS,
@@ -1265,5 +1441,9 @@
     startAutoUpdateWatcher,
     toggleThemeWithWave,
     getLastThemeWaveOrigin,
+    deriveFeedSource,
+    openFeedModal,
+    closeFeedModal,
+    isFeedModalOpen,
   };
 })(window);
