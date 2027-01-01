@@ -222,7 +222,7 @@
     if (_interactionListenersBound || typeof document === "undefined") return;
     _interactionListenersBound = true;
     const onAct = () => { _lastUserInteractionMs = Date.now(); };
-    ["pointerdown", "keydown", "input", "touchstart"].forEach((evt) => {
+    ["pointerdown", "keydown", "input", "mousemove", "wheel", "touchstart", "scroll"].forEach((evt) => {
       document.addEventListener(evt, onAct, { passive: true, capture: true });
     });
   }
@@ -343,8 +343,17 @@
       const res = await fetch(manifestUrl, { method: "GET", cache: "no-store" });
       if (!res.ok) return { checked: true, updated: false, reason: `http_${res.status}` };
       const data = await res.json().catch(() => null);
-      const appVer = opts.appKey && data && data.apps && data.apps[opts.appKey] ? data.apps[opts.appKey] : (data && data.version);
-      const remoteVer = appVer ? String(appVer).trim() : "";
+      let rawAppEntry = (opts.appKey && data && data.apps && data.apps[opts.appKey] !== undefined)
+        ? data.apps[opts.appKey]
+        : null;
+      let remoteVer = "";
+      if (rawAppEntry && typeof rawAppEntry === "object") {
+        remoteVer = String(rawAppEntry.updatedAt || rawAppEntry.version || (data && data.version) || "").trim();
+      } else if (typeof rawAppEntry === "string" && parseTs(rawAppEntry) > 0) {
+        remoteVer = rawAppEntry.trim();
+      } else {
+        remoteVer = String((data && data.version) || (typeof rawAppEntry === "string" ? rawAppEntry : "") || "").trim();
+      }
       if (!remoteVer) return { checked: true, updated: false, reason: "missing_remote_version" };
 
       const curTs = parseTs(curVer);
@@ -370,10 +379,12 @@
   }
 
   let _lastUpdateCheckMs = 0;
+  let _idleUpdateTimer = null;
   function startAutoUpdateWatcher(currentVersion, options) {
     bindInteractionTrackers();
     const opts = options || {};
     const throttleMs = Number.isFinite(opts.throttleMs) ? opts.throttleMs : 60000;
+    const idleCheckMs = Number.isFinite(opts.idleCheckMs) && opts.idleCheckMs > 0 ? opts.idleCheckMs : 0;
     const run = (force) => {
       if (_pendingUpdateVersion) {
         flushPendingUpdate();
@@ -384,7 +395,39 @@
       _lastUpdateCheckMs = now;
       checkForAppUpdate(currentVersion, opts);
     };
+    const scheduleIdleCheck = () => {
+      if (!idleCheckMs || typeof setTimeout !== "function") return;
+      if (_idleUpdateTimer) {
+        clearTimeout(_idleUpdateTimer);
+        _idleUpdateTimer = null;
+      }
+      const baseMs = _lastUserInteractionMs > 0 ? _lastUserInteractionMs : Date.now();
+      const elapsed = Math.max(0, Date.now() - baseMs);
+      const waitMs = Math.max(1000, idleCheckMs - elapsed);
+      _idleUpdateTimer = setTimeout(() => {
+        _idleUpdateTimer = null;
+        const now = Date.now();
+        const refMs = _lastUserInteractionMs > 0 ? _lastUserInteractionMs : now;
+        if (now - refMs >= idleCheckMs) {
+          if (!isAppBusyForUpdate(opts)) {
+            _lastUpdateCheckMs = now;
+            checkForAppUpdate(currentVersion, opts);
+          }
+          // Re-check every idleCheckMs while sitting idle
+          _idleUpdateTimer = setTimeout(() => scheduleIdleCheck(), idleCheckMs);
+        } else {
+          scheduleIdleCheck();
+        }
+      }, waitMs);
+    };
     if (typeof document !== "undefined") {
+      if (idleCheckMs > 0) {
+        const onUserAct = () => { scheduleIdleCheck(); };
+        ["pointerdown", "keydown", "input", "mousemove", "wheel", "touchstart", "scroll"].forEach((evt) => {
+          document.addEventListener(evt, onUserAct, { passive: true, capture: true });
+        });
+        scheduleIdleCheck();
+      }
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", () => setTimeout(() => run(true), 1200), { once: true });
       } else {
@@ -394,6 +437,14 @@
         if (document.visibilityState === "visible") run(false);
       });
     }
+    return {
+      stop() {
+        if (_idleUpdateTimer) {
+          clearTimeout(_idleUpdateTimer);
+          _idleUpdateTimer = null;
+        }
+      }
+    };
   }
 
   // ── Shared GPU-Composited Ripple Wave Theme Transition ──
@@ -925,7 +976,22 @@
         byId.set(entry.id, entry);
       }
     }
-    return sortStickiesList(Array.from(byId.values())).slice(0, cap);
+    // bak89: collapse true duplicate entries sharing identical createdAt (>0) and exact text, keeping latest updatedAt
+    const bySig = new Map();
+    for (const entry of byId.values()) {
+      const cTs = Number(entry.createdAt) > 0 ? Number(entry.createdAt) : 0;
+      const tNorm = String(entry.text || "").trim();
+      if (!cTs || !tNorm) {
+        bySig.set("id:" + entry.id, entry);
+        continue;
+      }
+      const sig = `${cTs}|${tNorm}`;
+      const prev = bySig.get(sig);
+      if (!prev || Number(entry.updatedAt || 0) >= Number(prev.updatedAt || 0)) {
+        bySig.set(sig, entry);
+      }
+    }
+    return sortStickiesList(Array.from(bySig.values())).slice(0, cap);
   }
 
   function isKeptStickyTombstoned(item, deletedIds) {
