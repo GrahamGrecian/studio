@@ -1,3 +1,38 @@
+/* ── bak73: Harmonic 3 / 7 / 21 Numerology Design Tokens ── */
+:root {
+  --s-3: 3px;
+  --s-6: 6px;
+  --s-7: 7px;
+  --s-9: 9px;
+  --s-12: 12px;
+  --s-14: 14px;
+  --s-15: 15px;
+  --s-18: 18px;
+  --s-21: 21px;
+  --s-27: 27px;
+  --s-28: 28px;
+  --s-33: 33px;
+  --s-36: 36px;
+  --s-39: 39px;
+  --s-42: 42px;
+  --s-45: 45px;
+  --s-48: 48px;
+  --s-49: 49px;
+  --s-63: 63px;
+  --s-72: 72px;
+  --s-77: 77px;
+  --s-84: 84px;
+  --r-7: 7px;
+  --r-9: 9px;
+  --r-12: 12px;
+  --r-14: 14px;
+  --r-18: 18px;
+  --r-21: 21px;
+  --r-27: 27px;
+  --dot-grid-card: 14px 14px;
+  --dot-grid-bg: 21px 21px;
+}
+
 /* STUDIO Shared Design Tokens & Primitives (v48)
  * Loaded by both desktop STUDIO (index.html / studio.html) and mobile STUDIO Go (studio-go.html).
  * Zero duplicate overrides — app-specific layouts stay in each app's stylesheet.
@@ -1431,4 +1466,58 @@ html[data-theme="day"] .studio-feed-item-detail { color: #475569; }
   font-size: 12.5px;
   color: #94A3B8;
   line-height: 1.45;
+}
+
+/* ── bak73: 3 & 7 Numerology Alignments (shared) ── */
+.studio-feed-card {
+  max-width: 567px;
+  max-height: min(calc(100dvh - 28px), 819px);
+  gap: var(--s-9);
+  padding: var(--s-18);
+  border-radius: var(--r-21);
+  background-size: var(--dot-grid-card);
+}
+.studio-feed-close {
+  width: var(--s-39);
+  height: var(--s-39);
+  min-width: var(--s-39);
+  aspect-ratio: 1 / 1;
+}
+.studio-feed-count {
+  min-width: 24px;
+  height: var(--s-21);
+  padding: 0 var(--s-7);
+}
+.studio-feed-filter-chip {
+  height: 30px;
+  padding: 0 var(--s-12);
+}
+.studio-feed-list {
+  gap: var(--s-9);
+  padding: var(--s-9);
+  border-radius: var(--r-14);
+}
+.studio-feed-item {
+  padding: var(--s-12) var(--s-14);
+  border-radius: var(--r-12);
+  gap: var(--s-6);
+}
+.studio-feed-empty {
+  padding: var(--s-27) var(--s-14);
+}
+.studio-wb-kept-row {
+  gap: var(--s-9);
+  padding: var(--s-9) var(--s-9) var(--s-12);
+}
+.studio-wb-kept-card {
+  min-height: 70px;
+  max-height: var(--s-84);
+  padding: var(--s-9) var(--s-9) var(--s-12);
+}
+.studio-wb-kept-new {
+  min-width: var(--s-45);
+  max-width: var(--s-63);
+  min-height: var(--s-63);
+  max-height: var(--s-77);
+  padding: var(--s-6);
 }
