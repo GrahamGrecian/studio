@@ -135,6 +135,8 @@ const GoTicker = {
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
         dashboardPinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.dashboardPinnedIds)) ? [...WhiteboardSheet.dashboardPinnedIds] : [],
+        headerPinnedIds: Array.isArray(state.headerPinnedIds) ? [...state.headerPinnedIds] : [],
+        bubblePinnedIds: Array.isArray(state.bubblePinnedIds) ? [...state.bubblePinnedIds] : [],
         pinnedStickies: Array.isArray(state.pinnedStickies) ? state.pinnedStickies : [],
         privateFeedUrl: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrl === "function") ? FeedTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrlUpdatedAt === "function") ? FeedTicker.getPrivateFeedUrlUpdatedAt() : "",
@@ -172,6 +174,9 @@ const GoTicker = {
         recurringBlocks: Array.isArray(parsed.recurringBlocks) ? parsed.recurringBlocks : null,
         whiteboard: (parsed.whiteboard && typeof parsed.whiteboard === "object" && !Array.isArray(parsed.whiteboard)) ? parsed.whiteboard : null,
         keptStickies: Array.isArray(parsed.keptStickies) ? parsed.keptStickies : null,
+        dashboardPinnedIds: Array.isArray(parsed.dashboardPinnedIds) ? parsed.dashboardPinnedIds : null,
+        headerPinnedIds: Array.isArray(parsed.headerPinnedIds) ? parsed.headerPinnedIds : null,
+        bubblePinnedIds: Array.isArray(parsed.bubblePinnedIds) ? parsed.bubblePinnedIds : null,
         pinnedStickies: Array.isArray(parsed.pinnedStickies) ? parsed.pinnedStickies : null,
         privateFeedUrl: typeof parsed.privateFeedUrl === "string" ? parsed.privateFeedUrl : null,
         privateFeedUrlUpdatedAt: typeof parsed.privateFeedUrlUpdatedAt === "string" ? parsed.privateFeedUrlUpdatedAt : "",
@@ -1084,11 +1089,26 @@ Content-Type: application/json
           if (Array.isArray(remote.keptStickies) && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemoteKept(remote.keptStickies, state.deletedIds);
           }
+          if (Array.isArray(remote.dashboardPinnedIds) && typeof WhiteboardSheet !== "undefined" && window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function") {
+            const nextDash = window.StudioCore.normalizePinnedIds(remote.dashboardPinnedIds, WhiteboardSheet.keptStickies, window.StudioCore.MAX_PINNED_STICKIES || 3);
+            if (JSON.stringify(nextDash) !== JSON.stringify(WhiteboardSheet.dashboardPinnedIds)) {
+              WhiteboardSheet.dashboardPinnedIds = nextDash;
+              WhiteboardSheet.persist(false);
+            }
+          }
+          if (Array.isArray(remote.headerPinnedIds)) {
+            state.headerPinnedIds = remote.headerPinnedIds.slice(0, 3);
+          }
+          if (Array.isArray(remote.bubblePinnedIds)) {
+            state.bubblePinnedIds = remote.bubblePinnedIds.slice(0, 3);
+          }
           if (Array.isArray(remote.pinnedStickies)) {
             state.pinnedStickies = remote.pinnedStickies;
           }
           if (typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.renderButton();
+            if (typeof WhiteboardSheet.renderHomeWall === "function") WhiteboardSheet.renderHomeWall();
+            if (typeof WhiteboardSheet.renderKeptRow === "function") WhiteboardSheet.renderKeptRow();
             if (WhiteboardSheet.isOpen()) WhiteboardSheet.syncModalUI();
           }
           if (remote.privateFeedUrl !== null && typeof FeedTicker !== "undefined" && typeof FeedTicker.mergeRemotePrivateFeedUrl === "function") {
