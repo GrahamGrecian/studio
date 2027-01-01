@@ -1752,6 +1752,243 @@
     }, ms);
   }
 
+
+  /**
+   * Shared touch-only slingshot pull-to-refresh engine (bak95).
+   * Strictly ignores mouse wheel scrolling and gates on scrollY === 0.
+   * Pull -> elastic bows downward -> release past threshold -> morphs into ball -> rockets upward!
+   */
+  function createSlingshotPtr(options) {
+    const opts = options || {};
+    const threshold = Number(opts.threshold) || 100;
+    const slop = Number(opts.slop) || 8;
+    const maxSag = Number(opts.maxSag) || 40;
+    const getTopOffset = typeof opts.getTopOffset === "function" ? opts.getTopOffset : () => 0;
+    const isBlocked = typeof opts.isBlocked === "function" ? opts.isBlocked : () => false;
+    const onRefresh = typeof opts.onRefresh === "function" ? opts.onRefresh : () => {};
+    const reloadDelayMs = Number.isFinite(opts.reloadDelayMs) ? opts.reloadDelayMs : 0;
+    const gradId = opts.gradientId || "studioPtrGrad";
+
+    const host = document.createElement("div");
+    host.className = "studio-ptr-overlay";
+    host.setAttribute("aria-hidden", "true");
+    host.innerHTML =
+      `<svg class="studio-ptr-svg" viewBox="0 0 1000 110" preserveAspectRatio="none">` +
+      `<defs><linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="0%">` +
+      `<stop offset="0%" stop-color="#2563eb"/>` +
+      `<stop offset="50%" stop-color="#facc15"/>` +
+      `<stop offset="100%" stop-color="#2563eb"/>` +
+      `</linearGradient></defs>` +
+      `<path class="studio-ptr-band" stroke="url(#${gradId})" d="M 100 2 Q 500 2 900 2"/>` +
+      `</svg><div class="studio-ptr-ball"></div>`;
+    document.body.appendChild(host);
+
+    const pathEl = host.querySelector(".studio-ptr-band");
+    const ballEl = host.querySelector(".studio-ptr-ball");
+
+    let armed = false;
+    let engaged = false;
+    let busy = false;
+    let startX = 0;
+    let startY = 0;
+    let currentDy = 0;
+    let currentSag = 0;
+    let phase = "idle"; // idle | pulling | armed | morphing | launching | canceling
+    let t1 = 0, t2 = 0, t3 = 0, rafCancel = 0;
+
+    function clearTimers() {
+      if (t1) { clearTimeout(t1); t1 = 0; }
+      if (t2) { clearTimeout(t2); t2 = 0; }
+      if (t3) { clearTimeout(t3); t3 = 0; }
+      if (rafCancel) { cancelAnimationFrame(rafCancel); rafCancel = 0; }
+    }
+
+    function syncTop() {
+      const topPx = Math.max(0, Math.round(Number(getTopOffset()) || 0));
+      host.style.setProperty("--ptr-top", topPx + "px");
+    }
+
+    function setBand(x0, x1, sag) {
+      const ctrlY = Math.max(2, 2 + sag * 2);
+      pathEl.setAttribute("d", `M ${x0.toFixed(1)} 2 Q 500 ${ctrlY.toFixed(1)} ${x1.toFixed(1)} 2`);
+      currentSag = sag;
+    }
+
+    function isAtTop() {
+      return (window.scrollY || 0) <= 0 && (document.documentElement.scrollTop || 0) <= 0;
+    }
+
+    function resetAll() {
+      clearTimers();
+      armed = false;
+      engaged = false;
+      busy = false;
+      currentDy = 0;
+      currentSag = 0;
+      phase = "idle";
+      host.classList.remove("is-pulling", "is-armed", "is-morphing", "is-launching", "is-canceling");
+      setBand(100, 900, 0);
+      host.style.setProperty("--ptr-ball-y", "24px");
+    }
+
+    function updatePull(dy) {
+      const raw = Math.min(1, Math.max(0, dy) / threshold);
+      const eased = 1 - Math.pow(1 - raw, 2.2);
+      const over = Math.max(0, dy - threshold);
+      const overRatio = over > 0 ? (1 - Math.exp(-over / 80)) : 0;
+      const sag = Math.round((eased * maxSag + overRatio * 14) * 10) / 10;
+      // Gently draw ends inward slightly as tension peaks
+      const inset = eased * 55 + overRatio * 30;
+      setBand(100 + inset, 900 - inset, sag);
+      host.style.setProperty("--ptr-ball-y", Math.max(8, Math.round(sag)) + "px");
+      const isReady = dy >= threshold;
+      phase = isReady ? "armed" : "pulling";
+      host.classList.add("is-pulling");
+      host.classList.toggle("is-armed", isReady);
+    }
+
+    function springCancel() {
+      const fromSag = currentSag;
+      armed = false;
+      engaged = false;
+      if (busy) return;
+      if (fromSag <= 1) {
+        resetAll();
+        return;
+      }
+      phase = "canceling";
+      host.classList.remove("is-pulling", "is-armed");
+      host.classList.add("is-canceling");
+      const start = performance.now();
+      const dur = 280;
+      function step(now) {
+        const p = Math.min(1, (now - start) / dur);
+        // Elastic ease-out back to flat
+        const decay = Math.pow(1 - p, 2.6) * Math.cos(p * Math.PI * 1.4);
+        const sag = Math.max(0, fromSag * decay);
+        const inset = (1 - p) * 40;
+        setBand(100 + inset, 900 - inset, sag);
+        if (p < 1) {
+          rafCancel = requestAnimationFrame(step);
+        } else {
+          resetAll();
+        }
+      }
+      rafCancel = requestAnimationFrame(step);
+    }
+
+    function launchMorph() {
+      clearTimers();
+      armed = false;
+      engaged = false;
+      busy = true;
+      const fromSag = Math.max(18, currentSag);
+      const seatY = Math.max(10, Math.round(fromSag));
+      host.style.setProperty("--ptr-ball-y", seatY + "px");
+      host.classList.remove("is-pulling", "is-armed", "is-canceling");
+      void host.offsetWidth;
+      phase = "morphing";
+      host.classList.add("is-morphing");
+
+      // Rapidly snap left & right ends inward to condense into the ball (120ms)
+      const morphStart = performance.now();
+      const morphDur = 120;
+      function morphStep(now) {
+        const p = Math.min(1, (now - morphStart) / morphDur);
+        const e = p * p;
+        const x0 = 155 + (498 - 155) * e;
+        const x1 = 845 - (845 - 502) * e;
+        setBand(x0, x1, fromSag * (1 - 0.15 * e));
+        if (p < 1) {
+          rafCancel = requestAnimationFrame(morphStep);
+        }
+      }
+      rafCancel = requestAnimationFrame(morphStep);
+
+      // Step B: Launch ball straight upward into/off the top of the screen!
+      t1 = setTimeout(() => {
+        phase = "launching";
+        host.classList.remove("is-morphing");
+        void host.offsetWidth;
+        host.classList.add("is-launching");
+        if (reloadDelayMs <= 0) {
+          try { onRefresh(); } catch {}
+        }
+      }, 120);
+
+      // Step C: Clean up seamlessly after ball exits top edge
+      t2 = setTimeout(() => {
+        if (reloadDelayMs > 0) {
+          try { onRefresh(); } catch {}
+        }
+        resetAll();
+      }, Math.max(410, reloadDelayMs));
+    }
+
+    function onTouchStart(e) {
+      if (busy || !e.touches || e.touches.length !== 1) return;
+      if (!isAtTop() || isBlocked(e.target)) {
+        armed = false;
+        return;
+      }
+      clearTimers();
+      syncTop();
+      armed = true;
+      engaged = false;
+      currentDy = 0;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }
+
+    function onTouchMove(e) {
+      if (!armed || busy || !e.touches || e.touches.length !== 1) return;
+      if (!isAtTop() && !engaged) {
+        springCancel();
+        return;
+      }
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+      if (!engaged) {
+        if (Math.abs(dx) < slop && Math.abs(dy) < slop) return;
+        if (dy <= 0 || dy <= Math.abs(dx) * 1.35) {
+          springCancel();
+          return;
+        }
+        engaged = true;
+      }
+      currentDy = Math.max(0, dy);
+      updatePull(currentDy);
+    }
+
+    function onTouchEnd() {
+      if (!armed) return;
+      if (engaged && currentDy >= threshold && !busy) {
+        launchMorph();
+      } else {
+        springCancel();
+      }
+    }
+
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchmove", onTouchMove, { passive: true });
+    document.addEventListener("touchend", onTouchEnd, { passive: true });
+    document.addEventListener("touchcancel", springCancel, { passive: true });
+    window.addEventListener("resize", syncTop, { passive: true });
+    syncTop();
+
+    return {
+      isEngaged: () => engaged,
+      isReady: () => host.classList.contains("is-armed"),
+      isRefreshing: () => busy,
+      getPhase: () => phase,
+      getSag: () => currentSag,
+      getPath: () => pathEl.getAttribute("d") || "",
+      getBallEl: () => ballEl,
+      getHostEl: () => host,
+      reset: resetAll,
+    };
+  }
+
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_DEFAULT_HOURS,
@@ -1813,5 +2050,6 @@
     isFeedModalOpen,
     pulseEl,
     flashCopyBtn,
+    createSlingshotPtr,
   };
 })(window);
