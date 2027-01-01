@@ -1755,74 +1755,104 @@ html:not([data-theme="day"]) .studio-date-today-jump {
   padding-bottom: 11px;
 }
 
-/* bak81: 256 saved stickies, 3-pinned dashboard/header, shake-to-swap, fall-off & bubble stack */
-@keyframes studioStickyWiggle {
-  0%, 100% { transform: rotate(calc(var(--sticky-rot, 0deg) - 2.4deg)) scale(1.01); }
-  50% { transform: rotate(calc(var(--sticky-rot, 0deg) + 2.4deg)) scale(1.01); }
+/* bak93: Calm gentle swap highlight, silky 160ms out / 200ms in, centered Cancel-only pill */
+@keyframes studioStickySwapPulse {
+  0%, 100% {
+    transform: rotate(var(--sticky-rot, 0deg)) scale(1);
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45), 0 6px 14px rgba(0, 0, 0, 0.14);
+  }
+  50% {
+    transform: rotate(var(--sticky-rot, 0deg)) scale(1.022);
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.78), 0 10px 20px rgba(0, 0, 0, 0.2);
+  }
+}
+@keyframes studioStickySwapPulseNight {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.5), 0 6px 16px rgba(0, 0, 0, 0.42);
+  }
+  50% {
+    transform: rotate(0deg) scale(1.022);
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.85), 0 10px 22px rgba(0, 0, 0, 0.56);
+  }
+}
+@keyframes studioStickySwapIn {
+  0% { transform: rotate(var(--sticky-rot, 0deg)) scale(0.92); opacity: 0.72; }
+  100% { transform: rotate(var(--sticky-rot, 0deg)) scale(1); opacity: 1; }
+}
+@keyframes studioStickySwapInNight {
+  0% { transform: rotate(0deg) scale(0.92); opacity: 0.72; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+.studio-wb-kept-card.is-swap-wiggle {
+  animation: studioStickySwapPulse 1.8s ease-in-out infinite;
+  cursor: pointer !important;
+  will-change: transform, box-shadow;
 }
 html[data-theme="night"] .studio-wb-kept-card.is-swap-wiggle,
 html:not([data-theme="day"]) .studio-wb-kept-card.is-swap-wiggle {
-  animation: studioStickyWiggleNight 0.34s ease-in-out infinite;
-}
-@keyframes studioStickyWiggleNight {
-  0%, 100% { transform: rotate(-2.2deg) scale(1.01); }
-  50% { transform: rotate(2.2deg) scale(1.01); }
-}
-.studio-wb-kept-card.is-swap-wiggle {
-  animation: studioStickyWiggle 0.34s ease-in-out infinite;
-  cursor: pointer !important;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.72), 0 8px 18px rgba(0, 0, 0, 0.22) !important;
+  animation: studioStickySwapPulseNight 1.8s ease-in-out infinite;
 }
 .studio-wb-kept-card.is-falling-off {
-  transition: transform 0.24s cubic-bezier(0.4, 0, 1, 1), opacity 0.22s ease !important;
-  transform: translateY(46px) rotate(16deg) scale(0.84) !important;
+  transition: transform 160ms ease-in, opacity 160ms ease-in !important;
+  transform: rotate(var(--sticky-rot, 0deg)) translateY(6px) scale(0.92) !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
+html[data-theme="night"] .studio-wb-kept-card.is-falling-off,
+html:not([data-theme="day"]) .studio-wb-kept-card.is-falling-off {
+  transform: rotate(0deg) translateY(6px) scale(0.92) !important;
+}
+.studio-wb-kept-card.is-swap-in {
+  animation: studioStickySwapIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-theme="night"] .studio-wb-kept-card.is-swap-in,
+html:not([data-theme="day"]) .studio-wb-kept-card.is-swap-in {
+  animation: studioStickySwapInNight 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .studio-swap-banner {
-  display: inline-flex;
+  display: flex;
+  justify-content: center;
   align-items: center;
-  gap: 9px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 7px;
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
+  margin: 0 auto 8px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   box-sizing: border-box;
 }
 .studio-swap-banner.hidden {
   display: none !important;
 }
-html[data-theme="day"] .studio-swap-banner {
-  background: #fef3c7;
-  color: #78350f;
-  border: 1px solid rgba(180, 83, 9, 0.32);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
-}
-html[data-theme="night"] .studio-swap-banner,
-html:not([data-theme="day"]) .studio-swap-banner {
-  background: #171717;
-  color: #fde68a;
-  border: 1px solid rgba(250, 204, 21, 0.42);
-}
 .studio-swap-cancel {
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 22px;
   border-radius: 999px;
-  padding: 3px 9px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.01em;
   cursor: pointer;
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.studio-swap-cancel:active {
+  transform: scale(0.96);
 }
 html[data-theme="day"] .studio-swap-cancel {
-  background: rgba(120, 53, 15, 0.14);
+  background: #fef3c7;
   color: #78350f;
+  border: 1px solid rgba(180, 83, 9, 0.34);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
 }
 html[data-theme="night"] .studio-swap-cancel,
 html:not([data-theme="day"]) .studio-swap-cancel {
-  background: rgba(250, 204, 21, 0.16);
-  color: #fef08a;
+  background: #171717;
+  color: #fde68a;
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
 }
 
 /* Compact Pin button(s) on left of Sticky bottom bar */
