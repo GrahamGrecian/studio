@@ -6296,106 +6296,6 @@
     border-radius: 14px !important;
   }
 
-/* =====================================================================
-   bak81: Desktop Day light-mode aesthetic, AMOLED Night mode,
-          & unified Calendar modal layout
-   ===================================================================== */
-
-/* --- Desktop Day Mode: sky-blue top wash + fading 21px dots + 14px raised dots --- */
-html[data-theme="day"] body {
-  background-color: #ffffff !important;
-  background-image: linear-gradient(180deg, #e3ecf9 0%, #ebf1fa 26%, #f6f9fd 56%, #ffffff 82%) !important;
-  background-repeat: no-repeat !important;
-  background-attachment: fixed !important;
-}
-html[data-theme="day"] body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image: radial-gradient(circle, rgba(37, 99, 235, 0.16) 1.05px, transparent 1.15px) !important;
-  background-size: 21px 21px !important;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 45%, transparent 78%) !important;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.5) 45%, transparent 78%) !important;
-  opacity: 0.72 !important;
-}
-html[data-theme="day"] .card,
-html[data-theme="day"] .panel,
-html[data-theme="day"] .focus-banner,
-html[data-theme="day"] .modal,
-html[data-theme="day"] .segmented button.active {
-  background-image: radial-gradient(circle, rgba(15, 23, 42, 0.07) 1px, transparent 1.05px);
-  background-size: 14px 14px;
-}
-
-/* --- Desktop Night Mode: pure #000000 AMOLED, quiet 21px dots, toned-down low-glow --- */
-html[data-theme="night"] body,
-html:not([data-theme="day"]) body {
-  background-color: #000000 !important;
-  background-image: none !important;
-}
-html[data-theme="night"] body::before,
-html:not([data-theme="day"]) body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.085) 1px, transparent 1.1px) !important;
-  background-size: 21px 21px !important;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.12) 100%) !important;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.12) 100%) !important;
-  opacity: 0.75 !important;
-}
-html[data-theme="night"] .card,
-html[data-theme="night"] .panel,
-html[data-theme="night"] .focus-banner,
-html[data-theme="night"] .modal,
-html:not([data-theme="day"]) .card,
-html:not([data-theme="day"]) .panel,
-html:not([data-theme="day"]) .focus-banner,
-html:not([data-theme="day"]) .modal {
-  background-color: #0d0f14 !important;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.055) 1px, transparent 1.05px) !important;
-  background-size: 14px 14px !important;
-  border-color: rgba(255, 255, 255, 0.11) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55) !important;
-}
-/* Pure #000000 dot-free recessed containers in Night mode */
-html[data-theme="night"] .segmented,
-html[data-theme="night"] .d-tl-scroll,
-html[data-theme="night"] input[type="text"],
-html[data-theme="night"] input[type="search"],
-html[data-theme="night"] textarea:not(.wb-textarea),
-html[data-theme="night"] select,
-html[data-theme="night"] .sched-cal-notice,
-html:not([data-theme="day"]) .segmented,
-html:not([data-theme="day"]) .d-tl-scroll,
-html:not([data-theme="day"]) input[type="text"],
-html:not([data-theme="day"]) input[type="search"],
-html:not([data-theme="day"]) textarea:not(.wb-textarea),
-html:not([data-theme="day"]) select,
-html:not([data-theme="day"]) .sched-cal-notice {
-  background-color: #000000 !important;
-  background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
-  box-shadow: none !important;
-}
-/* Tone down Night blue/yellow halos */
-html[data-theme="night"] .btn-accent,
-html[data-theme="night"] .corner-fab-btn,
-html[data-theme="night"] .phase-pill,
-html:not([data-theme="day"]) .btn-accent,
-html:not([data-theme="day"]) .corner-fab-btn,
-html:not([data-theme="day"]) .phase-pill {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45) !important;
-}
-html[data-theme="night"] .bubble-backdrop,
-html:not([data-theme="day"]) .bubble-backdrop {
-  background: #000000 !important;
-}
-
 /* --- Desktop Calendar Modal v81 (flex, 39x39 close, full-width 45px tabs, wide + Add Block pill) --- */
 #scheduleModal .modal {
   display: flex;
@@ -6502,36 +6402,61 @@ html:not([data-theme="day"]) .desk-tl-add-pill {
 
 
 /* =====================================================================
-   bak82: Complete Desktop Day Mode light surfaces (STUDIO Go parity)
+   bak83: Desktop Dual-Dark Theme System
+   - Day mode (html[data-theme="day"]): Matches STUDIO Go Night mode
+     (midnight-blue top wash -> #000000 AMOLED, 21px cool slate-blue dots,
+      #131720-#181d27 raised cards w/ 14px blue-tinted dots, vibrant blue/yellow
+      accents, pure #000000 dot-free recessed wells & inputs)
+   - Night mode (html[data-theme="night"]): Ultra toned-down matte AMOLED
+     (pure #000000 backdrop w/ no colored gradient, quieter 21px dots,
+      #0b0d12 matte cards, pure #000000 recessed wells, muted borders/glows)
    ===================================================================== */
+
+/* --- Desktop Day Mode (STUDIO Go Night-mode look) --- */
 html[data-theme="day"] {
-  --bg: #ffffff;
-  --bg-elev: #f4f7fc;
-  --bg-card: #ffffff;
-  --bg-card-hover: #f8fafd;
-  --bg-input: #eef3fa;
-  --surface: #ffffff;
-  --surface-2: #f4f7fc;
-  --border: rgba(15, 23, 42, 0.11);
-  --border-strong: rgba(15, 23, 42, 0.2);
-  --text: #1a2233;
-  --text-muted: #475569;
-  --text-dim: #64748b;
-  --shadow-elev: 0 10px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-modal: 0 24px 60px rgba(15, 23, 42, 0.18);
+  --bg: #000000;
+  --bg-elev: #0f131b;
+  --bg-card: #141923;
+  --bg-card-hover: #19202d;
+  --bg-input: #000000;
+  --surface: #131720;
+  --surface-2: #181d27;
+  --border: rgba(148, 179, 232, 0.14);
+  --border-strong: rgba(148, 179, 232, 0.28);
+  --text: #f2f5fa;
+  --text-muted: #a2b0c6;
+  --text-dim: #738299;
+  --accent: #4c8bf5;
+  --accent-bright: #60a5fa;
+  --amber: #f6c945;
+  --amber-bright: #facc15;
+  --shadow-elev: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(165, 198, 255, 0.08);
+  --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.88);
 }
 html[data-theme="day"],
 html[data-theme="day"] body {
-  background-color: #ffffff !important;
-  color: #1a2233 !important;
-  background-image: linear-gradient(180deg, #e3ecf9 0%, #ebf1fa 26%, #f6f9fd 56%, #ffffff 82%) !important;
+  background-color: #000000 !important;
+  color: #f2f5fa !important;
+  background-image: radial-gradient(ellipse 90% 48% at 50% -8%, rgba(45, 92, 184, 0.28) 0%, rgba(16, 28, 56, 0.18) 38%, rgba(0, 0, 0, 0) 78%) !important;
   background-repeat: no-repeat !important;
   background-attachment: fixed !important;
 }
+html[data-theme="day"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: radial-gradient(circle, rgba(165, 198, 255, 0.16) 1px, transparent 1.1px) !important;
+  background-size: 21px 21px !important;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.45) 45%, transparent 78%) !important;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.45) 45%, transparent 78%) !important;
+  opacity: 0.78 !important;
+}
 html[data-theme="day"] .news-ticker-sticky-wrap {
-  background: rgba(235, 241, 250, 0.92) !important;
+  background: rgba(10, 14, 22, 0.92) !important;
   box-shadow: none !important;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-bottom: 1px solid rgba(148, 179, 232, 0.14) !important;
   backdrop-filter: blur(12px);
 }
 html[data-theme="day"] .news-ticker-bar,
@@ -6546,32 +6471,31 @@ html[data-theme="day"] .color-popover,
 html[data-theme="day"] .ticker-popover,
 html[data-theme="day"] .bubble-speech,
 html[data-theme="day"] .wb-modal-card {
-  background-color: #ffffff !important;
-  background-image: radial-gradient(circle, rgba(37, 99, 235, 0.07) 1px, transparent 1.05px) !important;
+  background-color: #141923 !important;
+  background-image: radial-gradient(circle, rgba(165, 198, 255, 0.07) 1px, transparent 1.05px) !important;
   background-size: 14px 14px !important;
-  color: #1a2233 !important;
-  border-color: rgba(15, 23, 42, 0.12) !important;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  color: #f2f5fa !important;
+  border-color: rgba(148, 179, 232, 0.16) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(165, 198, 255, 0.09) !important;
+}
+html[data-theme="day"] .focus-banner {
+  border-color: rgba(96, 165, 250, 0.34) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), 0 0 26px rgba(76, 139, 245, 0.16), inset 0 1px 0 rgba(147, 197, 253, 0.14) !important;
 }
 html[data-theme="day"] #prepSection {
-  border-top: 2px solid rgba(37, 99, 235, 0.58) !important;
+  border-top: 2px solid rgba(96, 165, 250, 0.72) !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58), 0 0 24px rgba(76, 139, 245, 0.14), inset 0 1px 0 rgba(147, 197, 253, 0.14) !important;
 }
 html[data-theme="day"] #goalsSection {
-  border-top: 2px solid rgba(217, 155, 20, 0.62) !important;
+  border-top: 2px solid rgba(250, 204, 21, 0.72) !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.58), 0 0 24px rgba(246, 201, 69, 0.13), inset 0 1px 0 rgba(250, 204, 21, 0.14) !important;
 }
 html[data-theme="day"] .clock-inner-card {
-  background: #f4f7fc !important;
+  background: #0d1118 !important;
   background-image: none !important;
-  color: #1a2233 !important;
-  border: 1px solid rgba(15, 23, 42, 0.12) !important;
-  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06) !important;
-}
-html[data-theme="day"] .live-clock,
-html[data-theme="day"] .timer-display-input,
-html[data-theme="day"] .focus-title,
-html[data-theme="day"] .panel-title,
-html[data-theme="day"] h1, html[data-theme="day"] h2, html[data-theme="day"] h3 {
-  color: #1a2233 !important;
+  color: #f2f5fa !important;
+  border: 1px solid rgba(96, 165, 250, 0.28) !important;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65), 0 0 18px rgba(76, 139, 245, 0.14) !important;
 }
 html[data-theme="day"] .tools-dock-grid .tool-group,
 html[data-theme="day"] .timer-display,
@@ -6588,77 +6512,182 @@ html[data-theme="day"] input[type="search"],
 html[data-theme="day"] input[type="number"],
 html[data-theme="day"] textarea:not(.wb-textarea),
 html[data-theme="day"] select {
-  background-color: #eef3fa !important;
+  background-color: #000000 !important;
   background-image: none !important;
-  color: #1a2233 !important;
-  border-color: rgba(15, 23, 42, 0.12) !important;
+  color: #f2f5fa !important;
+  border-color: rgba(148, 179, 232, 0.18) !important;
   box-shadow: none !important;
+  color-scheme: dark;
 }
 html[data-theme="day"] .goal-card,
 html[data-theme="day"] .prep-card,
 html[data-theme="day"] .tool-tile,
 html[data-theme="day"] .btn-util,
 html[data-theme="day"] .sync-status-pill,
-html[data-theme="day"] .ticker-restore-chip,
-html[data-theme="day"] .corner-fab-dock .corner-fab-btn {
-  background-color: #f8fafd !important;
+html[data-theme="day"] .ticker-restore-chip {
+  background-color: #181d27 !important;
   background-image: none !important;
-  color: #1a2233 !important;
-  border-color: rgba(15, 23, 42, 0.12) !important;
-}
-html[data-theme="day"] .sync-status-pill {
-  background-color: rgba(255, 255, 255, 0.88) !important;
-  color: #334155 !important;
+  color: #f2f5fa !important;
+  border-color: rgba(148, 179, 232, 0.15) !important;
 }
 html[data-theme="day"] .goal-card:hover,
 html[data-theme="day"] .prep-card:hover,
 html[data-theme="day"] .tool-tile:hover,
 html[data-theme="day"] .btn-util:hover {
-  background-color: #edf2fa !important;
+  background-color: #1f2633 !important;
 }
+html[data-theme="day"] .live-clock,
+html[data-theme="day"] .timer-display-input,
+html[data-theme="day"] .focus-title,
+html[data-theme="day"] .panel-title,
 html[data-theme="day"] .ticker-item,
-html[data-theme="day"] .ticker-text {
-  color: #1a2233 !important;
-}
-html[data-theme="day"] .ticker-sep {
-  color: rgba(15, 23, 42, 0.28) !important;
+html[data-theme="day"] .ticker-text,
+html[data-theme="day"] .task-text,
+html[data-theme="day"] .prep-title,
+html[data-theme="day"] .tool-name,
+html[data-theme="day"] h1, html[data-theme="day"] h2, html[data-theme="day"] h3 {
+  color: #f2f5fa !important;
 }
 html[data-theme="day"] .muted,
 html[data-theme="day"] .sub,
 html[data-theme="day"] .focus-meta,
 html[data-theme="day"] .tools-dock-sub,
 html[data-theme="day"] .panel-sub {
-  color: #475569 !important;
-}
-html[data-theme="day"] .task-text,
-html[data-theme="day"] .prep-title,
-html[data-theme="day"] .tool-name {
-  color: #1a2233 !important;
-}
-html[data-theme="day"] button:not(.btn-accent):not(.btn-amber):not(.btn-danger):not(.phase-pill):not(.desk-tl-add-pill):not(.corner-wb-fab):not(.is-active):not(.active) {
-  color: #1a2233;
+  color: #a2b0c6 !important;
 }
 html[data-theme="day"] .header-ring-logo {
-  border-color: rgba(15, 23, 42, 0.14) !important;
-  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(96, 165, 250, 0.35) !important;
+  background: rgba(16, 22, 34, 0.92) !important;
+  box-shadow: 0 4px 16px rgba(76, 139, 245, 0.24) !important;
 }
 html[data-theme="day"] .corner-fab-dock .bubble-fab,
 html[data-theme="day"] .corner-fab-dock .theme-toggle-btn {
-  background-color: #ffffff !important;
-  color: #1a2233 !important;
-  border-color: rgba(15, 23, 42, 0.16) !important;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12) !important;
-}
-html[data-theme="day"] input::placeholder,
-html[data-theme="day"] textarea::placeholder {
-  color: #64748b !important;
+  background-color: #141923 !important;
+  color: #f2f5fa !important;
+  border-color: rgba(96, 165, 250, 0.32) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6), 0 0 14px rgba(76, 139, 245, 0.22) !important;
 }
 html[data-theme="day"] .desk-cal-tabs-v81 button.active,
 html[data-theme="day"] .segmented button.active,
 html[data-theme="day"] .seg-slider {
-  background-color: #ffffff !important;
-  background-image: radial-gradient(circle, rgba(37, 99, 235, 0.08) 1px, transparent 1.05px) !important;
+  background-color: #1c2433 !important;
+  background-image: radial-gradient(circle, rgba(165, 198, 255, 0.08) 1px, transparent 1.05px) !important;
   background-size: 14px 14px !important;
-  color: #1a2233 !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1) !important;
+  color: #f2f5fa !important;
+  box-shadow: 0 0 12px rgba(76, 139, 245, 0.22) !important;
+}
+html[data-theme="day"] .phase-pill {
+  box-shadow: 0 0 14px rgba(246, 201, 69, 0.32) !important;
+}
+html[data-theme="day"] .btn-accent,
+html[data-theme="day"] .desk-tl-add-pill {
+  box-shadow: 0 4px 18px rgba(76, 139, 245, 0.36) !important;
+}
+html[data-theme="day"] .desk-cal-close-btn {
+  background: #141923 !important;
+  border-color: rgba(148, 179, 232, 0.22) !important;
+  color: #f2f5fa !important;
+}
+
+/* --- Desktop Night Mode (ultra toned-down matte AMOLED) --- */
+html[data-theme="night"],
+html[data-theme="night"] body,
+html:not([data-theme="day"]),
+html:not([data-theme="day"]) body {
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #e4e8f0 !important;
+}
+html[data-theme="night"] body::before,
+html:not([data-theme="day"]) body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.048) 1px, transparent 1.1px) !important;
+  background-size: 21px 21px !important;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0.06) 100%) !important;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0.06) 100%) !important;
+  opacity: 0.72 !important;
+}
+html[data-theme="night"] .news-ticker-sticky-wrap,
+html:not([data-theme="day"]) .news-ticker-sticky-wrap {
+  background: #000000 !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+html[data-theme="night"] .news-ticker-bar,
+html[data-theme="night"] .focus-banner,
+html[data-theme="night"] .tools-dock-shell,
+html[data-theme="night"] .workspace-col,
+html[data-theme="night"] .active-widget-slot,
+html[data-theme="night"] #prepSection,
+html[data-theme="night"] #goalsSection,
+html[data-theme="night"] .modal,
+html[data-theme="night"] .color-popover,
+html[data-theme="night"] .ticker-popover,
+html[data-theme="night"] .bubble-speech,
+html[data-theme="night"] .wb-modal-card,
+html:not([data-theme="day"]) .news-ticker-bar,
+html:not([data-theme="day"]) .focus-banner,
+html:not([data-theme="day"]) .tools-dock-shell,
+html:not([data-theme="day"]) .workspace-col,
+html:not([data-theme="day"]) .active-widget-slot,
+html:not([data-theme="day"]) #prepSection,
+html:not([data-theme="day"]) #goalsSection,
+html:not([data-theme="day"]) .modal,
+html:not([data-theme="day"]) .color-popover,
+html:not([data-theme="day"]) .ticker-popover,
+html:not([data-theme="day"]) .bubble-speech,
+html:not([data-theme="day"]) .wb-modal-card {
+  background-color: #0b0d12 !important;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.035) 1px, transparent 1.05px) !important;
+  background-size: 14px 14px !important;
+  color: #e4e8f0 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+}
+html[data-theme="night"] .clock-inner-card,
+html[data-theme="night"] .segmented,
+html[data-theme="night"] .d-tl-scroll,
+html[data-theme="night"] .tools-dock-grid .tool-group,
+html[data-theme="night"] .timer-display,
+html[data-theme="night"] .timer-bar-track,
+html[data-theme="night"] .timer-presets.timer-presets-rail,
+html[data-theme="night"] input[type="text"],
+html[data-theme="night"] input[type="search"],
+html[data-theme="night"] textarea:not(.wb-textarea),
+html[data-theme="night"] select,
+html[data-theme="night"] .sched-cal-notice,
+html:not([data-theme="day"]) .clock-inner-card,
+html:not([data-theme="day"]) .segmented,
+html:not([data-theme="day"]) .d-tl-scroll,
+html:not([data-theme="day"]) .tools-dock-grid .tool-group,
+html:not([data-theme="day"]) .timer-display,
+html:not([data-theme="day"]) .timer-bar-track,
+html:not([data-theme="day"]) .timer-presets.timer-presets-rail,
+html:not([data-theme="day"]) input[type="text"],
+html:not([data-theme="day"]) input[type="search"],
+html:not([data-theme="day"]) textarea:not(.wb-textarea),
+html:not([data-theme="day"]) select,
+html:not([data-theme="day"]) .sched-cal-notice {
+  background-color: #000000 !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .btn-accent,
+html[data-theme="night"] .corner-fab-btn,
+html[data-theme="night"] .phase-pill,
+html[data-theme="night"] .desk-tl-add-pill,
+html:not([data-theme="day"]) .btn-accent,
+html:not([data-theme="day"]) .corner-fab-btn,
+html:not([data-theme="day"]) .phase-pill,
+html:not([data-theme="day"]) .desk-tl-add-pill {
+  box-shadow: none !important;
+}
+html[data-theme="night"] .bubble-backdrop,
+html:not([data-theme="day"]) .bubble-backdrop {
+  background: #000000 !important;
 }
