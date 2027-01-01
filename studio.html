@@ -6361,16 +6361,16 @@
     }
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=71">
-  <script src="./studio-shared.js?v=70"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:58:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=72">
+  <script src="./studio-shared.js?v=72"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T17:26:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
   <!-- Sticky Scrolling News Ticker -->
   <div class="news-ticker-sticky-wrap" id="newsTickerStickyWrap">
     <div class="news-ticker-bar" id="newsTickerBar" role="region" aria-label="Studio news ticker">
-      <span class="ticker-lead"><span class="ticker-live-dot" aria-hidden="true"></span>Feed</span>
+      <button type="button" class="ticker-lead" id="desktopFeedBadge" aria-label="View all feed headlines" title="View all feed headlines"><span class="ticker-live-dot" aria-hidden="true"></span>Feed</button>
       <div class="ticker-viewport">
         <div class="ticker-track" id="newsTickerTrack"></div>
       </div>
@@ -12702,6 +12702,11 @@ Content-Type: application/json
           if (item) this.openPopover(btn, item);
         });
       }
+      document.getElementById("desktopFeedBadge")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const items = (this.headlines && this.headlines.length > 0) ? this.headlines : this.starterHeadlines();
+        if (window.StudioCore?.openFeedModal) window.StudioCore.openFeedModal(items);
+      });
       document.getElementById("btnDismissTicker")?.addEventListener("click", () => {
         this.dismissed = true;
         document.getElementById("tickerPopover")?.classList.add("hidden");
