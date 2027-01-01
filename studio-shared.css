@@ -1569,3 +1569,159 @@ html:not([data-theme="day"]) .studio-wb-kept-timer {
   color: rgba(254, 240, 138, 0.94);
   border-radius: 6px;
 }
+
+/* bak77: Trimmed Calendar date pill bar & compact Sticky delete button */
+.studio-date-pill-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  flex: 0 0 auto;
+}
+.studio-date-nav-btn {
+  flex: 0 0 39px;
+  width: 39px;
+  height: 39px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.studio-date-nav-btn:active {
+  transform: scale(0.94);
+}
+.studio-date-pill-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 39px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.studio-date-pill-label {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.studio-date-pill-wrap svg {
+  flex: 0 0 auto;
+  opacity: 0.72;
+  pointer-events: none;
+}
+.studio-date-pill-wrap input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.studio-date-today-jump {
+  flex: 0 0 auto;
+  height: 39px;
+  padding: 0 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.studio-date-today-jump.hidden {
+  display: none !important;
+}
+.studio-date-today-jump:active {
+  transform: scale(0.95);
+}
+html[data-theme="day"] .studio-date-nav-btn,
+html[data-theme="day"] .studio-date-pill-wrap {
+  background: rgba(248, 250, 252, 0.95);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  color: #0f172a;
+}
+html[data-theme="day"] .studio-date-nav-btn:hover,
+html[data-theme="day"] .studio-date-pill-wrap:hover {
+  background: #eff6ff;
+  border-color: rgba(37, 99, 235, 0.38);
+}
+html[data-theme="day"] .studio-date-today-jump {
+  background: rgba(37, 99, 235, 0.1);
+  border: 1px solid rgba(37, 99, 235, 0.32);
+  color: #1d4ed8;
+}
+html[data-theme="night"] .studio-date-nav-btn,
+html[data-theme="night"] .studio-date-pill-wrap,
+html:not([data-theme="day"]) .studio-date-nav-btn,
+html:not([data-theme="day"]) .studio-date-pill-wrap {
+  background: #000000;
+  background-image: none;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+html[data-theme="night"] .studio-date-nav-btn:hover,
+html[data-theme="night"] .studio-date-pill-wrap:hover,
+html:not([data-theme="day"]) .studio-date-nav-btn:hover,
+html:not([data-theme="day"]) .studio-date-pill-wrap:hover {
+  border-color: rgba(96, 165, 250, 0.65);
+}
+html[data-theme="night"] .studio-date-today-jump,
+html:not([data-theme="day"]) .studio-date-today-jump {
+  background: rgba(59, 130, 246, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #93c5fd;
+}
+
+/* Compact 36x36 Sticky Delete button */
+.go-wb-trash-row,
+.wb-trash-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 9px !important;
+  overflow: visible !important;
+}
+.go-wb-trash-btn,
+.wb-trash-btn {
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  max-width: 36px !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: opacity 0.15s ease, transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+}
+.go-wb-trash-btn.is-empty-hidden,
+.wb-trash-btn.is-empty-hidden {
+  opacity: 0.35;
+}
+.go-wb-trash-btn svg,
+.wb-trash-btn svg {
+  width: 17px !important;
+  height: 17px !important;
+}
