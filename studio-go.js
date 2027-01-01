@@ -134,6 +134,7 @@ const GoTicker = {
         recurringBlocks: Array.isArray(state.recurringBlocks) ? state.recurringBlocks : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
+        dashboardPinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.dashboardPinnedIds)) ? [...WhiteboardSheet.dashboardPinnedIds] : [],
         pinnedStickies: Array.isArray(state.pinnedStickies) ? state.pinnedStickies : [],
         privateFeedUrl: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrl === "function") ? FeedTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrlUpdatedAt === "function") ? FeedTicker.getPrivateFeedUrlUpdatedAt() : "",
@@ -2659,7 +2660,10 @@ Content-Type: application/json
     DAY_MS: 24 * 60 * 60 * 1000,
     WARN_MS: 60 * 60 * 1000,
     data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 },
+    DASH_PIN_KEY: "studio_go_dash_pins_v1",
     keptStickies: [],
+    dashboardPinnedIds: [],
+    _swapCandidateId: null,
     activeKeptId: null,
     _saveTimer: null,
     _isDirty: false,
@@ -2766,14 +2770,24 @@ Content-Type: application/json
           this.persist(false);
         }
       }
+      try {
+        const rawPins = localStorage.getItem(this.DASH_PIN_KEY);
+        if (rawPins && window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function") {
+          this.dashboardPinnedIds = window.StudioCore.normalizePinnedIds(JSON.parse(rawPins), this.keptStickies, 3);
+        } else if (Array.isArray(this.keptStickies) && this.keptStickies.length && !rawPins) {
+          this.dashboardPinnedIds = this.keptStickies.slice(0, 3).map(k => k.id);
+        }
+      } catch {}
       this.checkExpiry(true);
     },
     persist(scheduleSync = true) {
       try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data)); } catch {}
       try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies || [])); } catch {}
+      try { localStorage.setItem(this.DASH_PIN_KEY, JSON.stringify(this.dashboardPinnedIds || [])); } catch {}
       if (state && typeof state === "object") {
         state.whiteboard = { ...this.data };
         state.keptStickies = Array.isArray(this.keptStickies) ? this.keptStickies.map(k => ({ ...k })) : [];
+        state.dashboardPinnedIds = Array.isArray(this.dashboardPinnedIds) ? [...this.dashboardPinnedIds] : [];
       }
       if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
         DriveSync.schedulePush();
@@ -2842,23 +2856,88 @@ Content-Type: application/json
       });
       this.renderHomeWall(onReorder);
     },
-    renderHomeWall(onReorder) {
-      const wall = document.getElementById("goHomeStickyWall");
-      if (!wall || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
-      const cap = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
-      const reorderFn = onReorder || ((orderedIds) => {
-        this.keptStickies = window.StudioCore.reorderStickiesByIds(this.keptStickies, orderedIds);
+    getDashboardPinnedItems() {
+      const ids = (window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function")
+        ? window.StudioCore.normalizePinnedIds(this.dashboardPinnedIds, this.keptStickies, 3)
+        : (this.dashboardPinnedIds || []).slice(0, 3);
+      this.dashboardPinnedIds = ids;
+      const byId = new Map((this.keptStickies || []).map(k => [k.id, k]));
+      return ids.map(id => byId.get(id)).filter(Boolean);
+    },
+    togglePinDashboard() {
+      const ta = document.getElementById("wbTextarea");
+      const rawText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "");
+      if (!rawText.trim() && !this.activeKeptId) {
+        this.toastMsg("Write a sticky first to pin it.");
+        return;
+      }
+      if (!this.activeKeptId && rawText.trim()) {
+        this.saveNote(rawText, this.data.keep);
+      }
+      const id = this.activeKeptId;
+      if (!id) return;
+      const pins = Array.isArray(this.dashboardPinnedIds) ? [...this.dashboardPinnedIds] : [];
+      const idx = pins.indexOf(id);
+      if (idx >= 0) {
+        pins.splice(idx, 1);
+        this.dashboardPinnedIds = pins;
+        this._swapCandidateId = null;
         this.persist(true);
         this.renderKeptRow();
-      });
-      window.StudioCore.renderKeptStickiesRow(wall, this.getVisibleKept(), null, (item) => {
+        this.syncModalUI(false);
+        this.toastMsg("Unpinned from dashboard.");
+        return;
+      }
+      if (pins.length < 3) {
+        pins.push(id);
+        this.dashboardPinnedIds = pins;
+        this._swapCandidateId = null;
+        this.persist(true);
+        this.renderKeptRow();
+        this.syncModalUI(false);
+        this.toastMsg("Pinned to dashboard.");
+        return;
+      }
+      // 3/3 full -> close editor & enter shake-to-swap mode on dashboard!
+      this._swapCandidateId = id;
+      this.close();
+      this.renderHomeWall();
+    },
+    cancelSwapMode() {
+      this._swapCandidateId = null;
+      this.renderHomeWall();
+    },
+    renderHomeWall() {
+      const wall = document.getElementById("goHomeStickyWall");
+      const banner = document.getElementById("goSwapBanner");
+      if (!wall || !window.StudioCore || typeof window.StudioCore.renderKeptStickiesRow !== "function") return;
+      const pinned = this.getDashboardPinnedItems();
+      const isSwapping = Boolean(this._swapCandidateId && pinned.length >= 3);
+      if (banner) banner.classList.toggle("hidden", !isSwapping);
+      window.StudioCore.renderKeptStickiesRow(wall, pinned, null, (item, el) => {
+        if (this._swapCandidateId && isSwapping) {
+          const newId = this._swapCandidateId;
+          this._swapCandidateId = null;
+          window.StudioCore.animateStickyFallOff(el, () => {
+            this.dashboardPinnedIds = this.dashboardPinnedIds.map(pid => pid === item.id ? newId : pid);
+            this.persist(true);
+            this.renderKeptRow();
+            this.toastMsg("Swapped on dashboard.");
+          });
+          return;
+        }
         this.loadKeptSticky(item);
         this.open();
       }, {
-        maxCap: cap,
+        maxCap: 3,
         isDesktop: false,
         showNewButton: false,
-        onReorder: reorderFn
+        isSwapping,
+        onReorder: (orderedIds) => {
+          this.dashboardPinnedIds = orderedIds.slice(0, 3);
+          this.persist(true);
+          this.renderHomeWall();
+        }
       });
     },
     requestSummary(id, text) {
@@ -3050,7 +3129,7 @@ Content-Type: application/json
       if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
       if (bKeep) {
         const maxKept = window.StudioCore.MAX_KEPT_STICKIES_MOBILE;
-        const isFull = this.getVisibleKept().length >= maxKept && !this.activeKeptId;
+        const isFull = false;
         const tfGroup = document.getElementById("wbTimeframeGroup");
         if (tfGroup) tfGroup.classList.toggle("is-max-full", isFull);
         bKeep.classList.toggle("is-hidden-full", isFull);
@@ -3074,6 +3153,12 @@ Content-Type: application/json
       }
       const clrBtn = document.getElementById("wbClearBtn");
       if (clrBtn) clrBtn.classList.toggle("is-empty-hidden", !this.hasText() && !this.activeKeptId);
+      const pinBtn = document.getElementById("wbPinDashBtn");
+      if (pinBtn) {
+        const isPinned = Boolean(this.activeKeptId && Array.isArray(this.dashboardPinnedIds) && this.dashboardPinnedIds.includes(this.activeKeptId));
+        pinBtn.classList.toggle("is-pinned", isPinned);
+        pinBtn.title = isPinned ? "Unpin from dashboard" : "Pin to dashboard (max 3)";
+      }
     },
     setTimeframe(mode) {
       const ta = document.getElementById("wbTextarea");
@@ -3708,6 +3793,8 @@ Content-Type: application/json
       document.getElementById("wbMode24h")?.addEventListener("click", () => this.setTimeframe(24));
       document.getElementById("wbModeKeep")?.addEventListener("click", () => this.setTimeframe("keep"));
       document.getElementById("wbClearBtn")?.addEventListener("click", () => this.clear());
+      document.getElementById("wbPinDashBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.togglePinDashboard(); });
+      document.getElementById("goSwapCancelBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.cancelSwapMode(); });
       document.getElementById("wbMicBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.toggleDictation(); });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
