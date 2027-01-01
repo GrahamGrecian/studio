@@ -706,6 +706,9 @@
   }
 
 
+  const LOGO_FILE = "icon-monkey-140.png";
+  const LOGO_SRC = "./icon-monkey-140.png?v=60";
+
   const MAX_KEPT_STICKIES = 10;
   const MAX_KEPT_STICKIES_MOBILE = MAX_KEPT_STICKIES;
   const MAX_KEPT_STICKIES_DESKTOP = MAX_KEPT_STICKIES;
@@ -1219,6 +1222,8 @@
     formatStickyCountdown,
     MAX_KEPT_STICKIES_MOBILE,
     MAX_KEPT_STICKIES_DESKTOP,
+    LOGO_FILE,
+    LOGO_SRC,
     MAX_KEPT_STICKIES,
     getKeptCap,
     normalizeKeptStickies,
