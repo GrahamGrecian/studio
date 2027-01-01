@@ -7,7 +7,7 @@
 (function (global) {
   "use strict";
 
-  const STICKY_MAX_CHARS = 160;
+  const STICKY_MAX_CHARS = 168;
   const STICKY_DEFAULT_HOURS = 24;
   const STICKY_ALLOWED_HOURS = [2, 12, 24];
   const UPDATE_GUARD_KEY = "studio_reloaded_for_version_v1";
@@ -709,7 +709,7 @@
   const LOGO_FILE = "studio-logo.png";
   const LOGO_SRC = "./studio-logo.png?v=61";
 
-  const MAX_KEPT_STICKIES = 10;
+  const MAX_KEPT_STICKIES = 7;
   const MAX_KEPT_STICKIES_MOBILE = MAX_KEPT_STICKIES;
   const MAX_KEPT_STICKIES_DESKTOP = MAX_KEPT_STICKIES;
   function getKeptCap() {
