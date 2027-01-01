@@ -706,8 +706,8 @@
   }
 
 
-  const LOGO_FILE = "icon-monkey-140.png";
-  const LOGO_SRC = "./icon-monkey-140.png?v=60";
+  const LOGO_FILE = "studio-logo.png";
+  const LOGO_SRC = "./studio-logo.png?v=61";
 
   const MAX_KEPT_STICKIES = 10;
   const MAX_KEPT_STICKIES_MOBILE = MAX_KEPT_STICKIES;
