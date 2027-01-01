@@ -4509,7 +4509,7 @@
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=61"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:02:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:03:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -4999,6 +4999,7 @@
           ? parsed.scheduleOverrides
           : null,
         customSprints: Array.isArray(parsed.customSprints) ? parsed.customSprints : null,
+        recurringBlocks: Array.isArray(parsed.recurringBlocks) ? parsed.recurringBlocks : null,
         whiteboard: (parsed.whiteboard && typeof parsed.whiteboard === "object" && !Array.isArray(parsed.whiteboard)) ? parsed.whiteboard : null,
         keptStickies: Array.isArray(parsed.keptStickies) ? parsed.keptStickies : null,
         pinnedStickies: Array.isArray(parsed.pinnedStickies) ? parsed.pinnedStickies : null,
@@ -5072,6 +5073,7 @@
             ? parsed.scheduleOverrides
             : {},
           customSprints: Array.isArray(parsed.customSprints) ? parsed.customSprints : [],
+          recurringBlocks: Array.isArray(parsed.recurringBlocks) ? parsed.recurringBlocks : null,
           deletedIds: (parsed.deletedIds && typeof parsed.deletedIds === "object" && !Array.isArray(parsed.deletedIds))
             ? parsed.deletedIds
             : {}
@@ -6931,7 +6933,7 @@ Content-Type: application/json
     beColor: "",
     PX_PER_MIN: 52 / 60,
     ensureRecurring() {
-      if (!Array.isArray(state.recurringBlocks) || state.recurringBlocks.length === 0) {
+      if (!Array.isArray(state.recurringBlocks)) {
         state.recurringBlocks = makeDefaultGoRecurringBlocks();
       }
       return state.recurringBlocks;
@@ -7027,7 +7029,8 @@ Content-Type: application/json
 
       localArr.filter(x => x && !x.deleted).forEach(b => {
         if (b.gcalEventId) seenGcal.add(b.gcalEventId);
-        out.push({ ...b, isGcal: Boolean(b.gcalEventId), isRecurring: Boolean(b.fromRecId) });
+        const effRecId = b.fromRecId || b.recId || "";
+        out.push({ ...b, recId: effRecId, isGcal: Boolean(b.gcalEventId), isRecurring: Boolean(effRecId) });
       });
 
       // Include recurring phase blocks unless overridden away
@@ -7260,7 +7263,7 @@ Content-Type: application/json
       if (st.mode === "phase" || (st.isRecurring && this.beScope === "all" && st.recId)) {
         const rb = this.ensureRecurring().find(x => x.id === st.recId);
         if (rb) { rb.title = title; rb.startMin = sMin; rb.endMin = eMin; rb.color = this.beColor; }
-        saveState();
+        Store.save(state);
         this.closeBlockEditor();
         this.render();
         UI.toast("Recurring phase updated");
@@ -7296,7 +7299,7 @@ Content-Type: application/json
           }
         }
       }
-      saveState();
+      Store.save(state);
       this.closeBlockEditor();
       this.render();
       UI.toast("Saved");
@@ -7304,25 +7307,51 @@ Content-Type: application/json
     async deleteFromBlockEditor() {
       const st = this.editingState;
       if (!st) return;
-      if (st.mode === "phase" || (st.isRecurring && this.beScope === "all" && st.recId)) {
-        state.recurringBlocks = this.ensureRecurring().filter(x => x.id !== st.recId);
-        saveState();
+      const recId = st.recId || st.fromRecId || "";
+      if (st.mode === "phase" || ((st.isRecurring || recId) && this.beScope === "all")) {
+        const targetIds = new Set([recId, st.id].filter(Boolean));
+        state.recurringBlocks = this.ensureRecurring().filter(x => x && !targetIds.has(x.id));
+        if (state.scheduleOverrides && typeof state.scheduleOverrides === "object") {
+          Object.keys(state.scheduleOverrides).forEach(dk => {
+            if (Array.isArray(state.scheduleOverrides[dk])) {
+              state.scheduleOverrides[dk] = state.scheduleOverrides[dk].filter(x => {
+                if (!x) return false;
+                if (recId && x.fromRecId === recId) return false;
+                if (st.id && x.id === st.id) return false;
+                return true;
+              });
+            }
+          });
+        }
+        if (recId && typeof SyncCodec.recordDelete === "function") SyncCodec.recordDelete(state, recId);
+        if (st.gcalEventId && DriveSync.hasValidToken()) {
+          try { await CalendarSync.deleteEvent(st.gcalEventId, st.calendarId); } catch (_) {}
+        }
+        Store.save(state);
         this.closeBlockEditor();
         this.render();
         UI.toast("Recurring phase removed");
         return;
       }
       const arr = this.ensureDateArr(this.selectedDateKey);
-      if (st.isRecurring && this.beScope === "day") {
-        arr.push({ id: SyncCodec.uid("ov"), fromRecId: st.recId, deleted: true, updatedAt: new Date().toISOString() });
+      if ((st.isRecurring || recId) && this.beScope === "day" && recId) {
+        if (st.gcalEventId && DriveSync.hasValidToken()) {
+          try { await CalendarSync.deleteEvent(st.gcalEventId, st.calendarId); } catch (_) {}
+        }
+        const cleaned = arr.filter(x => x && x.id !== st.id && x.fromRecId !== recId);
+        cleaned.push({ id: SyncCodec.uid("ov"), fromRecId: recId, deleted: true, updatedAt: new Date().toISOString() });
+        state.scheduleOverrides[this.selectedDateKey] = cleaned;
+        if (st.id && st.id !== `rec:${recId}` && typeof SyncCodec.recordDelete === "function") {
+          SyncCodec.recordDelete(state, st.id);
+        }
       } else {
         if (st.gcalEventId && DriveSync.hasValidToken()) {
           try { await CalendarSync.deleteEvent(st.gcalEventId, st.calendarId); } catch (_) {}
         }
-        state.scheduleOverrides[this.selectedDateKey] = arr.filter(x => x.id !== st.id);
+        state.scheduleOverrides[this.selectedDateKey] = arr.filter(x => x && x.id !== st.id);
         if (st.id && typeof SyncCodec.recordDelete === "function") SyncCodec.recordDelete(state, st.id);
       }
-      saveState();
+      Store.save(state);
       this.closeBlockEditor();
       this.render();
       UI.toast("Deleted");
@@ -7384,7 +7413,7 @@ Content-Type: application/json
         if (!title || eMin <= sMin) { UI.toast("Enter valid phase block"); return; }
         this.ensureRecurring().push({ id: SyncCodec.uid("rb"), title, phase, startMin: sMin, endMin: eMin, days: [0, 1, 2, 3, 4, 5, 6], enabled: true });
         document.getElementById("goAddPhaseTitle").value = "";
-        saveState();
+        Store.save(state);
         this.renderPhases();
         UI.toast("Phase block added");
       });
@@ -7398,7 +7427,7 @@ Content-Type: application/json
           this.openBlockEditor({ mode: "phase", recId: rb.id, title: rb.title, startMin: rb.startMin, endMin: rb.endMin, color: rb.color || "", isRecurring: true });
         } else if (btn.dataset.phAct === "delete") {
           state.recurringBlocks = this.ensureRecurring().filter(x => x.id !== rb.id);
-          saveState();
+          Store.save(state);
           this.renderPhases();
           UI.toast("Phase removed");
         }
@@ -7414,7 +7443,7 @@ Content-Type: application/json
         if (!Array.isArray(state.customSprints)) state.customSprints = [];
         state.customSprints.push({ id: SyncCodec.uid("sp"), name, startDate, endDate, createdAt: nowIso, updatedAt: nowIso });
         document.getElementById("goAddSprintName").value = "";
-        saveState();
+        Store.save(state);
         this.renderSprints();
         this.renderSprintBadge();
         UI.toast("Sprint added");
@@ -7426,7 +7455,7 @@ Content-Type: application/json
         if (!id) return;
         state.customSprints = (state.customSprints || []).filter(x => x.id !== id);
         if (typeof SyncCodec.recordDelete === "function") SyncCodec.recordDelete(state, id);
-        saveState();
+        Store.save(state);
         this.renderSprints();
         this.renderSprintBadge();
       });
