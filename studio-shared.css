@@ -1521,3 +1521,51 @@ html[data-theme="day"] .studio-feed-item-detail { color: #475569; }
   max-height: var(--s-77);
   padding: var(--s-6);
 }
+
+/* bak75: Sticky timestamps & timed tile badge */
+.studio-wb-timestamps {
+  font-size: 10.5px;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  opacity: 0.68;
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.studio-wb-timestamps.hidden {
+  display: none !important;
+}
+html[data-theme="day"] .studio-wb-timestamps {
+  color: rgba(45, 34, 8, 0.78);
+}
+html[data-theme="night"] .studio-wb-timestamps,
+html:not([data-theme="day"]) .studio-wb-timestamps {
+  color: rgba(254, 240, 138, 0.72);
+}
+.studio-wb-kept-timer {
+  position: absolute;
+  bottom: 4px;
+  right: 5px;
+  z-index: 3;
+  font-size: 8.5px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 4px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+html[data-theme="day"] .studio-wb-kept-timer {
+  background: rgba(120, 82, 0, 0.14);
+  color: rgba(64, 42, 0, 0.88);
+}
+html[data-theme="night"] .studio-wb-kept-timer,
+html:not([data-theme="day"]) .studio-wb-kept-timer {
+  background: rgba(250, 204, 21, 0.18);
+  color: rgba(254, 240, 138, 0.94);
+  border-radius: 6px;
+}
