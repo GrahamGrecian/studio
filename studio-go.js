@@ -389,7 +389,7 @@ const GoTicker = {
 
       const listM = document.getElementById("listMe");
       if (state.userTasks.length === 0) {
-        listM.innerHTML = `<li class="empty-state">All clear. Capture a personal task above.</li>`;
+        listM.innerHTML = `<li class="empty-state">All done!</li>`;
       } else {
         listM.innerHTML = state.userTasks.map(item => {
           const cls = ["task-card", item.done ? "is-done" : ""].filter(Boolean).join(" ");
