@@ -4816,15 +4816,15 @@
     margin-top: 2px !important;
   }
 </style>
-  <link rel="stylesheet" href="./studio-shared.css?v=71">
-  <script src="./studio-shared.js?v=70"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:58:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <link rel="stylesheet" href="./studio-shared.css?v=72">
+  <script src="./studio-shared.js?v=72"></script>
+  <script>window.STUDIO_BUILD_VERSION = "2027-01-01T17:26:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
   <div class="go-feed-ticker" id="goFeedTicker" role="region" aria-label="STUDIO Feed">
     <div class="go-feed-inner">
-      <span class="go-feed-lead" id="goFeedBadge" aria-hidden="true"><span class="go-feed-dot"></span>FEED</span>
+      <button type="button" class="go-feed-lead" id="goFeedBadge" aria-label="View all feed headlines" title="View all feed headlines"><span class="go-feed-dot" aria-hidden="true"></span>FEED</button>
       <div class="go-feed-viewport">
         <div class="go-feed-track" id="goFeedTrack"></div>
       </div>
@@ -8731,7 +8731,8 @@ Content-Type: application/json
               tag: String(h.tag || "NEWS").toUpperCase(),
               text: String(h.text || h.title || "").trim(),
               detail: String(h.detail || h.summary || h.text || h.title || "").trim(),
-              url: typeof h.url === "string" ? h.url.trim() : ""
+              url: typeof h.url === "string" ? h.url.trim() : "",
+              source: typeof h.source === "string" ? h.source.trim() : ""
             }));
             return;
           }
@@ -8931,6 +8932,10 @@ Content-Type: application/json
       this.loadCache();
       this.render();
       const bar = document.getElementById("goFeedTicker");
+      document.getElementById("goFeedBadge")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (window.StudioCore?.openFeedModal) window.StudioCore.openFeedModal(this.headlines);
+      });
       const track = document.getElementById("goFeedTrack");
       if (track) {
         track.addEventListener("click", (e) => {
