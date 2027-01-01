@@ -376,11 +376,12 @@ const DesktopTicker = {
     }, 2600);
   }
 
-  async function copyText(text, successMsg) {
+  async function copyText(text, _successMsg, flashEl) {
+    const targetBtn = flashEl || (document.activeElement && document.activeElement.closest ? document.activeElement.closest("button") : null);
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
-        showToast(successMsg || "Copied to clipboard.");
+        window.StudioCore?.flashCopyBtn?.(targetBtn);
         return;
       }
     } catch (err) {
@@ -394,7 +395,7 @@ const DesktopTicker = {
     ta.select();
     try {
       document.execCommand("copy");
-      showToast(successMsg || "Copied to clipboard.");
+      window.StudioCore?.flashCopyBtn?.(targetBtn);
     } catch (err) {
       showToast("Copy blocked — select text manually.");
     }
@@ -985,7 +986,6 @@ const DesktopTicker = {
           customTimerPresets = customTimerPresets.filter(p => p !== sec);
           saveCustomTimerPresets();
           renderTimerPresets();
-          showToast(`Removed ${formatPresetLabel(sec)} preset.`);
         });
         btn.appendChild(del);
       }
@@ -1114,7 +1114,6 @@ const DesktopTicker = {
         timerInterval = null;
         timerRunning = false;
         playChime();
-        showToast("Focus sprint complete — nice work.");
       }
       renderTimer();
     }, 1000);
@@ -1478,7 +1477,6 @@ const DesktopTicker = {
     document.getElementById("chkStartAsBubble").addEventListener("change", (e) => {
       state.startAsBubble = e.target.checked;
       saveState();
-      showToast(state.startAsBubble ? "Will launch in Bubble Mode." : "Will launch in full dashboard.");
     });
     document.getElementById("btnMinimizeBubble").addEventListener("click", () => {
       if (bubbleModeActive) {
@@ -1543,7 +1541,6 @@ const DesktopTicker = {
         const parsed = parseMicrowaveSeconds(microwaveDigits);
         if (parsed !== null) {
           setTimerDurationSec(parsed);
-          showToast(`Timer set to ${formatTimer(parsed)}.`);
         }
       }
       microwaveDigits = "";
@@ -1639,7 +1636,6 @@ const DesktopTicker = {
         customTimerPresets.sort((a, b) => a - b);
         saveCustomTimerPresets();
         renderTimerPresets();
-        showToast(`Saved ${formatPresetLabel(sec)} preset.`);
       });
     }
     document.getElementById("timerStartBtn").addEventListener("click", () => {
@@ -1684,7 +1680,6 @@ const DesktopTicker = {
       state.goals.forEach(g => g.tasks.forEach(t => { t.done = false; }));
       saveState();
       renderGoals();
-      showToast("All task checkboxes cleared.");
     });
 
     // Goal cards delegation
@@ -1728,7 +1723,6 @@ const DesktopTicker = {
         goal.pinnedTaskId = task.id;
         saveState();
         renderGoals();
-        showToast("Next Action pinned.");
       } else if (action === "delete-task") {
         if (typeof DriveSync !== "undefined") DriveSync.recordDeleted(task.id);
         goal.tasks = goal.tasks.filter(t => t.id !== task.id);
@@ -1791,7 +1785,6 @@ const DesktopTicker = {
       saveState();
       renderGoals();
       closeModal("goalMetaModal");
-      showToast("Goal card updated.");
     });
 
     // Dynamic Dock, Request App, Select Mode & Swappable Widget Slot listeners
@@ -1843,7 +1836,6 @@ const DesktopTicker = {
         saveState();
         renderBanner();
         renderScheduleModal();
-        showToast("Day reset to recurring template.");
       }
     });
 
@@ -1937,13 +1929,11 @@ const DesktopTicker = {
             saveState();
             renderBanner();
             renderScheduleModal();
-            showToast(`Added "${title}" to Google Calendar.`);
           }
         } catch (err) {
           showToast(`Saved in STUDIO only — Calendar error: ${err.message}`);
         }
       } else {
-        showToast(`Added "${title}" (STUDIO only) to ${dateKey}.`);
       }
     });
 
@@ -1978,7 +1968,6 @@ const DesktopTicker = {
         saveState();
         renderBanner();
         renderScheduleModal();
-        showToast(`Shifted "${blk.title}" +${delta}m for ${dateKey}.`);
         if (blk.gcalEventId && DriveSync.hasValidToken()) {
           try {
             await CalendarSync.updateEvent({
@@ -2049,7 +2038,6 @@ const DesktopTicker = {
           saveState();
           renderBanner();
           renderScheduleModal();
-          showToast(`Moved "${t}" to STUDIO only.`);
           return;
         }
 
@@ -2080,7 +2068,6 @@ const DesktopTicker = {
               saveState();
               renderBanner();
               renderScheduleModal();
-              showToast(`Added "${t}" to Google Calendar.`);
             }
           } catch (err) {
             showToast(`Saved locally — Calendar error: ${err.message}`);
@@ -2111,7 +2098,6 @@ const DesktopTicker = {
                 startMin: s,
                 endMin: en
               });
-              showToast(`Updated "${t}" on Google Calendar.`);
             } catch (err) {
               showToast(`Updated locally — Calendar error: ${err.message}`);
             }
@@ -2124,7 +2110,6 @@ const DesktopTicker = {
         saveState();
         renderBanner();
         renderScheduleModal();
-        showToast("Updated day override.");
       } else if (act === "delete") {
         const arr = ensureDayOverride(dateKey);
         const target = arr.find(b => b.id === blockId);
@@ -2139,12 +2124,10 @@ const DesktopTicker = {
         if (gcalId && DriveSync.hasValidToken()) {
           try {
             await CalendarSync.deleteEvent(gcalId, calId);
-            showToast("Removed from STUDIO and Google Calendar.");
           } catch (err) {
             showToast(`Removed locally — Calendar delete error: ${err.message}`);
           }
         } else {
-          showToast("Removed block for this day.");
         }
       }
     });
@@ -2154,7 +2137,6 @@ const DesktopTicker = {
       state.schedule.phaseOverride = e.target.value;
       saveState();
       renderBanner();
-      showToast("Recurring preview updated.");
     });
 
     document.getElementById("btnAddRecurring").addEventListener("click", () => {
@@ -2177,7 +2159,6 @@ const DesktopTicker = {
       saveState();
       renderBanner();
       renderScheduleModal();
-      showToast("Recurring block added.");
     });
 
     document.getElementById("schedRecurringList").addEventListener("change", (e) => {
@@ -2225,13 +2206,11 @@ const DesktopTicker = {
         saveState();
         renderBanner();
         renderScheduleModal();
-        showToast("Recurring template updated.");
       } else if (act === "delete") {
         state.recurringBlocks = state.recurringBlocks.filter(b => b.id !== blk.id);
         saveState();
         renderBanner();
         renderScheduleModal();
-        showToast("Recurring block deleted.");
       }
     });
 
@@ -2276,7 +2255,6 @@ const DesktopTicker = {
       saveState();
       renderBanner();
       renderScheduleModal();
-      showToast(`Added "${formatSprintLabel(name)}" (${formatSprintRangeShort(startDate, endDate)}).`);
     });
 
     document.getElementById("schedSprintList")?.addEventListener("click", (e) => {
@@ -2307,7 +2285,6 @@ const DesktopTicker = {
         saveState();
         renderBanner();
         renderScheduleModal();
-        showToast(`Updated "${formatSprintLabel(name)}".`);
       } else if (act === "delete") {
         if (typeof DriveSync !== "undefined") DriveSync.recordDeleted(id);
         state.customSprints = state.customSprints.filter(x => x.id !== id);
@@ -2315,7 +2292,6 @@ const DesktopTicker = {
         saveState();
         renderBanner();
         renderScheduleModal();
-        showToast("Sprint deleted.");
       }
     });
 
@@ -2338,7 +2314,6 @@ const DesktopTicker = {
       saveState();
       renderBanner();
       renderScheduleModal();
-      showToast("Schedule restored to defaults.");
     });
 
         // Prep Queue Toolbar Buttons
@@ -2405,7 +2380,6 @@ const DesktopTicker = {
             item.output = output;
             item.updatedAt = nowIso;
           }
-          showToast("Handoff item updated.");
         } else {
           state.prepQueue.unshift({
             id: uid("prep"),
@@ -2419,7 +2393,6 @@ const DesktopTicker = {
             followUps: [],
             updatedAt: nowIso
           });
-          showToast(`Added "${title}" (${STATUS_META[status].label}).`);
         }
         saveState();
         renderPrepQueue();
@@ -2451,7 +2424,6 @@ const DesktopTicker = {
         const mode = document.querySelector('input[name="prepImportMode"]:checked').value;
         if (mode === "replace") {
           state.prepQueue = normalized;
-          showToast(`Replaced queue with ${normalized.length} item${normalized.length === 1 ? "" : "s"}.`);
         } else {
           let updated = 0;
           let added = 0;
@@ -2473,7 +2445,6 @@ const DesktopTicker = {
               added++;
             }
           });
-          showToast(`Imported: ${added} new, ${updated} updated.`);
         }
         saveState();
         renderPrepQueue();
@@ -2492,7 +2463,6 @@ const DesktopTicker = {
       item.updatedAt = new Date().toISOString();
       saveState();
       renderPrepQueue();
-      showToast(`Status → ${STATUS_META[item.status].label}`);
     });
 
     prepGrid.addEventListener("click", (e) => {
@@ -2511,13 +2481,11 @@ const DesktopTicker = {
         if (openFollowUpId === item.id) openFollowUpId = null;
         saveState();
         renderPrepQueue();
-        showToast("Approved & marked Done.");
       } else if (action === "reopen") {
         item.status = "queued";
         item.updatedAt = new Date().toISOString();
         saveState();
         renderPrepQueue();
-        showToast("Moved back to Queued.");
       } else if (action === "open-followup") {
         openFollowUpId = openFollowUpId === item.id ? null : item.id;
         renderPrepQueue();
@@ -2543,7 +2511,6 @@ const DesktopTicker = {
         openFollowUpId = null;
         saveState();
         renderPrepQueue();
-        showToast(`Follow-up logged → ${STATUS_META[item.status].label}.`);
       } else if (action === "edit") {
         openPrepModal(item, "single");
       } else if (action === "delete") {
@@ -2552,7 +2519,6 @@ const DesktopTicker = {
         if (openFollowUpId === item.id) openFollowUpId = null;
         saveState();
         renderPrepQueue();
-        showToast("Removed from queue.");
       }
     });
 
@@ -2574,7 +2540,6 @@ const DesktopTicker = {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      showToast("Backup JSON downloaded.");
     });
 
     document.getElementById("btnCopyBackup").addEventListener("click", () => {
@@ -2602,7 +2567,6 @@ const DesktopTicker = {
           renderPrepQueue();
           renderTimer();
           closeModal("backupModal");
-          showToast("Backup restored successfully.");
         } catch (err) {
           errBox.textContent = "Could not restore backup: " + err.message;
           errBox.classList.remove("hidden");
@@ -2626,7 +2590,6 @@ const DesktopTicker = {
       renderPrepQueue();
       resetTimer();
       closeModal("backupModal");
-      showToast("Dashboard reset to defaults.");
     });
   }
 
@@ -2738,7 +2701,6 @@ const DesktopTicker = {
     target.pages.push(source.pages[0]);
     convState.sheets.splice(fromIdx, 1);
     renderConverter();
-    showToast("Locked into a double-page spread.");
   }
 
   async function convReplacePage(pageObj, file) {
@@ -2756,7 +2718,6 @@ const DesktopTicker = {
       pageObj.width = img.naturalWidth;
       pageObj.height = img.naturalHeight;
       renderConverter();
-      showToast(`Replaced with ${file.name}`);
     } catch {
       URL.revokeObjectURL(newUrl);
       showToast("Could not decode dropped image.");
@@ -2800,7 +2761,6 @@ const DesktopTicker = {
     if (added.length) {
       convState.sheets.push(...added);
       convNaturalSort();
-      showToast(`Added ${added.length} page${added.length > 1 ? "s" : ""} (sorted naturally).`);
     }
     if (rejected.length) {
       convShowError(`Skipped unsupported file(s): ${rejected.join(", ")}. Use JPEG, PNG, or WebP.`);
@@ -2966,7 +2926,6 @@ const DesktopTicker = {
             { id: convState.nextId++, type: "single", pages: [p2] }
           );
           renderConverter();
-          showToast("Spread unlocked into 2 pages.");
         });
       }
 
@@ -3208,7 +3167,6 @@ const DesktopTicker = {
     document.getElementById("convRtlBtn").addEventListener("click", () => {
       convState.rtl = !convState.rtl;
       renderConverter();
-      showToast(convState.rtl ? "Manga RTL enabled." : "Standard LTR enabled.");
     });
 
     document.getElementById("convGlobalFilter").addEventListener("change", (e) => {
@@ -3217,18 +3175,15 @@ const DesktopTicker = {
       convState.sheets.forEach(s => s.pages.forEach(p => { p.filter = val; }));
       e.target.value = "";
       renderConverter();
-      showToast(`Applied "${val}" to all pages.`);
     });
 
     document.getElementById("btnConvSort").addEventListener("click", () => {
       convNaturalSort();
-      showToast("Sorted naturally (A–Z / 1–9).");
     });
 
     document.getElementById("btnConvReverse").addEventListener("click", () => {
       convState.sheets.reverse();
       renderConverter();
-      showToast("Order reversed.");
     });
 
     const clearBtn = document.getElementById("btnConvClearAll");
@@ -3246,7 +3201,6 @@ const DesktopTicker = {
       convState.sheets = [];
       convShowError("");
       renderConverter();
-      showToast("Cleared all pages.");
     });
 
     document.getElementById("convStampNums").addEventListener("change", (e) => {
@@ -3268,7 +3222,6 @@ const DesktopTicker = {
         showToast("Add some pages before saving a project.");
         return;
       }
-      showToast("Bundling project file…");
       try {
         const serializedSheets = [];
         for (const s of convState.sheets) {
@@ -3302,7 +3255,6 @@ const DesktopTicker = {
           sheets: serializedSheets
         };
         convTriggerDownload(new Blob([JSON.stringify(payload)], { type: "application/json" }), `${baseName}.monkeyaround.json`);
-        showToast(`Saved ${baseName}.monkeyaround.json`);
       } catch (err) {
         convShowError(`Failed to save project: ${err.message}`);
       }
@@ -3362,7 +3314,6 @@ const DesktopTicker = {
 
         convShowError("");
         renderConverter();
-        showToast(`Loaded project (${convState.sheets.length} sheets).`);
       } catch (err) {
         convShowError(`Failed to load project: ${err.message}`);
       }
@@ -3449,7 +3400,6 @@ const DesktopTicker = {
 
         progBar.style.width = "100%";
         progPct.textContent = "100%";
-        showToast(`Exported ${baseName}.${format} (${total} sheets).`);
       } catch (err) {
         convShowError(`Export failed: ${err.message || "Unknown error"}`);
       } finally {
@@ -3514,7 +3464,6 @@ const DesktopTicker = {
     saveState();
     renderActiveWidgetSlot();
     renderToolsDock();
-    showToast(`Swapped ${WIDGET_META[widgetId].label} into top slot.`);
   }
 
   function renderActiveWidgetSlot() {
@@ -3850,12 +3799,10 @@ const DesktopTicker = {
         const targetTile = (state.appTiles || []).find(t => t.id === wrap.dataset.appId);
         if (targetTile) {
           moveAppTile(draggedAppId, targetTile.id, after, targetTile.category);
-          showToast("App order updated.");
         }
       } else if (group) {
         const targetCat = group.dataset.appCategory;
         moveAppTile(draggedAppId, null, true, targetCat);
-        showToast(`Moved to ${targetCat}.`);
       }
       draggedAppId = null;
       clearDragHighlights();
@@ -3906,7 +3853,6 @@ const DesktopTicker = {
       saveState();
       renderBanner();
       renderMiniScheduleWidget();
-      showToast(`Nudged "${blk.title}" +${delta}m.`);
     });
     document.getElementById("miniOpenSchedBtn").addEventListener("click", () => openScheduleModal("day"));
 
@@ -3922,7 +3868,6 @@ const DesktopTicker = {
         await convHandleFiles(e.target.files);
         renderMiniPdfWidget();
         miniPdfInput.value = "";
-        showToast("Pages loaded into PDF Converter.");
       }
     });
     miniPdfDrop.addEventListener("dragover", (e) => {
@@ -3938,7 +3883,6 @@ const DesktopTicker = {
       if (e.dataTransfer.files && e.dataTransfer.files.length) {
         await convHandleFiles(e.dataTransfer.files);
         renderMiniPdfWidget();
-        showToast("Pages loaded into PDF Converter.");
       }
     });
     document.getElementById("miniOpenPdfBtn").addEventListener("click", () => {
@@ -3952,7 +3896,6 @@ const DesktopTicker = {
       document.getElementById("chkStartAsBubble").checked = state.startAsBubble;
       saveState();
       renderMiniBootWidget();
-      showToast(state.startAsBubble ? "Will start as Bubble on next launch." : "Will start in Full Dashboard.");
     });
     document.getElementById("miniMinimizeBtn").addEventListener("click", () => enterBubbleMode(true));
     document.getElementById("miniOpenSetupBtn").addEventListener("click", () => {
@@ -4009,13 +3952,11 @@ const DesktopTicker = {
       const parts = [];
       if (removedCustom) parts.push(`removed ${removedCustom}`);
       if (hiddenBuiltins) parts.push(`hid ${hiddenBuiltins} built-in`);
-      showToast(`Updated dock (${parts.join(", ")}).`);
     });
     document.getElementById("btnRestoreHiddenApps").addEventListener("click", () => {
       (state.appTiles || []).forEach(t => { if (t.hidden) t.hidden = false; });
       saveState();
       renderToolsDock();
-      showToast("All hidden built-in apps restored.");
     });
 
     // Edit App Form Submit
@@ -4035,7 +3976,6 @@ const DesktopTicker = {
       saveState();
       renderToolsDock();
       closeModal("appEditModal");
-      showToast(`Saved "${tile.name}".`);
     });
 
     // Request a New App bar (collapsed behind + Request toggle in Apps & Tools header)
@@ -4104,7 +4044,6 @@ const DesktopTicker = {
       customCatInp.value = "";
       customCatInp.classList.add("hidden");
       catSel.value = cat;
-      showToast(queueToo ? `Added "${name}" & queued for STUDIO.` : `Added "${name}" to ${cat}.`);
     });
   }
 
@@ -4526,7 +4465,6 @@ const DesktopTicker = {
       this.clearToken(true);
       clearTimeout(this.pushTimer);
       this.setStatus("offline", "Offline", "Disconnected. Data stays saved locally in this browser.");
-      showToast("Disconnected from Google Drive.");
     },
     async driveFetch(url, opts = {}) {
       return fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${this.accessToken}` } });
@@ -5092,7 +5030,6 @@ Content-Type: application/json
         renderBanner();
         const schedModal = document.getElementById("scheduleModal");
         if (schedModal && schedModal.classList.contains("open")) renderScheduleModal();
-        if (showFeedback) showToast("Google Calendar refreshed.");
       } catch (err) {
         this.status = "error";
         this.statusMessage = "Calendar offline — showing cached events.";
@@ -5354,11 +5291,10 @@ Content-Type: application/json
         const val = pfInput ? pfInput.value.trim() : "";
         this.setPrivateFeedUrl(val);
         if (!val) {
-          if (typeof showToast === "function") showToast("Private Feed URL cleared.");
           return;
         }
         const ok = await this.pullPrivateFeed();
-        if (typeof showToast === "function") showToast(ok ? "Private feed loaded." : "Saved URL (could not fetch feed yet).");
+        if (!ok && typeof showToast === "function") showToast("Saved URL (could not fetch feed yet).");
       });
       const maybeRefreshFeed = () => {
         if (Date.now() - (this._lastFetchMs || 0) < 15000) return;
@@ -5421,7 +5357,6 @@ Content-Type: application/json
         saveState();
         renderPrepQueue();
         document.getElementById("tickerPopover")?.classList.add("hidden");
-        showToast("Headline sent to STUDIO.");
       });
       document.getElementById("newsFileInput")?.addEventListener("change", (e) => {
         const file = e.target.files && e.target.files[0];
@@ -5436,7 +5371,6 @@ Content-Type: application/json
             this.saveCache(valid);
             this.dismissed = false;
             this.render();
-            showToast(`Loaded ${valid.length} ticker headline${valid.length === 1 ? "" : "s"}.`);
           } catch (err) {
             showToast("Invalid news.json file.");
           }
@@ -5792,7 +5726,6 @@ Content-Type: application/json
         } else if (errors.length) {
           showToast(`Sent ${uploadedCount} of ${snaps.length} files — ${errors[0]}`);
         } else {
-          showToast(uploadedCount === 1 ? "Sent 1 file to STUDIO Drop." : `Sent ${uploadedCount} files to STUDIO Drop.`);
         }
       } catch (err) {
         showToast(err && err.message ? err.message : "Could not upload file.");
@@ -5821,7 +5754,6 @@ Content-Type: application/json
         await driveSync.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
         this.files = this.files.filter(f => f.id !== fileId);
         this.render();
-        showToast("Downloaded & cleared from Drive.");
       } catch (err) {
         showToast(err.message || "Could not download file.");
       }
@@ -5834,7 +5766,6 @@ Content-Type: application/json
         if (!res.ok && res.status !== 404) throw new Error(`Delete failed (${res.status})`);
         this.files = this.files.filter(f => String(f && f.id || "") !== targetId);
         this.render();
-        showToast("Removed from Drop.");
       } catch (err) {
         showToast(err && err.message ? err.message : "Could not remove file.");
       }
@@ -6124,7 +6055,6 @@ Content-Type: application/json
       closeModal("desktopBlockEditModal");
       renderBanner();
       renderScheduleModal();
-      showToast("Saved.");
     });
     document.getElementById("btnDBeDelete")?.addEventListener("click", async () => {
       const st = _dBlockEditState;
@@ -6145,7 +6075,6 @@ Content-Type: application/json
       closeModal("desktopBlockEditModal");
       renderBanner();
       renderScheduleModal();
-      showToast("Deleted.");
     });
   }
 
@@ -6518,7 +6447,7 @@ Content-Type: application/json
         this.renderHeaderStickies();
         this.renderBubbleStickies();
         this.syncModalUI(false);
-        if (typeof showToast === "function") showToast("Unpinned.");
+        window.StudioCore?.pulseEl?.(document.getElementById("wbPinHeaderBtn"));
         return;
       }
       if (this.headerPinnedIds.length < maxPin) {
@@ -6529,7 +6458,7 @@ Content-Type: application/json
         this.renderHeaderStickies();
         this.renderBubbleStickies();
         this.syncModalUI(false);
-        if (typeof showToast === "function") showToast("Pinned across devices.");
+        window.StudioCore?.pulseEl?.(document.getElementById("wbPinHeaderBtn"));
         return;
       }
       this._swapCandidateId = id;
@@ -6555,7 +6484,7 @@ Content-Type: application/json
         this.renderHeaderStickies();
         this.renderBubbleStickies();
         this.syncModalUI(false);
-        if (typeof showToast === "function") showToast("Unpinned.");
+        window.StudioCore?.pulseEl?.(document.getElementById("wbPinBubbleBtn"));
         return;
       }
       if (this.bubblePinnedIds.length < maxPin) {
@@ -6566,7 +6495,7 @@ Content-Type: application/json
         this.renderHeaderStickies();
         this.renderBubbleStickies();
         this.syncModalUI(false);
-        if (typeof showToast === "function") showToast("Pinned across devices.");
+        window.StudioCore?.pulseEl?.(document.getElementById("wbPinBubbleBtn"));
         return;
       }
       this.bubblePinnedIds.shift();
@@ -6577,7 +6506,7 @@ Content-Type: application/json
       this.renderHeaderStickies();
       this.renderBubbleStickies();
       this.syncModalUI(false);
-      if (typeof showToast === "function") showToast("Swapped oldest pinned sticky.");
+      window.StudioCore?.pulseEl?.(document.getElementById("wbPinBubbleBtn"));
     },
     renderHeaderStickies() {
       const host = document.getElementById("desktopHeaderStickies");
@@ -6606,7 +6535,6 @@ Content-Type: application/json
             this.persist(true);
             this.renderHeaderStickies();
             this.renderBubbleStickies();
-            if (typeof showToast === "function") showToast("Swapped header sticky.");
           };
           if (btnEl && typeof window.StudioCore.animateStickyFallOff === "function") {
             window.StudioCore.animateStickyFallOff(btnEl, finishSwap);
@@ -6918,7 +6846,6 @@ Content-Type: application/json
           this.renderKeptRow();
           this.renderButton();
           this.syncModalUI(true);
-          this.toastMsg("Saved to wall.");
           return;
         }
       } else {
@@ -7496,7 +7423,6 @@ Content-Type: application/json
       this.renderKeptRow();
       this.renderButton();
       this.syncModalUI(true);
-      if (typeof showToast === "function") showToast("Sticky cleared.");
     },
     isOpen() {
       const bd = document.getElementById("whiteboardModalBackdrop");
@@ -7690,7 +7616,6 @@ Content-Type: application/json
       this.items.push(newNote);
       this.persist(true);
       this.render();
-      if (typeof showToast === "function") showToast("Pinned duplicate to desktop.");
       return newNote;
     },
     remove(id) {
