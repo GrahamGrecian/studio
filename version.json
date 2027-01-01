@@ -1,15 +1,15 @@
 {
-  "version": "2027-01-01T23:50:00Z",
-  "build": "bak91",
+  "version": "2027-01-02T00:04:00Z",
+  "build": "bak93",
   "apps": {
     "desktop": {
-      "build": "bak91",
-      "updatedAt": "2027-01-01T23:50:00Z"
+      "build": "bak93",
+      "updatedAt": "2027-01-02T00:04:00Z"
     },
     "go": {
-      "build": "bak91",
-      "updatedAt": "2027-01-01T23:50:00Z"
+      "build": "bak93",
+      "updatedAt": "2027-01-02T00:04:00Z"
     }
   },
-  "notes": "bak91: Added 15-min inactivity-triggered auto-update polling on Desktop only, kept Mobile startup/resume-only, and aligned version.json timestamps so both apps compare ISO timestamps cleanly"
+  "notes": "bak93: Simplified swap banner to centered Cancel-only pill and replaced jerky wiggle/fall-off with calm breathing ring + silky 160ms scale-out/200ms scale-in transition"
 }
