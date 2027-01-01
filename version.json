@@ -1,9 +1,9 @@
 {
-  "version": "2027-01-01T21:30:00Z",
-  "build": "bak84",
+  "version": "2027-01-01T21:45:00Z",
+  "build": "bak85",
   "apps": {
-    "desktop": "bak84",
-    "go": "bak82"
+    "desktop": "bak85",
+    "go": "bak85"
   },
-  "notes": "bak84: Ultra-dark zero-glare Desktop Night mode (#06070a cards, #080a0f inner rows, pure #000000 wells, softer #d4dae4 ink, muted accents)"
+  "notes": "bak85: Restored warm yellow Post-it Sticky modal & tiles in Desktop Day mode; fixed cross-device prep.json sync by ordering Drive lookup by modifiedTime desc"
 }
