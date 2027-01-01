@@ -4896,6 +4896,35 @@
   .d-tl-leg.is-gcal .d-tl-leg-dot { background: #5B9BFF; }
   html[data-theme="day"] .d-tl-leg.is-studio .d-tl-leg-dot { background: #B97D00; }
   html[data-theme="day"] .d-tl-leg.is-gcal .d-tl-leg-dot { background: #1E5FD4; }
+  .d-tl-add-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: rgba(37, 99, 235, 0.28);
+    border: 1.5px solid rgba(96, 165, 250, 0.84);
+    color: #EFF6FF;
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    transition: transform 0.14s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  }
+  .d-tl-add-btn svg { display: block; pointer-events: none; }
+  .d-tl-add-btn:hover { filter: brightness(1.08); box-shadow: 0 0 16px rgba(59, 130, 246, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+  .d-tl-add-btn:active { transform: scale(0.95); }
+  html[data-theme="day"] .d-tl-add-btn {
+    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.92);
+    color: #FFFFFF;
+    box-shadow: 0 3px 10px rgba(37, 99, 235, 0.32), 0 0 0 2px rgba(59, 130, 246, 0.14);
+  }
+  html[data-theme="day"] .d-tl-add-btn:hover {
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.42), 0 0 0 2px rgba(59, 130, 246, 0.2);
+  }
   .d-tl-scroll {
     position: relative;
     height: min(56vh, 450px);
@@ -5455,7 +5484,7 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   }
   .btn-util,
-  .btn-sm:not(.btn-accent):not(.btn-primary-action):not(.btn-ghost),
+  .btn-sm:not(.btn-accent):not(.btn-primary-action):not(.btn-ghost):not(.d-tl-add-btn),
   .slot-expand-btn {
     background: #1E222B !important;
     border: 1px solid rgba(255, 255, 255, 0.085) !important;
@@ -5467,14 +5496,14 @@
     transition: transform 0.11s ease, box-shadow 0.11s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
   }
   .btn-util:hover,
-  .btn-sm:not(.btn-accent):not(.btn-primary-action):not(.btn-ghost):hover,
+  .btn-sm:not(.btn-accent):not(.btn-primary-action):not(.btn-ghost):not(.d-tl-add-btn):hover,
   .slot-expand-btn:hover {
     background: #252A35 !important;
     border-color: rgba(255, 255, 255, 0.15) !important;
     color: #FFFFFF !important;
   }
   .btn-util:active,
-  .btn-sm:not(.btn-accent):not(.btn-primary-action):not(.btn-ghost):active,
+  .btn-sm:not(.btn-accent):not(.btn-primary-action):not(.btn-ghost):not(.d-tl-add-btn):active,
   .slot-expand-btn:active {
     transform: translateY(1px) !important;
     box-shadow:
@@ -6334,7 +6363,7 @@
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=61"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:04:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:12:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION);</script>
 </head>
 <body>
 <div class="app-shell">
@@ -6779,7 +6808,7 @@
             <span class="d-tl-leg is-studio"><span class="d-tl-leg-dot"></span>STUDIO Only</span>
             <span class="d-tl-leg is-gcal"><span class="d-tl-leg-dot"></span>Google Calendar</span>
           </div>
-          <button type="button" id="btnDesktopTlQuickAdd" class="btn-sm d-tl-add-btn" title="Add block">+ Block</button>
+          <button type="button" id="btnDesktopTlQuickAdd" class="btn-sm d-tl-add-btn" title="Add block" aria-label="Add block"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span>Block</span></button>
         </div>
         <div class="d-tl-scroll" id="desktopTlScroll">
           <div class="d-tl-grid" id="schedDayList"></div>
