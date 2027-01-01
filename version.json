@@ -1,5 +1,9 @@
 {
-  "version": "2027-01-01T20:20:00Z",
-  "build": "bak81",
-  "notes": "bak81: Desktop Day/Night AMOLED parity, touch-only PTR, 256 stickies + 3 pinned header/dashboard/bubble slots with shake-to-swap, Calendar modal polish"
+  "version": "2027-01-01T21:00:00Z",
+  "build": "bak82",
+  "apps": {
+    "desktop": "bak82",
+    "go": "bak82"
+  },
+  "notes": "bak82: Fixed Desktop Day-mode light card/ticker surfaces, two-way Sticky sync preserving cross-device pins (dashboard/header/bubble), verified studio-logo.png"
 }
