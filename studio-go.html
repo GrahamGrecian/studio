@@ -4509,7 +4509,7 @@
 </style>
   <link rel="stylesheet" href="./studio-shared.css?v=57">
   <script src="./studio-shared.js?v=61"></script>
-  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:03:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
+  <script>window.STUDIO_BUILD_VERSION = "2026-12-31T23:04:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
 
@@ -4669,7 +4669,7 @@
           <span class="sync-modal-title" id="schedModalTitle" style="display:none;">Schedule</span>
           <div class="sched-target-toggle go-cal-tabs" id="goSchedTabs" role="tablist" aria-label="Schedule sections">
             <button type="button" data-go-sched-tab="schedule" class="active" role="tab">Day</button>
-            <button type="button" data-go-sched-tab="phases" role="tab">Phases</button>
+            <button type="button" data-go-sched-tab="phases" role="tab">Recurring</button>
             <button type="button" data-go-sched-tab="sprints" role="tab">Sprints</button>
           </div>
         </div>
@@ -4713,8 +4713,8 @@
             <input type="time" class="sched-input" id="goAddPhaseEnd" value="20:00" aria-label="End time">
             <button type="button" class="sched-add-submit" id="btnGoAddPhase">Add</button>
           </div>
-          <select class="sched-input" id="goAddPhaseGroup" aria-label="Phase">
-            <option value="all">All Phases</option>
+          <select class="sched-input" id="goAddPhaseGroup" aria-label="Recurring">
+            <option value="all">All Recurring</option>
             <option value="dec2026">Dec 29–31 Sprint</option>
             <option value="winterBreak">Winter Break (Jan 1–18)</option>
             <option value="spring2027">Spring 2027 (Jan 19+)</option>
@@ -7182,7 +7182,7 @@ Content-Type: application/json
       const list = document.getElementById("goPhaseList");
       if (!list) return;
       const blocks = this.ensureRecurring().slice().sort((a, b) => a.startMin - b.startMin);
-      const pNames = { all: "All Phases", dec2026: "Dec 29–31", winterBreak: "Winter Break", spring2027: "Spring 2027" };
+      const pNames = { all: "All Recurring", dec2026: "Dec 29–31", winterBreak: "Winter Break", spring2027: "Spring 2027" };
       list.innerHTML = blocks.map(b => `
         <div class="go-phase-row" data-phase-id="${this.esc(b.id)}">
           <div style="min-width:0;flex:1;">
@@ -7266,7 +7266,7 @@ Content-Type: application/json
         Store.save(state);
         this.closeBlockEditor();
         this.render();
-        UI.toast("Recurring phase updated");
+        UI.toast("Recurring block updated");
         return;
       }
 
@@ -7330,7 +7330,7 @@ Content-Type: application/json
         Store.save(state);
         this.closeBlockEditor();
         this.render();
-        UI.toast("Recurring phase removed");
+        UI.toast("Recurring block removed");
         return;
       }
       const arr = this.ensureDateArr(this.selectedDateKey);
@@ -7410,12 +7410,12 @@ Content-Type: application/json
         const sMin = this.inputToMins(document.getElementById("goAddPhaseStart").value);
         const eMin = this.inputToMins(document.getElementById("goAddPhaseEnd").value);
         const phase = document.getElementById("goAddPhaseGroup").value;
-        if (!title || eMin <= sMin) { UI.toast("Enter valid phase block"); return; }
+        if (!title || eMin <= sMin) { UI.toast("Enter valid recurring block"); return; }
         this.ensureRecurring().push({ id: SyncCodec.uid("rb"), title, phase, startMin: sMin, endMin: eMin, days: [0, 1, 2, 3, 4, 5, 6], enabled: true });
         document.getElementById("goAddPhaseTitle").value = "";
         Store.save(state);
         this.renderPhases();
-        UI.toast("Phase block added");
+        UI.toast("Recurring block added");
       });
       document.getElementById("goPhaseList")?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-ph-act]");
@@ -7429,7 +7429,7 @@ Content-Type: application/json
           state.recurringBlocks = this.ensureRecurring().filter(x => x.id !== rb.id);
           Store.save(state);
           this.renderPhases();
-          UI.toast("Phase removed");
+          UI.toast("Recurring block removed");
         }
       });
 
