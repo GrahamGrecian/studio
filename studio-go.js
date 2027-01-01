@@ -4311,49 +4311,20 @@ Content-Type: application/json
   }
 })();
 
-// === Pull to Refresh ===
+// === Pull to Refresh (bak95 slingshot -> ball launch) ===
 (function () {
   const wrap = document.getElementById("goPtrBarWrap");
-  const bar = document.getElementById("goPtrBar");
   const ticker = document.getElementById("goFeedTicker");
-  if (!wrap || !bar) return;
-
-  const READY_DY = 120;      // Deliberate finger pull required for ready state
-  const SLOP = 8;
-  const DOT_SIZE = 7;
-  const REST_RATIO = 0.80;   // Inset 80% resting width so elastic overshoot past 80% is visibly bouncy
-  const MAX_SAG = 26;        // Vertical sag in px pulling visibly off the bottom of the ticker
-
-  let armed = false;
-  let engaged = false;
-  let refreshing = false;
-  let startX = 0;
-  let startY = 0;
-  let currentDy = 0;
-  let currentProgress = 0;
-  let currentSag = 0;
-  let currentW = 0;
-  let currentH = 3.5;
-  let currentO = 0;
-  let cancelTimer = 0;
+  if (wrap) wrap.classList.add("is-slingshot-managed");
 
   function syncTopOffset() {
-    if (!ticker) {
-      wrap.style.setProperty("--ptr-top", "2px");
-      return;
-    }
+    if (!ticker) return 2;
     const cs = window.getComputedStyle(ticker);
-    if (cs.display === "none" || cs.visibility === "hidden") {
-      wrap.style.setProperty("--ptr-top", "2px");
-      return;
-    }
+    if (cs.display === "none" || cs.visibility === "hidden") return 2;
     const bottom = Math.max(0, Math.round(ticker.getBoundingClientRect().bottom));
-    wrap.style.setProperty("--ptr-top", (bottom + 1) + "px");
     document.documentElement.style.setProperty("--go-ticker-h", bottom + "px");
+    return bottom + 1;
   }
-  syncTopOffset();
-  window.addEventListener("resize", syncTopOffset, { passive: true });
-  window.addEventListener("orientationchange", () => setTimeout(syncTopOffset, 90), { passive: true });
 
   function isAnyModalOpen() {
     const sel = '[aria-modal="true"], #whiteboardModalBackdrop, .sync-modal-backdrop, .modal-backdrop, .modal-overlay';
@@ -4371,175 +4342,32 @@ Content-Type: application/json
   }
 
   function isBlockedTarget(target) {
+    if (isAnyModalOpen()) return true;
     if (!target || !target.closest) return false;
     return Boolean(target.closest('input, textarea, select, [contenteditable="true"], .go-wb-modal, input[type="range"]'));
   }
 
-  function isAtTop() {
-    return (window.scrollY || 0) <= 0 && (document.documentElement.scrollTop || 0) <= 0;
-  }
-
-  function computeResistance(dy) {
-    const raw = Math.min(1, Math.max(0, dy) / READY_DY);
-    return 1 - Math.pow(1 - raw, 2.35);
-  }
-
-  function getRestWidth() {
-    return Math.max(60, Math.round((wrap.clientWidth - 20) * REST_RATIO));
-  }
-
-  function setVisual(dy, ready, dragging) {
-    const eased = computeResistance(dy);
-    const over = Math.max(0, dy - READY_DY);
-    const overRatio = over > 0 ? (1 - Math.exp(-over / 85)) : 0;
-
-    const restW = getRestWidth();
-    const barW = Math.max(DOT_SIZE, Math.round(restW - (eased * (restW - DOT_SIZE))));
-    const sagY = Math.round(((eased * MAX_SAG) + (overRatio * 7)) * 10) / 10;
-    const barH = (ready ? DOT_SIZE : (3.5 + (eased * 3.5))) + (overRatio * 1.6);
-    const opacity = dy > 0 ? Math.min(1, 0.3 + eased * 0.85) : 0;
-
-    currentProgress = eased;
-    currentSag = sagY;
-    currentW = barW;
-    currentH = barH;
-    currentO = opacity;
-
-    bar.classList.remove("is-spring-cancel");
-    bar.classList.toggle("is-dragging", Boolean(dragging));
-    bar.classList.toggle("is-ready", Boolean(ready));
-    bar.style.opacity = opacity.toFixed(3);
-    bar.style.width = barW + "px";
-    bar.style.height = barH.toFixed(2) + "px";
-    bar.style.transform = `translate3d(0, ${sagY}px, 0) scaleY(${(1 + eased * 0.25 + overRatio * 0.2).toFixed(3)})`;
-  }
-
-  function seedSpringFromCurrent() {
-    bar.style.setProperty("--ptr-from-w", (currentW || DOT_SIZE) + "px");
-    bar.style.setProperty("--ptr-from-h", (currentH || 3.5).toFixed(2) + "px");
-    bar.style.setProperty("--ptr-from-y", currentSag.toFixed(1) + "px");
-    bar.style.setProperty("--ptr-from-o", Math.max(0.15, currentO).toFixed(3));
-  }
-
-  function snapCancel() {
-    const wasEngaged = engaged && currentDy > 0;
-    armed = false;
-    engaged = false;
-    bar.classList.remove("is-dragging", "is-ready");
-    if (refreshing) return;
-
-    if (wasEngaged) {
-      seedSpringFromCurrent();
-      bar.classList.remove("is-spring-cancel");
-      void bar.offsetWidth; // Force clean animation restart
-      bar.classList.add("is-spring-cancel");
-      if (cancelTimer) clearTimeout(cancelTimer);
-      cancelTimer = setTimeout(() => {
-        bar.classList.remove("is-spring-cancel");
-        bar.style.opacity = "0";
-        bar.style.width = (REST_RATIO * 100) + "%";
-        bar.style.height = "3.5px";
-        bar.style.transform = "translate3d(0, 0px, 0) scaleY(1)";
-      }, 540);
-    } else {
-      bar.style.opacity = "0";
-      bar.style.width = (REST_RATIO * 100) + "%";
-      bar.style.height = "3.5px";
-      bar.style.transform = "translate3d(0, 0px, 0) scaleY(1)";
-    }
-    currentDy = 0;
-    currentProgress = 0;
-    currentSag = 0;
-    currentO = 0;
-  }
-
-  function triggerRefresh() {
-    refreshing = true;
-    seedSpringFromCurrent();
-    bar.classList.remove("is-dragging", "is-ready", "is-spring-cancel");
-    void bar.offsetWidth;
-    bar.classList.add("is-refreshing");
-    try {
-      const guardKey = (window.StudioCore && window.StudioCore.UPDATE_GUARD_KEY) || "studio_reloaded_for_version_v1";
-      sessionStorage.removeItem(guardKey);
-    } catch {}
-    setTimeout(() => {
+  if (!window.StudioCore || typeof window.StudioCore.createSlingshotPtr !== "function") return;
+  const ptr = window.StudioCore.createSlingshotPtr({
+    threshold: 112,
+    slop: 8,
+    maxSag: 42,
+    gradientId: "goPtrSlingshotGrad",
+    getTopOffset: syncTopOffset,
+    isBlocked: isBlockedTarget,
+    reloadDelayMs: 420,
+    onRefresh: () => {
+      try {
+        const guardKey = (window.StudioCore && window.StudioCore.UPDATE_GUARD_KEY) || "studio_reloaded_for_version_v1";
+        sessionStorage.removeItem(guardKey);
+      } catch {}
       if (typeof window.__goPtrReload === "function") {
         window.__goPtrReload();
       } else if (typeof location !== "undefined" && typeof location.reload === "function") {
         location.reload();
       }
-    }, 540);
-  }
-
-  document.addEventListener("touchstart", (e) => {
-    if (refreshing || !e.touches || e.touches.length !== 1) return;
-    if (!isAtTop() || isAnyModalOpen() || isBlockedTarget(e.target)) {
-      armed = false;
-      return;
     }
-    if (cancelTimer) { clearTimeout(cancelTimer); cancelTimer = 0; }
-    syncTopOffset();
-    armed = true;
-    engaged = false;
-    currentDy = 0;
-    currentProgress = 0;
-    currentSag = 0;
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-  }, { passive: true });
+  });
 
-  document.addEventListener("touchmove", (e) => {
-    if (!armed || refreshing || !e.touches || e.touches.length !== 1) return;
-    if (!isAtTop() && !engaged) {
-      snapCancel();
-      return;
-    }
-    const dx = e.touches[0].clientX - startX;
-    const dy = e.touches[0].clientY - startY;
-
-    if (!engaged) {
-      if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
-      if (dy <= 0 || dy <= Math.abs(dx) * 1.4) {
-        snapCancel();
-        return;
-      }
-      engaged = true;
-    }
-
-    currentDy = Math.max(0, dy);
-    setVisual(currentDy, currentDy >= READY_DY, true);
-  }, { passive: true });
-
-  function finish() {
-    if (!armed) return;
-    const shouldRefresh = engaged && currentDy >= READY_DY && !refreshing;
-    if (shouldRefresh) {
-      armed = false;
-      engaged = false;
-      triggerRefresh();
-    } else {
-      snapCancel();
-    }
-  }
-
-  document.addEventListener("touchend", finish, { passive: true });
-  document.addEventListener("touchcancel", snapCancel, { passive: true });
-
-  window.__goPtrDebug = {
-    isEngaged: () => engaged,
-    isReady: () => bar.classList.contains("is-ready"),
-    isRefreshing: () => refreshing,
-    getSag: () => currentSag,
-    getBarWidth: () => bar.style.width,
-    getBarHeight: () => bar.style.height,
-    getTransform: () => bar.style.transform,
-    getAnimName: () => getComputedStyle(bar).animationName,
-    getRestWidth: () => getRestWidth(),
-    reset: () => {
-      refreshing = false;
-      bar.classList.remove("is-refreshing", "is-spring-cancel");
-      snapCancel();
-    }
-  };
+  window.__goPtrDebug = ptr;
 })();
