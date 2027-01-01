@@ -1728,6 +1728,30 @@
     return Boolean(el && !el.classList.contains("hidden"));
   }
 
+
+  function pulseEl(el, cls = "studio-tactile-pop", ms = 260) {
+    if (!el || !el.classList) return;
+    el.classList.remove(cls);
+    // force reflow so repeated taps re-trigger cleanly
+    void el.offsetWidth;
+    el.classList.add(cls);
+    if (el._pulseTimer) clearTimeout(el._pulseTimer);
+    el._pulseTimer = setTimeout(() => {
+      el.classList.remove(cls);
+      el._pulseTimer = null;
+    }, ms);
+  }
+
+  function flashCopyBtn(el, ms = 900) {
+    if (!el || !el.classList) return;
+    el.classList.add("studio-copy-flash");
+    if (el._copyFlashTimer) clearTimeout(el._copyFlashTimer);
+    el._copyFlashTimer = setTimeout(() => {
+      el.classList.remove("studio-copy-flash");
+      el._copyFlashTimer = null;
+    }, ms);
+  }
+
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_DEFAULT_HOURS,
@@ -1787,5 +1811,7 @@
     openFeedModal,
     closeFeedModal,
     isFeedModalOpen,
+    pulseEl,
+    flashCopyBtn,
   };
 })(window);
