@@ -134,9 +134,12 @@ const GoTicker = {
         recurringBlocks: Array.isArray(state.recurringBlocks) ? state.recurringBlocks : [],
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
-        dashboardPinnedIds: (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.dashboardPinnedIds)) ? [...WhiteboardSheet.dashboardPinnedIds] : [],
-        headerPinnedIds: Array.isArray(state.headerPinnedIds) ? [...state.headerPinnedIds] : [],
-        bubblePinnedIds: Array.isArray(state.bubblePinnedIds) ? [...state.bubblePinnedIds] : [],
+        // bak88: unified cross-device pin list + last-write-wins timestamp + backward-compat mirrors
+        pinnedStickyIds: (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.getUnifiedPinnedIds === "function") ? WhiteboardSheet.getUnifiedPinnedIds() : [],
+        pinsUpdatedAt: (typeof WhiteboardSheet !== "undefined" && Number(WhiteboardSheet.pinsUpdatedAt)) ? Number(WhiteboardSheet.pinsUpdatedAt) : 0,
+        dashboardPinnedIds: (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.getUnifiedPinnedIds === "function") ? WhiteboardSheet.getUnifiedPinnedIds() : [],
+        headerPinnedIds: (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.getUnifiedPinnedIds === "function") ? WhiteboardSheet.getUnifiedPinnedIds() : [],
+        bubblePinnedIds: (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.getUnifiedPinnedIds === "function") ? WhiteboardSheet.getUnifiedPinnedIds() : [],
         pinnedStickies: Array.isArray(state.pinnedStickies) ? state.pinnedStickies : [],
         privateFeedUrl: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrl === "function") ? FeedTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof FeedTicker !== "undefined" && typeof FeedTicker.getPrivateFeedUrlUpdatedAt === "function") ? FeedTicker.getPrivateFeedUrlUpdatedAt() : "",
@@ -174,9 +177,14 @@ const GoTicker = {
         recurringBlocks: Array.isArray(parsed.recurringBlocks) ? parsed.recurringBlocks : null,
         whiteboard: (parsed.whiteboard && typeof parsed.whiteboard === "object" && !Array.isArray(parsed.whiteboard)) ? parsed.whiteboard : null,
         keptStickies: Array.isArray(parsed.keptStickies) ? parsed.keptStickies : null,
-        dashboardPinnedIds: Array.isArray(parsed.dashboardPinnedIds) ? parsed.dashboardPinnedIds : null,
-        headerPinnedIds: Array.isArray(parsed.headerPinnedIds) ? parsed.headerPinnedIds : null,
-        bubblePinnedIds: Array.isArray(parsed.bubblePinnedIds) ? parsed.bubblePinnedIds : null,
+        pinnedStickyIds: Array.isArray(parsed.pinnedStickyIds)
+          ? parsed.pinnedStickyIds
+          : (Array.isArray(parsed.dashboardPinnedIds)
+              ? parsed.dashboardPinnedIds
+              : (Array.isArray(parsed.headerPinnedIds)
+                  ? parsed.headerPinnedIds
+                  : (Array.isArray(parsed.bubblePinnedIds) ? parsed.bubblePinnedIds : null))),
+        pinsUpdatedAt: Number(parsed.pinsUpdatedAt) > 0 ? Number(parsed.pinsUpdatedAt) : 0,
         pinnedStickies: Array.isArray(parsed.pinnedStickies) ? parsed.pinnedStickies : null,
         privateFeedUrl: typeof parsed.privateFeedUrl === "string" ? parsed.privateFeedUrl : null,
         privateFeedUrlUpdatedAt: typeof parsed.privateFeedUrlUpdatedAt === "string" ? parsed.privateFeedUrlUpdatedAt : "",
@@ -1089,18 +1097,9 @@ Content-Type: application/json
           if (Array.isArray(remote.keptStickies) && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemoteKept(remote.keptStickies, state.deletedIds);
           }
-          if (Array.isArray(remote.dashboardPinnedIds) && typeof WhiteboardSheet !== "undefined" && window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function") {
-            const nextDash = window.StudioCore.normalizePinnedIds(remote.dashboardPinnedIds, WhiteboardSheet.keptStickies, window.StudioCore.MAX_PINNED_STICKIES || 3);
-            if (JSON.stringify(nextDash) !== JSON.stringify(WhiteboardSheet.dashboardPinnedIds)) {
-              WhiteboardSheet.dashboardPinnedIds = nextDash;
-              WhiteboardSheet.persist(false);
-            }
-          }
-          if (Array.isArray(remote.headerPinnedIds)) {
-            state.headerPinnedIds = remote.headerPinnedIds.slice(0, 3);
-          }
-          if (Array.isArray(remote.bubblePinnedIds)) {
-            state.bubblePinnedIds = remote.bubblePinnedIds.slice(0, 3);
+          // bak88: unified cross-device pin sync (last-write-wins by pinsUpdatedAt)
+          if (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.mergeRemotePins === "function") {
+            WhiteboardSheet.mergeRemotePins(remote.pinnedStickyIds, remote.pinsUpdatedAt, state.deletedIds);
           }
           if (Array.isArray(remote.pinnedStickies)) {
             state.pinnedStickies = remote.pinnedStickies;
@@ -2681,8 +2680,10 @@ Content-Type: application/json
     WARN_MS: 60 * 60 * 1000,
     data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 },
     DASH_PIN_KEY: "studio_go_dash_pins_v1",
+    PINS_TS_KEY: "studio_go_pins_updated_at_v1",
     keptStickies: [],
     dashboardPinnedIds: [],
+    pinsUpdatedAt: 0,
     _swapCandidateId: null,
     activeKeptId: null,
     _saveTimer: null,
@@ -2791,6 +2792,8 @@ Content-Type: application/json
         }
       }
       try {
+        const rawPinsTs = Number(localStorage.getItem(this.PINS_TS_KEY) || 0);
+        if (Number.isFinite(rawPinsTs) && rawPinsTs > 0) this.pinsUpdatedAt = rawPinsTs;
         const rawPins = localStorage.getItem(this.DASH_PIN_KEY);
         if (rawPins && window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function") {
           this.dashboardPinnedIds = window.StudioCore.normalizePinnedIds(JSON.parse(rawPins), this.keptStickies, 3);
@@ -2798,16 +2801,24 @@ Content-Type: application/json
           this.dashboardPinnedIds = this.keptStickies.slice(0, 3).map(k => k.id);
         }
       } catch {}
+      if (!this.activeKeptId && typeof this._resolveMatchingKeptId === "function") {
+        const matched = this._resolveMatchingKeptId(this.data && this.data.text);
+        if (matched) this.activeKeptId = matched;
+      }
       this.checkExpiry(true);
     },
     persist(scheduleSync = true) {
       try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data)); } catch {}
       try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies || [])); } catch {}
       try { localStorage.setItem(this.DASH_PIN_KEY, JSON.stringify(this.dashboardPinnedIds || [])); } catch {}
+      try { localStorage.setItem(this.PINS_TS_KEY, String(Number(this.pinsUpdatedAt) || 0)); } catch {}
       if (state && typeof state === "object") {
+        const unified = Array.isArray(this.dashboardPinnedIds) ? [...this.dashboardPinnedIds] : [];
         state.whiteboard = { ...this.data };
         state.keptStickies = Array.isArray(this.keptStickies) ? this.keptStickies.map(k => ({ ...k })) : [];
-        state.dashboardPinnedIds = Array.isArray(this.dashboardPinnedIds) ? [...this.dashboardPinnedIds] : [];
+        state.pinnedStickyIds = unified;
+        state.pinsUpdatedAt = Number(this.pinsUpdatedAt) || 0;
+        state.dashboardPinnedIds = unified;
       }
       if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
         DriveSync.schedulePush();
@@ -2835,6 +2846,23 @@ Content-Type: application/json
       const nextList = prunedInfo.active;
       const changed = JSON.stringify(nextList) !== JSON.stringify(this.keptStickies) || prunedInfo.expiredIds.length > 0;
       this.keptStickies = nextList;
+      // Prune pins whose sticky was actually deleted or expired (never drop on transient empty list)
+      if (Array.isArray(this.dashboardPinnedIds) && this.dashboardPinnedIds.length) {
+        const activeIds = new Set(this.keptStickies.map(k => k && k.id).filter(Boolean));
+        const delMap = (deletedIds && typeof deletedIds === "object") ? deletedIds : {};
+        const expSet = new Set(prunedInfo.expiredIds || []);
+        const filteredPins = this.dashboardPinnedIds.filter(pid => {
+          if (delMap[pid] || expSet.has(pid)) return false;
+          if (activeIds.size > 0 && !activeIds.has(pid)) return false;
+          return true;
+        });
+        if (JSON.stringify(filteredPins) !== JSON.stringify(this.dashboardPinnedIds)) {
+          this.dashboardPinnedIds = filteredPins;
+          if (prunedInfo.expiredIds.length || filteredPins.some(() => true)) {
+            this.persist(false);
+          }
+        }
+      }
       if (this.activeKeptId && !this.isActivelyEditing() && !this.keptStickies.some(k => k.id === this.activeKeptId)) {
         this.activeKeptId = null;
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 };
@@ -2842,6 +2870,32 @@ Content-Type: application/json
       if (changed) {
         this.persist(false);
         this.renderKeptRow();
+        if (this.isOpen()) this.syncModalUI(false);
+      }
+      return changed;
+    },
+    getUnifiedPinnedIds() {
+      const cap = (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3;
+      return Array.isArray(this.dashboardPinnedIds) ? this.dashboardPinnedIds.slice(0, cap) : [];
+    },
+    mergeRemotePins(remoteIds, remoteUpdatedAt, deletedIds) {
+      if (!Array.isArray(remoteIds)) return false;
+      const remoteTs = Number(remoteUpdatedAt) > 0 ? Number(remoteUpdatedAt) : 0;
+      const localTs = Number(this.pinsUpdatedAt) > 0 ? Number(this.pinsUpdatedAt) : 0;
+      // Last-write-wins: never overwrite local pins with an older or timestamp-less remote pull
+      if (remoteTs <= localTs) return false;
+      const cap = (window.StudioCore && window.StudioCore.MAX_PINNED_STICKIES) || 3;
+      const delMap = (deletedIds && typeof deletedIds === "object") ? deletedIds : {};
+      const cleaned = remoteIds.map(id => String(id || "").trim()).filter(id => id && !delMap[id]);
+      const next = (window.StudioCore && typeof window.StudioCore.normalizePinnedIds === "function")
+        ? window.StudioCore.normalizePinnedIds(cleaned, this.keptStickies, cap)
+        : cleaned.slice(0, cap);
+      const changed = JSON.stringify(next) !== JSON.stringify(this.dashboardPinnedIds) || remoteTs !== localTs;
+      this.dashboardPinnedIds = next;
+      this.pinsUpdatedAt = remoteTs;
+      if (changed) {
+        this.persist(false);
+        this.renderHomeWall();
         if (this.isOpen()) this.syncModalUI(false);
       }
       return changed;
@@ -2884,9 +2938,26 @@ Content-Type: application/json
       const byId = new Map((this.keptStickies || []).map(k => [k.id, k]));
       return ids.map(id => byId.get(id)).filter(Boolean);
     },
+    _resolveMatchingKeptId(rawText) {
+      if (this.activeKeptId && Array.isArray(this.keptStickies) && this.keptStickies.some(k => k.id === this.activeKeptId)) {
+        return this.activeKeptId;
+      }
+      const clean = String(rawText !== undefined ? rawText : ((this.data && this.data.text) || "")).trim();
+      if (!clean || !Array.isArray(this.keptStickies) || !this.keptStickies.length) return null;
+      const cTs = this.data ? this.parseTs(this.data.createdAt) : 0;
+      if (cTs > 0) {
+        const byCreated = this.keptStickies.find(k => k && this.parseTs(k.createdAt) === cTs && String(k.text || "").trim() === clean);
+        if (byCreated && byCreated.id) return byCreated.id;
+      }
+      const byExact = this.keptStickies.filter(k => k && String(k.text || "").trim() === clean);
+      if (byExact.length === 1 && byExact[0].id) return byExact[0].id;
+      return null;
+    },
     togglePinDashboard() {
       const ta = document.getElementById("wbTextarea");
       const rawText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "");
+      const matchedId = this._resolveMatchingKeptId(rawText);
+      if (matchedId) this.activeKeptId = matchedId;
       if (!rawText.trim() && !this.activeKeptId) {
         this.toastMsg("Write a sticky first to pin it.");
         return;
@@ -2901,6 +2972,7 @@ Content-Type: application/json
       if (idx >= 0) {
         pins.splice(idx, 1);
         this.dashboardPinnedIds = pins;
+        this.pinsUpdatedAt = Date.now();
         this._swapCandidateId = null;
         this.persist(true);
         this.renderKeptRow();
@@ -2911,6 +2983,7 @@ Content-Type: application/json
       if (pins.length < 3) {
         pins.push(id);
         this.dashboardPinnedIds = pins;
+        this.pinsUpdatedAt = Date.now();
         this._swapCandidateId = null;
         this.persist(true);
         this.renderKeptRow();
@@ -2940,6 +3013,7 @@ Content-Type: application/json
           this._swapCandidateId = null;
           window.StudioCore.animateStickyFallOff(el, () => {
             this.dashboardPinnedIds = this.dashboardPinnedIds.map(pid => pid === item.id ? newId : pid);
+            this.pinsUpdatedAt = Date.now();
             this.persist(true);
             this.renderKeptRow();
             this.toastMsg("Swapped on dashboard.");
@@ -2955,6 +3029,7 @@ Content-Type: application/json
         isSwapping,
         onReorder: (orderedIds) => {
           this.dashboardPinnedIds = orderedIds.slice(0, 3);
+          this.pinsUpdatedAt = Date.now();
           this.persist(true);
           this.renderHomeWall();
         }
@@ -3282,6 +3357,10 @@ Content-Type: application/json
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
+      if (!this.activeKeptId && hasContent && typeof this._resolveMatchingKeptId === "function") {
+        const matched = this._resolveMatchingKeptId(text);
+        if (matched) this.activeKeptId = matched;
+      }
       if (this.activeKeptId) {
         const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
         const createdAt = (existing && existing.createdAt) || this.data.createdAt || now;
@@ -3737,6 +3816,10 @@ Content-Type: application/json
       if (this.activeKeptId) {
         const oldId = this.activeKeptId;
         this.keptStickies = this.keptStickies.filter(k => k.id !== oldId);
+        if (Array.isArray(this.dashboardPinnedIds) && this.dashboardPinnedIds.includes(oldId)) {
+          this.dashboardPinnedIds = this.dashboardPinnedIds.filter(x => x !== oldId);
+          this.pinsUpdatedAt = Date.now();
+        }
         this.recordTombstone(oldId);
         this.activeKeptId = null;
       }
@@ -3756,6 +3839,10 @@ Content-Type: application/json
     open() {
       this._isDirty = false;
       this.checkExpiry(true);
+      if (!this.activeKeptId && typeof this._resolveMatchingKeptId === "function") {
+        const matched = this._resolveMatchingKeptId(this.data && this.data.text);
+        if (matched) this.activeKeptId = matched;
+      }
       this.renderKeptRow();
       this.syncModalUI(true);
       const bd = document.getElementById("whiteboardModalBackdrop");
