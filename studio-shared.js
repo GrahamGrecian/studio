@@ -773,6 +773,56 @@
     return `${Math.max(1, m)}m`;
   }
 
+  function buildLocalStickySummary(text, maxChars) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    const limit = Number.isFinite(maxChars) && maxChars > 8 ? maxChars : 26;
+    if (!clean) return "";
+    if (clean.length <= limit) return clean;
+    const stripped = clean
+      .replace(/^(?:please|remember to|don'?t forget to|need to|make sure to|note:?|todo:?)\s+/i, "")
+      .trim();
+    const base = stripped.length >= 6 ? stripped : clean;
+    if (base.length <= limit) return base;
+    const words = base.split(" ");
+    let out = "";
+    for (let i = 0; i < words.length; i++) {
+      const next = out ? `${out} ${words[i]}` : words[i];
+      if (next.length > limit - 1) break;
+      out = next;
+    }
+    if (!out) out = base.slice(0, limit - 1).trim();
+    return out.replace(/[.,;:!?\-]+$/, "") + "…";
+  }
+
+  function sortStickiesList(arr) {
+    return arr.sort((a, b) => {
+      const ao = (typeof a.sortOrder === "number" && Number.isFinite(a.sortOrder)) ? a.sortOrder : null;
+      const bo = (typeof b.sortOrder === "number" && Number.isFinite(b.sortOrder)) ? b.sortOrder : null;
+      if (ao !== null && bo !== null && ao !== bo) return ao - bo;
+      if (ao !== null && bo === null) return 1;
+      if (ao === null && bo !== null) return -1;
+      return (b.updatedAt - a.updatedAt) || (b.createdAt - a.createdAt);
+    });
+  }
+
+  function reorderStickiesByIds(arr, orderedIds) {
+    if (!Array.isArray(arr) || !Array.isArray(orderedIds) || !orderedIds.length) return arr || [];
+    const byId = new Map();
+    arr.forEach((item) => { if (item && item.id) byId.set(item.id, item); });
+    const next = [];
+    orderedIds.forEach((id) => {
+      const item = byId.get(id);
+      if (item) {
+        next.push({ ...item, sortOrder: next.length });
+        byId.delete(id);
+      }
+    });
+    byId.forEach((item) => {
+      next.push({ ...item, sortOrder: next.length });
+    });
+    return next;
+  }
+
   function normalizeKeptStickyEntry(raw) {
     if (!raw || typeof raw !== "object") return null;
     const id = String(raw.id || "").trim();
@@ -794,7 +844,13 @@
       }
     }
     const expiresAt = keep ? 0 : (rawExp > 0 ? rawExp : 0);
-    return {
+    const summary = (typeof raw.summary === "string" && raw.summary.trim())
+      ? raw.summary.replace(/\s+/g, " ").trim().slice(0, 40)
+      : "";
+    const sortOrder = (typeof raw.sortOrder === "number" && Number.isFinite(raw.sortOrder))
+      ? raw.sortOrder
+      : null;
+    const entry = {
       id,
       text,
       createdAt: createdAt || updatedAt,
@@ -803,6 +859,9 @@
       durationHours,
       expiresAt,
     };
+    if (summary) entry.summary = summary;
+    if (sortOrder !== null) entry.sortOrder = sortOrder;
+    return entry;
   }
 
   function pruneExpiredStickies(arr, nowMs) {
@@ -838,9 +897,7 @@
         byId.set(entry.id, entry);
       }
     }
-    return Array.from(byId.values())
-      .sort((a, b) => (b.updatedAt - a.updatedAt) || (b.createdAt - a.createdAt))
-      .slice(0, cap);
+    return sortStickiesList(Array.from(byId.values())).slice(0, cap);
   }
 
   function isKeptStickyTombstoned(item, deletedIds) {
@@ -867,9 +924,7 @@
         map.set(item.id, item);
       }
     });
-    return Array.from(map.values())
-      .sort((a, b) => (b.updatedAt - a.updatedAt) || (b.createdAt - a.createdAt))
-      .slice(0, cap);
+    return sortStickiesList(Array.from(map.values())).slice(0, cap);
   }
 
   function animateKeptStickyPullOff(sourceBtn, item, options) {
@@ -1044,7 +1099,8 @@
 
       const span = document.createElement("span");
       span.className = "studio-wb-kept-preview";
-      span.textContent = item.text;
+      const displayText = (item.summary && item.summary.trim()) ? item.summary.trim() : buildLocalStickySummary(item.text);
+      span.textContent = displayText;
       btn.appendChild(span);
 
       if (timerLabel) {
@@ -1135,12 +1191,80 @@
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           if (btn.dataset.skipNextClick) return;
+          const jr = Number(containerEl.dataset.justReordered || 0);
+          if (jr && (Date.now() - jr) < 350) return;
           animateKeptStickyPullOff(btn, item);
           onSelect(item);
         });
       }
       containerEl.appendChild(btn);
     });
+
+    if (typeof opts.onReorder === "function" && list.length > 1) {
+      let dragState = null;
+      const cancelHold = () => {
+        if (dragState && dragState.timer) { clearTimeout(dragState.timer); dragState.timer = null; }
+      };
+      const finishDrag = (commit) => {
+        if (!dragState) return;
+        cancelHold();
+        const { el, active } = dragState;
+        if (active) {
+          el.classList.remove("is-dragging");
+          containerEl.classList.remove("is-reordering");
+          containerEl.dataset.justReordered = String(Date.now());
+          if (commit) {
+            const ids = Array.from(containerEl.querySelectorAll(".studio-wb-kept-card[data-kept-id]"))
+              .map(n => n.getAttribute("data-kept-id"))
+              .filter(Boolean);
+            opts.onReorder(ids);
+          }
+        }
+        dragState = null;
+      };
+      containerEl.onpointerdown = (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        const card = e.target && e.target.closest ? e.target.closest(".studio-wb-kept-card[data-kept-id]") : null;
+        if (!card || (e.target.closest && e.target.closest(".studio-wb-kept-pin"))) return;
+        dragState = { el: card, startX: e.clientX, startY: e.clientY, pointerId: e.pointerId, active: false, timer: null };
+        dragState.timer = setTimeout(() => {
+          if (!dragState) return;
+          dragState.active = true;
+          dragState.el.classList.add("is-dragging");
+          containerEl.classList.add("is-reordering");
+          try { dragState.el.setPointerCapture(dragState.pointerId); } catch {}
+          if (navigator.vibrate) { try { navigator.vibrate(12); } catch {} }
+        }, 280);
+      };
+      containerEl.onpointermove = (e) => {
+        if (!dragState) return;
+        if (!dragState.active) {
+          if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 8) {
+            cancelHold();
+            dragState = null;
+          }
+          return;
+        }
+        e.preventDefault();
+        const cards = Array.from(containerEl.querySelectorAll(".studio-wb-kept-card[data-kept-id]"));
+        for (let i = 0; i < cards.length; i++) {
+          const other = cards[i];
+          if (other === dragState.el) continue;
+          const r = other.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top - 16 && e.clientY <= r.bottom + 16) {
+            const after = e.clientX > (r.left + r.width / 2);
+            if (after) {
+              if (other.nextSibling !== dragState.el) containerEl.insertBefore(dragState.el, other.nextSibling);
+            } else {
+              if (other.previousSibling !== dragState.el) containerEl.insertBefore(dragState.el, other);
+            }
+            break;
+          }
+        }
+      };
+      containerEl.onpointerup = () => finishDrag(true);
+      containerEl.onpointercancel = () => finishDrag(false);
+    }
   }
 
 
@@ -1535,6 +1659,8 @@
     formatStickyShortTime,
     formatStickyTimestamps,
     formatStickyTileTimer,
+    buildLocalStickySummary,
+    reorderStickiesByIds,
     pruneExpiredStickies,
     normalizeKeptStickies,
     mergeKeptStickies,
