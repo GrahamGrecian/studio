@@ -1091,6 +1091,10 @@ const DesktopTicker = {
   }
 
   async function playChime(isPreview = false) {
+    if (!isPreview && typeof AudioEngine !== "undefined" && typeof MagneticRail !== "undefined" && MagneticRail.isPairedAudioTimer() && AudioEngine.settings.softChime) {
+      AudioEngine.playSoftChime();
+      return;
+    }
     if (!isPreview && !state.chimeEnabled) return;
     try {
       const ctx = getOrCreateAudioCtx();
@@ -3486,7 +3490,10 @@ const DesktopTicker = {
     pdf:      { label: "PDF Converter", expandLabel: "Expand ↗", expandAction: () => { renderConverter(); openModal("pdfConverterModal"); } },
     boot:     { label: "Startup & Boot", expandLabel: "Guide ↗", expandAction: () => { document.getElementById("chkStartAsBubble").checked = Boolean(state.startAsBubble); openHelpHubModal("boot"); } },
     backup:   { label: "Data Backup", expandLabel: "Manage ↗", expandAction: () => { document.getElementById("backupError").classList.add("hidden"); document.getElementById("confirmResetRow").classList.add("hidden"); document.getElementById("backupFileInput").value = ""; openHelpHubModal("backup"); } },
-    drop:     { label: "Drop", expandLabel: "Open ↗", expandAction: () => { if (typeof DropSync !== "undefined") DropSync.open(); } }
+    drop:     { label: "Drop", expandLabel: "Open ↗", expandAction: () => { if (typeof DropSync !== "undefined") DropSync.open(); } },
+    audio:    { label: "Audio", expandLabel: "", expandAction: null },
+    clip:     { label: "Clip", expandLabel: "", expandAction: null },
+    sticky:   { label: "Sticky", expandLabel: "Editor ↗", expandAction: () => { if (window.WhiteboardSheet && typeof window.WhiteboardSheet.open === "function") window.WhiteboardSheet.open(); } }
   };
 
   let appSelectMode = false;
@@ -3500,7 +3507,10 @@ const DesktopTicker = {
       { id: "pdf",      name: "PDF Converter",       category: "Creative",     widgetId: "pdf",      builtin: true, prominent: true, requested: false, hidden: false, desc: "Comic images to PDF, CBZ, or ZIP", url: "", notes: "" },
       { id: "boot",     name: "Startup & Boot",      category: "Admin",        widgetId: "boot",     builtin: true, prominent: false, requested: false, hidden: false, desc: "Bubble mode and OS auto-launch guide", url: "", notes: "" },
       { id: "backup",   name: "Data Backup / Prep JSON", category: "Admin",    widgetId: "backup",   builtin: true, prominent: false, requested: false, hidden: false, desc: "Export or restore dashboard JSON backup", url: "", notes: "" },
-      { id: "drop",     name: "Drop",                    category: "Productivity", widgetId: "drop", builtin: true, prominent: true,  requested: false, hidden: false, desc: "Two-way file drop via Google Drive", url: "", notes: "" }
+      { id: "drop",     name: "Drop",                    category: "Productivity", widgetId: "drop", builtin: true, prominent: true,  requested: false, hidden: false, desc: "Two-way file drop via Google Drive", url: "", notes: "" },
+      { id: "audio",    name: "Audio",                   category: "Productivity", widgetId: "audio", builtin: true, prominent: true, requested: false, hidden: false, desc: "Zero-stream brown noise, rain & warm hum mixer", url: "", notes: "" },
+      { id: "clip",     name: "Clip",                    category: "Creative",     widgetId: "clip",  builtin: true, prominent: true, requested: false, hidden: false, desc: "Clipboard snippets & auto hex palette builder", url: "", notes: "" },
+      { id: "sticky",   name: "Sticky",                  category: "Productivity", widgetId: "sticky", builtin: true, prominent: true, requested: false, hidden: false, desc: "Dockable sticky & Polaroid composer", url: "", notes: "" }
     ];
   }
 
@@ -3559,7 +3569,9 @@ const DesktopTicker = {
       if (clearBtn) clearBtn.classList.remove("hidden");
     }
     slot.querySelectorAll("[data-widget-panel]").forEach(panel => {
-      panel.classList.toggle("hidden", panel.dataset.widgetPanel !== wid);
+      const hide = panel.dataset.widgetPanel !== wid;
+      panel.classList.toggle("hidden", hide);
+      if (hide && ["audio", "clip", "sticky"].includes(panel.dataset.widgetPanel)) panel.innerHTML = "";
     });
     if (wid === "schedule") renderMiniScheduleWidget();
     if (wid === "pdf") renderMiniPdfWidget();
@@ -3567,6 +3579,9 @@ const DesktopTicker = {
     if (wid === "backup") renderMiniBackupWidget();
     if (wid === "drop" && typeof DropSync !== "undefined") DropSync.render();
     if (wid === "timer") renderTimer();
+    if (wid === "audio" && typeof AudioEngine !== "undefined") AudioEngine.renderInto(document.getElementById("slot1AudioPanel"));
+    if (wid === "clip" && typeof ClipPaletteStore !== "undefined") ClipPaletteStore.renderInto(document.getElementById("slot1ClipPanel"));
+    if (wid === "sticky" && typeof StickyComposer !== "undefined") StickyComposer.renderInto(document.getElementById("slot1StickyPanel"));
   }
 
   function renderMiniScheduleWidget() {
@@ -8167,6 +8182,7 @@ Content-Type: application/json
     }
   };
   WhiteboardSheet.init();
+  window.WhiteboardSheet = WhiteboardSheet;
 
   /* =====================================================================
    * PinnedStickies — Desktop-only tear-off duplicate wall stickies
@@ -8427,6 +8443,430 @@ Content-Type: application/json
     setTimeout(syncAll, 60);
   }
 
+  // bak132: Ensure newly added built-in apps (audio, clip, sticky) exist in saved state.appTiles
+  function ensureBak132Apps() {
+    if (!Array.isArray(state.appTiles)) state.appTiles = makeDefaultAppTiles();
+    const defaults = makeDefaultAppTiles();
+    let added = false;
+    ["audio", "clip", "sticky"].forEach(id => {
+      if (!state.appTiles.some(t => t && (t.id === id || t.widgetId === id))) {
+        const d = defaults.find(x => x.id === id);
+        if (d) { state.appTiles.push(d); added = true; }
+      }
+    });
+    if (added) saveState();
+  }
+
+  // bak132: Zero-stream Web Audio API 3-channel mixer + Soft Chime synergy
+  const AudioEngine = {
+    KEY: "studio_audio_mixer_v1",
+    settings: { brown: 0.55, rain: 0.30, hum: 0.18, playing: false, softChime: true },
+    ctx: null,
+    masterGain: null,
+    channels: null,
+    load() {
+      try {
+        const raw = localStorage.getItem(this.KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            this.settings = {
+              brown: Math.max(0, Math.min(1, Number(p.brown ?? 0.55))),
+              rain: Math.max(0, Math.min(1, Number(p.rain ?? 0.30))),
+              hum: Math.max(0, Math.min(1, Number(p.hum ?? 0.18))),
+              playing: false,
+              softChime: p.softChime !== false
+            };
+          }
+        }
+      } catch {}
+    },
+    save() {
+      try {
+        localStorage.setItem(this.KEY, JSON.stringify({
+          brown: this.settings.brown,
+          rain: this.settings.rain,
+          hum: this.settings.hum,
+          softChime: this.settings.softChime
+        }));
+      } catch {}
+    },
+    ensureContext() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!this.ctx) {
+        this.ctx = new AC();
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0;
+        this.masterGain.connect(this.ctx.destination);
+
+        // Brown noise buffer (2s loop)
+        const bufSize = this.ctx.sampleRate * 2;
+        const brownBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const bd = brownBuf.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufSize; i++) {
+          const white = Math.random() * 2 - 1;
+          bd[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = bd[i];
+          bd[i] *= 2.4;
+        }
+        const brownSrc = this.ctx.createBufferSource();
+        brownSrc.buffer = brownBuf;
+        brownSrc.loop = true;
+        const brownGain = this.ctx.createGain();
+        brownGain.gain.value = this.settings.brown;
+        brownSrc.connect(brownGain).connect(this.masterGain);
+        brownSrc.start();
+
+        // Soft rain (band-passed white noise)
+        const rainBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const rd = rainBuf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) rd[i] = (Math.random() * 2 - 1) * 0.6;
+        const rainSrc = this.ctx.createBufferSource();
+        rainSrc.buffer = rainBuf;
+        rainSrc.loop = true;
+        const rainFilter = this.ctx.createBiquadFilter();
+        rainFilter.type = "bandpass";
+        rainFilter.frequency.value = 1350;
+        rainFilter.Q.value = 0.55;
+        const rainGain = this.ctx.createGain();
+        rainGain.gain.value = this.settings.rain * 0.55;
+        rainSrc.connect(rainFilter).connect(rainGain).connect(this.masterGain);
+        rainSrc.start();
+
+        // Warm hum (gentle low harmonic sine)
+        const humOsc = this.ctx.createOscillator();
+        humOsc.type = "sine";
+        humOsc.frequency.value = 92;
+        const humGain = this.ctx.createGain();
+        humGain.gain.value = this.settings.hum * 0.16;
+        humOsc.connect(humGain).connect(this.masterGain);
+        humOsc.start();
+
+        this.channels = { brownGain, rainGain, humGain };
+      }
+      return this.ctx;
+    },
+    setLevel(ch, val) {
+      const v = Math.max(0, Math.min(1, Number(val)));
+      this.settings[ch] = v;
+      if (this.channels && this.ctx) {
+        const t = this.ctx.currentTime;
+        if (ch === "brown") this.channels.brownGain.gain.setTargetAtTime(v, t, 0.05);
+        if (ch === "rain") this.channels.rainGain.gain.setTargetAtTime(v * 0.55, t, 0.05);
+        if (ch === "hum") this.channels.humGain.gain.setTargetAtTime(v * 0.16, t, 0.05);
+      }
+      this.save();
+    },
+    async togglePlay() {
+      if (this.settings.playing) {
+        this.stop();
+      } else {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        if (ctx.state === "suspended") await ctx.resume();
+        this.masterGain.gain.setTargetAtTime(0.65, ctx.currentTime, 0.12);
+        this.settings.playing = true;
+      }
+      if (typeof MagneticRail !== "undefined") MagneticRail.renderAll();
+    },
+    stop() {
+      this.settings.playing = false;
+      if (this.ctx && this.masterGain) {
+        this.masterGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.08);
+        setTimeout(() => {
+          if (!this.settings.playing && this.ctx && this.ctx.state === "running") {
+            this.ctx.suspend().catch(() => {});
+          }
+        }, 260);
+      }
+    },
+    async playSoftChime() {
+      try {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        if (ctx.state === "suspended") await ctx.resume();
+        const now = ctx.currentTime + 0.02;
+        [392.0, 523.25, 659.25].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          const t0 = now + i * 0.18;
+          osc.frequency.setValueAtTime(freq, t0);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.11, t0 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.45);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 1.55);
+        });
+      } catch {}
+    },
+    renderInto(container) {
+      if (!container) return;
+      const paired = typeof MagneticRail !== "undefined" && MagneticRail.isPairedAudioTimer();
+      const s = this.settings;
+      container.innerHTML = `<div class="peg-audio-widget">
+        <div class="peg-audio-top">
+          <button type="button" class="btn-sm ${s.playing ? "btn-accent" : "btn-util"}" data-audio-toggle="1">${s.playing ? "Mute" : "Play"}</button>
+          <span class="peg-audio-status">${s.playing ? "Playing local synth" : "Idle · 0 stream"}</span>
+        </div>
+        <div class="peg-audio-faders">
+          <label class="peg-fader"><span>Brown</span><input type="range" min="0" max="100" value="${Math.round(s.brown * 100)}" data-audio-fader="brown" aria-label="Brown noise volume"><span class="peg-fader-val">${Math.round(s.brown * 100)}%</span></label>
+          <label class="peg-fader"><span>Rain</span><input type="range" min="0" max="100" value="${Math.round(s.rain * 100)}" data-audio-fader="rain" aria-label="Soft rain volume"><span class="peg-fader-val">${Math.round(s.rain * 100)}%</span></label>
+          <label class="peg-fader"><span>Hum</span><input type="range" min="0" max="100" value="${Math.round(s.hum * 100)}" data-audio-fader="hum" aria-label="Warm hum volume"><span class="peg-fader-val">${Math.round(s.hum * 100)}%</span></label>
+        </div>
+        ${paired ? `<div class="peg-soft-chime-row">
+          <label class="peg-chime-toggle"><input type="checkbox" data-audio-softchime="1" ${s.softChime ? "checked" : ""}><span>Soft Chime at 00:00</span></label>
+          <button type="button" class="peg-mini-link" data-audio-previewchime="1">Test</button>
+        </div>` : ""}
+      </div>`;
+    }
+  };
+
+  // bak132: Clip (Clipboard + Auto Hex Palette Builder + Magnetic Rail Palettes + Turn-into-Sticky)
+  const ClipPaletteStore = {
+    KEY: "studio_clip_palettes_v1",
+    data: { draft: "", snippets: [], palettes: [], pinnedPaletteIds: [], palName: "" },
+    load() {
+      try {
+        const raw = localStorage.getItem(this.KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            this.data = {
+              draft: typeof p.draft === "string" ? p.draft : "",
+              snippets: Array.isArray(p.snippets) ? p.snippets.slice(0, 12) : [],
+              palettes: Array.isArray(p.palettes) ? p.palettes.slice(0, 20) : [],
+              pinnedPaletteIds: Array.isArray(p.pinnedPaletteIds) ? p.pinnedPaletteIds : [],
+              palName: ""
+            };
+          }
+        }
+      } catch {}
+    },
+    save() {
+      try {
+        localStorage.setItem(this.KEY, JSON.stringify({
+          draft: this.data.draft,
+          snippets: this.data.snippets,
+          palettes: this.data.palettes,
+          pinnedPaletteIds: this.data.pinnedPaletteIds
+        }));
+      } catch {}
+    },
+    extractHexes(text) {
+      const m = String(text || "").match(/#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g) || [];
+      const seen = new Set();
+      const out = [];
+      m.forEach(h => {
+        const norm = h.length === 4
+          ? ("#" + h[1]+h[1]+h[2]+h[2]+h[3]+h[3]).toUpperCase()
+          : h.toUpperCase();
+        if (!seen.has(norm)) { seen.add(norm); out.push(norm); }
+      });
+      return out.slice(0, 8);
+    },
+    addSnippet(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      this.data.snippets = [
+        { id: "sn_" + Date.now(), text: clean, ts: Date.now() },
+        ...this.data.snippets.filter(s => s.text !== clean)
+      ].slice(0, 8);
+      this.data.draft = "";
+      this.save();
+    },
+    deleteSnippet(id) {
+      this.data.snippets = this.data.snippets.filter(s => s.id !== id);
+      this.save();
+    },
+    savePaletteFromHexes(hexes, name, pinNow = true) {
+      if (!Array.isArray(hexes) || !hexes.length) return null;
+      const cleanName = String(name || "").trim() || `Palette ${this.data.palettes.length + 1}`;
+      const id = "pal_" + Date.now();
+      const pal = { id, name: cleanName.slice(0, 24), colors: hexes.slice(0, 8) };
+      this.data.palettes.unshift(pal);
+      if (pinNow && !this.data.pinnedPaletteIds.includes(id)) {
+        this.data.pinnedPaletteIds.push(id);
+        const tok = `palette:${id}`;
+        if (typeof DeskLayout !== "undefined" && !DeskLayout.data.railOrder.includes(tok)) {
+          DeskLayout.data.railOrder.push(tok);
+          DeskLayout.save(true);
+        }
+      }
+      this.save();
+      if (typeof MagneticRail !== "undefined") MagneticRail.render();
+      return pal;
+    },
+    togglePinPalette(id) {
+      const i = this.data.pinnedPaletteIds.indexOf(id);
+      if (i >= 0) {
+        this.data.pinnedPaletteIds.splice(i, 1);
+      } else {
+        this.data.pinnedPaletteIds.push(id);
+        const tok = `palette:${id}`;
+        if (typeof DeskLayout !== "undefined" && !DeskLayout.data.railOrder.includes(tok)) {
+          DeskLayout.data.railOrder.push(tok);
+          DeskLayout.save(true);
+        }
+      }
+      this.save();
+      if (typeof MagneticRail !== "undefined") MagneticRail.render();
+    },
+    turnIntoSticky(text, durHours = 2, keep = false) {
+      const clean = String(text || "").trim().slice(0, 168);
+      const wb = window.WhiteboardSheet; if (!clean || !wb) return false;
+      const now = Date.now();
+      const newId = "ks_" + now + "_" + Math.random().toString(36).slice(2, 6);
+      const isKeep = Boolean(keep);
+      const dur = isKeep ? 0 : (Number(durHours) || 2);
+      const item = {
+        id: newId,
+        text: clean,
+        createdAt: now,
+        updatedAt: now,
+        keep: isKeep,
+        durationHours: dur,
+        expiresAt: isKeep ? null : now + dur * 3600000
+      };
+      if (!Array.isArray(wb.keptStickies)) wb.keptStickies = [];
+      wb.keptStickies.unshift(item);
+      if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
+        wb.keptStickies = window.StudioCore.normalizeKeptStickies(wb.keptStickies);
+      }
+      if (!Array.isArray(wb.headerPinnedIds)) wb.headerPinnedIds = [];
+      wb.headerPinnedIds = [newId, ...wb.headerPinnedIds.filter(x => x !== newId)].slice(0, 3);
+      wb.bubblePinnedIds = wb.headerPinnedIds.slice();
+      wb.pinsUpdatedAt = now;
+      wb.persist(true);
+      if (typeof wb.renderKeptRow === "function") wb.renderKeptRow();
+      else if (typeof wb.renderHeaderStickies === "function") wb.renderHeaderStickies();
+      return true;
+    },
+    copyText(txt, btnEl) {
+      try { navigator.clipboard.writeText(txt).catch(() => {}); } catch {}
+      if (btnEl) {
+        const prev = btnEl.textContent;
+        btnEl.textContent = "Copied";
+        setTimeout(() => { btnEl.textContent = prev; }, 900);
+      }
+    },
+    renderSwatchesHtml(hexes) {
+      if (!hexes.length) return "";
+      return `<div class="peg-hex-strip" role="list" aria-label="Detected hex colors">
+        ${hexes.map(h => `<button type="button" class="peg-hex-chip" data-copy-hex="${escapeHtml(h)}" aria-label="Copy ${escapeHtml(h)}"><span class="peg-hex-dot" style="background:${escapeHtml(h)};"></span><span class="peg-hex-code">${escapeHtml(h)}</span></button>`).join("")}
+      </div>`;
+    },
+    renderInto(container) {
+      if (!container) return;
+      const hexes = this.extractHexes(this.data.draft);
+      const snips = this.data.snippets.slice(0, 4);
+      const pals = this.data.palettes.slice(0, 3);
+      container.innerHTML = `<div class="peg-clip-widget">
+        <textarea class="peg-clip-input" id="clipDraftInput" data-clip-draft="1" rows="2" placeholder="Paste text, URL, or #FFB100 #2D7DD2 hex codes…" aria-label="Clipboard and hex input">${escapeHtml(this.data.draft)}</textarea>
+        ${hexes.length ? `<div class="peg-clip-pal-detect">
+          ${this.renderSwatchesHtml(hexes)}
+          <div class="peg-clip-pal-actions">
+            <input type="text" class="peg-pal-name-input" data-pal-name="1" maxlength="24" placeholder="Palette name" value="${escapeHtml(this.data.palName)}" aria-label="Palette name">
+            <button type="button" class="btn-accent btn-sm" data-save-palette="1">Save Palette</button>
+          </div>
+        </div>` : ""}
+        <div class="peg-clip-actions">
+          <button type="button" class="btn-util btn-sm" data-clip-save="1">Hold</button>
+          <button type="button" class="btn-util btn-sm" data-clip-to-sticky="1">→ Sticky (2h)</button>
+        </div>
+        ${snips.length ? `<div class="peg-clip-list">${snips.map(s => `<div class="peg-clip-row">
+          <span class="peg-clip-row-text">${escapeHtml(s.text)}</span>
+          <div class="peg-clip-row-btns">
+            <button type="button" class="peg-mini-link" data-copy-snippet="${escapeHtml(s.text)}">Copy</button>
+            <button type="button" class="peg-mini-link" data-snippet-to-sticky="${escapeHtml(s.text)}">→ Sticky</button>
+            <button type="button" class="peg-mini-link" data-del-snippet="${escapeHtml(s.id)}">×</button>
+          </div>
+        </div>`).join("")}</div>` : ""}
+        ${pals.length ? `<div class="peg-saved-pals">${pals.map(p => {
+          const isPin = this.data.pinnedPaletteIds.includes(p.id);
+          return `<div class="peg-saved-pal-row">
+            <span class="peg-saved-pal-name">${escapeHtml(p.name)}</span>
+            <span class="peg-saved-pal-dots">${p.colors.slice(0, 6).map(c => `<span style="background:${escapeHtml(c)};"></span>`).join("")}</span>
+            <button type="button" class="peg-mini-link ${isPin ? "is-active" : ""}" data-pin-palette="${escapeHtml(p.id)}">${isPin ? "Pinned" : "Pin"}</button>
+          </div>`;
+        }).join("")}</div>` : ""}
+      </div>`;
+    }
+  };
+
+  // bak132: Dockable Sticky Composer (and unified Sticky+Clip mode when paired!)
+  const StickyComposer = {
+    draft: "",
+    durHours: 2,
+    keep: false,
+    renderInto(container) {
+      if (!container) return;
+      const len = this.draft.length;
+      container.innerHTML = `<div class="peg-sticky-widget">
+        <textarea class="peg-sticky-ta" data-sticky-draft="1" maxlength="168" rows="2" placeholder="Write a quick sticky note…" aria-label="Sticky note text">${escapeHtml(this.draft)}</textarea>
+        <div class="peg-sticky-meta-row">
+          <div class="peg-dur-pills" role="group" aria-label="Sticky duration">
+            ${[2, 12, 24].map(h => `<button type="button" class="peg-dur-pill ${!this.keep && this.durHours === h ? "active" : ""}" data-sticky-dur="${h}">${h}h</button>`).join("")}
+            <button type="button" class="peg-dur-pill ${this.keep ? "active" : ""}" data-sticky-keep="1">Keep</button>
+          </div>
+          <span class="peg-char-count">${len}/168</span>
+        </div>
+        <div class="peg-sticky-actions">
+          <button type="button" class="btn-accent btn-sm" data-sticky-save-pin="1">Save &amp; Pin</button>
+          <button type="button" class="btn-util btn-sm" data-sticky-open-editor="1">Photo / Voice ↗</button>
+        </div>
+      </div>`;
+    },
+    renderUnified(container) {
+      if (!container) return;
+      const text = ClipPaletteStore.data.draft || this.draft || "";
+      const hexes = ClipPaletteStore.extractHexes(text);
+      const snips = ClipPaletteStore.data.snippets.slice(0, 4);
+      container.innerHTML = `<div class="peg-unified-head">
+        <div class="slot-label-group">
+          <span class="peg-pair-dot" aria-hidden="true"></span>
+          <span class="slot-widget-name">Sticky + Clip</span>
+          <span class="peg-unified-badge">Merged</span>
+        </div>
+        <div class="peg-slot-actions">
+          <button type="button" class="slot-swap-trigger" data-target-slot="1" aria-label="Swap Slot 1 app">Swap 1</button>
+          <button type="button" class="slot-swap-trigger" data-target-slot="2" aria-label="Swap Slot 2 app">Swap 2</button>
+        </div>
+      </div>
+      <textarea class="peg-unified-ta" data-unified-draft="1" maxlength="168" rows="4" placeholder="Write a sticky note, paste clipboard snippets, or drop #FFB100 #2D7DD2 hex codes…" aria-label="Unified Sticky and Clipboard text">${escapeHtml(text)}</textarea>
+      <div class="peg-sticky-meta-row">
+        <div class="peg-dur-pills" role="group" aria-label="Sticky duration">
+          ${[2, 12, 24].map(h => `<button type="button" class="peg-dur-pill ${!this.keep && this.durHours === h ? "active" : ""}" data-sticky-dur="${h}">${h}h</button>`).join("")}
+          <button type="button" class="peg-dur-pill ${this.keep ? "active" : ""}" data-sticky-keep="1">Keep</button>
+        </div>
+        <span class="peg-char-count">${text.length}/168</span>
+      </div>
+      ${hexes.length ? `<div class="peg-clip-pal-detect">
+        ${ClipPaletteStore.renderSwatchesHtml(hexes)}
+        <div class="peg-clip-pal-actions">
+          <input type="text" class="peg-pal-name-input" data-pal-name="1" maxlength="24" placeholder="Palette name" value="${escapeHtml(ClipPaletteStore.data.palName)}" aria-label="Palette name">
+          <button type="button" class="btn-accent btn-sm" data-save-palette="1">Save &amp; Pin Palette</button>
+        </div>
+      </div>` : ""}
+      <div class="peg-unified-actions">
+        <button type="button" class="btn-accent btn-sm" data-unified-save-sticky="1">Save &amp; Pin Sticky</button>
+        <button type="button" class="btn-util btn-sm" data-clip-save="1">Hold Snippet</button>
+        <button type="button" class="btn-util btn-sm" data-sticky-open-editor="1">Photo / Voice ↗</button>
+      </div>
+      ${snips.length ? `<div class="peg-clip-list peg-unified-snips">${snips.map(s => `<div class="peg-clip-row">
+        <span class="peg-clip-row-text">${escapeHtml(s.text)}</span>
+        <div class="peg-clip-row-btns">
+          <button type="button" class="peg-mini-link" data-use-snippet="${escapeHtml(s.text)}">Use</button>
+          <button type="button" class="peg-mini-link" data-copy-snippet="${escapeHtml(s.text)}">Copy</button>
+          <button type="button" class="peg-mini-link" data-del-snippet="${escapeHtml(s.id)}">×</button>
+        </div>
+      </div>`).join("")}</div>` : ""}`;
+    }
+  };
+
   // bak131: Command Horizon Hybrid — DeskLayout + MagneticRail (2 active slots, draggable rail, smart swap-back)
   const DeskLayout = {
     KEY: "studio_desk_layout_v1",
@@ -8445,7 +8885,7 @@ Content-Type: application/json
         ? Array.from(new Set(base.pinnedRailAppIds.filter(x => typeof x === "string" && x.trim()).map(x => x.trim())))
         : ["drop", "pdf"];
       const order = Array.isArray(base.railOrder)
-        ? Array.from(new Set(base.railOrder.filter(x => typeof x === "string" && (x.startsWith("sticky:") || x.startsWith("app:")))))
+        ? Array.from(new Set(base.railOrder.filter(x => typeof x === "string" && (x.startsWith("sticky:") || x.startsWith("app:") || x.startsWith("palette:")))))
         : [];
       return {
         swapCols: Boolean(base.swapCols),
@@ -8527,8 +8967,8 @@ Content-Type: application/json
       if (reset) reset.addEventListener("click", () => { this.data.swapCols = false; this.data.swapMiddle = false; this.save(true); });
       const pinQuick = document.getElementById("btnDeskOpenStickyPin");
       if (pinQuick) pinQuick.addEventListener("click", () => {
-        if (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.open === "function") {
-          WhiteboardSheet.open();
+        if (window.WhiteboardSheet && typeof window.WhiteboardSheet.open === "function") {
+          window.WhiteboardSheet.open();
         }
       });
       MagneticRail.init();
@@ -8691,6 +9131,18 @@ Content-Type: application/json
       const color = (tile && tile.color) || (wMeta ? "#2D7DD2" : "#34D1BF");
       nameEl.textContent = displayName;
 
+      if (appId === "audio" && typeof AudioEngine !== "undefined") {
+        AudioEngine.renderInto(bodyEl);
+        return;
+      }
+      if (appId === "clip" && typeof ClipPaletteStore !== "undefined") {
+        ClipPaletteStore.renderInto(bodyEl);
+        return;
+      }
+      if (appId === "sticky" && typeof StickyComposer !== "undefined") {
+        StickyComposer.renderInto(bodyEl);
+        return;
+      }
       if (wMeta) {
         let detail = "Quick module docked";
         if (appId === "timer") {
@@ -8768,6 +9220,21 @@ Content-Type: application/json
         </div>`;
       }).join("");
 
+      // Render pinned color palettes on the Magnetic Rail (interleaved & draggable!)
+      const palHost = document.getElementById("magneticRailPalettes");
+      if (palHost && typeof ClipPaletteStore !== "undefined") {
+        const pinPals = (ClipPaletteStore.data.pinnedPaletteIds || [])
+          .map(pid => ClipPaletteStore.data.palettes.find(p => p.id === pid))
+          .filter(Boolean);
+        palHost.innerHTML = pinPals.map(p => `<div class="peg-rail-pal-chip" draggable="true" data-rail-token="palette:${escapeHtml(p.id)}" data-rail-palette="${escapeHtml(p.id)}" role="listitem">
+          <button type="button" class="peg-rail-pal-load" data-copy-palette="${escapeHtml(p.colors.join(" "))}" aria-label="Copy ${escapeHtml(p.name)} hex colors">
+            <span class="peg-rail-pal-swatches">${p.colors.slice(0, 5).map(c => `<span style="background:${escapeHtml(c)};"></span>`).join("")}</span>
+            <span class="peg-rail-pal-name">${escapeHtml(p.name)}</span>
+          </button>
+          <button type="button" class="peg-rail-app-unpin" data-unpin-palette="${escapeHtml(p.id)}" aria-label="Unpin ${escapeHtml(p.name)} from rail">×</button>
+        </div>`).join("");
+      }
+
       // Assign stable data-rail-token to sticky/Polaroid nodes too
       const stickyNodes = stickyHost ? Array.from(stickyHost.children) : [];
       const stickyIds = (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.headerPinnedIds))
@@ -8782,7 +9249,9 @@ Content-Type: application/json
       // Compute complete interleaved order via CSS flex order (keeps stickies, Polaroids, AND pinned apps on one draggable rail!)
       const presentTokens = [];
       stickyNodes.forEach(el => { if (el.dataset.railToken) presentTokens.push(el.dataset.railToken); });
+      const palNodes = palHost ? Array.from(palHost.children) : [];
       Array.from(appsHost.children).forEach(el => { if (el.dataset.railToken) presentTokens.push(el.dataset.railToken); });
+      palNodes.forEach(el => { if (el.dataset.railToken) presentTokens.push(el.dataset.railToken); });
 
       const savedOrder = Array.isArray(DeskLayout.data.railOrder) ? DeskLayout.data.railOrder : [];
       const mergedOrder = savedOrder.filter(tok => presentTokens.includes(tok));
@@ -8791,13 +9260,59 @@ Content-Type: application/json
       const orderMap = new Map(mergedOrder.map((tok, i) => [tok, i]));
       stickyNodes.forEach(el => { el.style.order = String(orderMap.get(el.dataset.railToken) ?? 999); });
       Array.from(appsHost.children).forEach(el => { el.style.order = String(orderMap.get(el.dataset.railToken) ?? 999); });
+      palNodes.forEach(el => { el.style.order = String(orderMap.get(el.dataset.railToken) ?? 999); });
 
       // Open socket stays at the far right end
       const openSock = document.getElementById("pegOpenSocket");
       if (openSock) openSock.style.order = "9999";
     },
 
+    getSlotPair() {
+      const s1 = DeskLayout.data.slot1AppId === "__empty__" ? "" : this.canonicalAppId(DeskLayout.data.slot1AppId || state.activeWidget);
+      const s2 = this.canonicalAppId(DeskLayout.data.slot2AppId || "");
+      return [s1, s2];
+    },
+
+    isPairedAudioTimer() {
+      const [s1, s2] = this.getSlotPair();
+      return (s1 === "audio" && s2 === "timer") || (s1 === "timer" && s2 === "audio");
+    },
+
+    isPairedStickyClip() {
+      const [s1, s2] = this.getSlotPair();
+      return (s1 === "sticky" && s2 === "clip") || (s1 === "clip" && s2 === "sticky");
+    },
+
     renderAll() {
+      // Stop Audio cleanly if swapped out of both slots
+      const [s1, s2] = this.getSlotPair();
+      if (s1 !== "audio" && s2 !== "audio" && typeof AudioEngine !== "undefined" && AudioEngine.settings.playing) {
+        AudioEngine.stop();
+      }
+      const col = document.getElementById("heroAppSlotsCol");
+      const synBar = document.getElementById("pairSynergyBar");
+      const synText = document.getElementById("pairSynergyText");
+      const unifiedEl = document.getElementById("unifiedStickyClipPanel");
+      const pairStickyClip = this.isPairedStickyClip();
+      const pairAudioTimer = this.isPairedAudioTimer();
+
+      if (col) col.classList.toggle("is-paired-sticky-clip", pairStickyClip);
+      if (unifiedEl) {
+        unifiedEl.classList.toggle("hidden", !pairStickyClip);
+        if (pairStickyClip && typeof StickyComposer !== "undefined") StickyComposer.renderUnified(unifiedEl);
+      }
+      if (synBar && synText) {
+        if (pairAudioTimer) {
+          synText.textContent = "Paired · Audio + Timer (Soft Chime active)";
+          synBar.classList.remove("hidden");
+        } else if (pairStickyClip) {
+          synText.textContent = "Paired · Sticky + Clip merged";
+          synBar.classList.remove("hidden");
+        } else {
+          synBar.classList.add("hidden");
+        }
+      }
+
       renderActiveWidgetSlot();
       this.renderSlot2();
       this.render();
@@ -8957,8 +9472,121 @@ Content-Type: application/json
   window.DeskLayout = DeskLayout;
   window.MagneticRail = MagneticRail;
 
+  ensureBak132Apps();
+  AudioEngine.load();
+  ClipPaletteStore.load();
   init();
   DeskLayout.init();
+  window.AudioEngine = AudioEngine;
+  window.ClipPaletteStore = ClipPaletteStore;
+  window.StickyComposer = StickyComposer;
+
+  document.addEventListener("input", (e) => {
+    const fader = e.target.closest("[data-audio-fader]");
+    if (fader) {
+      const pct = Number(fader.value) || 0;
+      AudioEngine.setLevel(fader.dataset.audioFader, pct / 100);
+      const valEl = fader.parentElement?.querySelector(".peg-fader-val");
+      if (valEl) valEl.textContent = `${pct}%`;
+      return;
+    }
+    if (e.target.matches("[data-clip-draft]")) {
+      ClipPaletteStore.data.draft = e.target.value;
+      ClipPaletteStore.save();
+      const prevLen = ClipPaletteStore.extractHexes(e.target.value).length;
+      const hasPalBox = Boolean(e.target.closest(".peg-clip-widget")?.querySelector(".peg-clip-pal-detect"));
+      if ((prevLen > 0) !== hasPalBox) {
+        MagneticRail.renderAll();
+        const next = document.querySelector("[data-clip-draft]");
+        if (next) { next.focus(); try { next.setSelectionRange(next.value.length, next.value.length); } catch {} }
+      }
+      return;
+    }
+    if (e.target.matches("[data-sticky-draft]")) {
+      StickyComposer.draft = e.target.value;
+      const cnt = e.target.closest(".peg-sticky-widget")?.querySelector(".peg-char-count");
+      if (cnt) cnt.textContent = `${e.target.value.length}/168`;
+      return;
+    }
+    if (e.target.matches("[data-unified-draft]")) {
+      StickyComposer.draft = e.target.value;
+      ClipPaletteStore.data.draft = e.target.value;
+      ClipPaletteStore.save();
+      const cnt = e.target.closest(".peg-unified-sticky-clip")?.querySelector(".peg-char-count");
+      if (cnt) cnt.textContent = `${e.target.value.length}/168`;
+      const hasHex = ClipPaletteStore.extractHexes(e.target.value).length > 0;
+      const hasPalBox = Boolean(e.target.closest(".peg-unified-sticky-clip")?.querySelector(".peg-clip-pal-detect"));
+      if (hasHex !== hasPalBox) {
+        StickyComposer.renderUnified(document.getElementById("unifiedStickyClipPanel"));
+        const next = document.querySelector("[data-unified-draft]");
+        if (next) { next.focus(); try { next.setSelectionRange(next.value.length, next.value.length); } catch {} }
+      }
+      return;
+    }
+    if (e.target.matches("[data-pal-name]")) {
+      ClipPaletteStore.data.palName = e.target.value;
+    }
+  });
+
+  document.addEventListener("change", (e) => {
+    if (e.target.matches("[data-audio-softchime]")) {
+      AudioEngine.settings.softChime = Boolean(e.target.checked);
+      AudioEngine.save();
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-audio-toggle]")) { AudioEngine.togglePlay(); return; }
+    if (e.target.closest("[data-audio-previewchime]")) { AudioEngine.playSoftChime(); return; }
+    const copyHex = e.target.closest("[data-copy-hex]");
+    if (copyHex) { ClipPaletteStore.copyText(copyHex.dataset.copyHex, copyHex.querySelector(".peg-hex-code") || copyHex); return; }
+    if (e.target.closest("[data-save-palette]")) {
+      const hexes = ClipPaletteStore.extractHexes(ClipPaletteStore.data.draft);
+      ClipPaletteStore.savePaletteFromHexes(hexes, ClipPaletteStore.data.palName, true);
+      ClipPaletteStore.data.palName = "";
+      MagneticRail.renderAll();
+      return;
+    }
+    if (e.target.closest("[data-clip-save]")) {
+      const txt = ClipPaletteStore.data.draft || StickyComposer.draft || "";
+      if (txt.trim()) { ClipPaletteStore.addSnippet(txt); StickyComposer.draft = ""; MagneticRail.renderAll(); }
+      return;
+    }
+    if (e.target.closest("[data-clip-to-sticky]")) {
+      const txt = ClipPaletteStore.data.draft || "";
+      if (ClipPaletteStore.turnIntoSticky(txt, 2, false)) { ClipPaletteStore.data.draft = ""; ClipPaletteStore.save(); MagneticRail.renderAll(); }
+      return;
+    }
+    const copySn = e.target.closest("[data-copy-snippet]");
+    if (copySn) { ClipPaletteStore.copyText(copySn.dataset.copySnippet, copySn); return; }
+    const useSn = e.target.closest("[data-use-snippet]");
+    if (useSn) { ClipPaletteStore.data.draft = useSn.dataset.useSnippet; StickyComposer.draft = useSn.dataset.useSnippet; MagneticRail.renderAll(); return; }
+    const snToSticky = e.target.closest("[data-snippet-to-sticky]");
+    if (snToSticky) { ClipPaletteStore.turnIntoSticky(snToSticky.dataset.snippetToSticky, 2, false); return; }
+    const delSn = e.target.closest("[data-del-snippet]");
+    if (delSn) { ClipPaletteStore.deleteSnippet(delSn.dataset.delSnippet); MagneticRail.renderAll(); return; }
+    const pinPal = e.target.closest("[data-pin-palette]");
+    if (pinPal) { ClipPaletteStore.togglePinPalette(pinPal.dataset.pinPalette); MagneticRail.renderAll(); return; }
+    const copyPal = e.target.closest("[data-copy-palette]");
+    if (copyPal) { ClipPaletteStore.copyText(copyPal.dataset.copyPalette, copyPal.querySelector(".peg-rail-pal-name") || copyPal); return; }
+    const unpinPal = e.target.closest("[data-unpin-palette]");
+    if (unpinPal) { e.stopPropagation(); ClipPaletteStore.togglePinPalette(unpinPal.dataset.unpinPalette); return; }
+    const durBtn = e.target.closest("[data-sticky-dur]");
+    if (durBtn) { StickyComposer.keep = false; StickyComposer.durHours = Number(durBtn.dataset.stickyDur) || 2; MagneticRail.renderAll(); return; }
+    if (e.target.closest("[data-sticky-keep]")) { StickyComposer.keep = true; MagneticRail.renderAll(); return; }
+    if (e.target.closest("[data-sticky-save-pin]")) {
+      if (ClipPaletteStore.turnIntoSticky(StickyComposer.draft, StickyComposer.durHours, StickyComposer.keep)) { StickyComposer.draft = ""; MagneticRail.renderAll(); }
+      return;
+    }
+    if (e.target.closest("[data-unified-save-sticky]")) {
+      const txt = ClipPaletteStore.data.draft || StickyComposer.draft || "";
+      if (ClipPaletteStore.turnIntoSticky(txt, StickyComposer.durHours, StickyComposer.keep)) { StickyComposer.draft = ""; ClipPaletteStore.data.draft = ""; ClipPaletteStore.save(); MagneticRail.renderAll(); }
+      return;
+    }
+    if (e.target.closest("[data-sticky-open-editor]")) {
+      if (window.WhiteboardSheet && typeof window.WhiteboardSheet.open === "function") window.WhiteboardSheet.open();
+    }
+  });
 
   initSlidingSegmentedControls();
 })();
