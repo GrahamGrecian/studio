@@ -6989,3 +6989,12 @@ html[data-theme="night"] .sync-modal-card {
 .studio-ptr-bar {
   background: linear-gradient(90deg, transparent 0%, rgba(45, 125, 210, 0.85) 28%, #2D7DD2 50%, rgba(45, 125, 210, 0.85) 72%, transparent 100%) !important;
 }
+
+/* ── bak110: Pure black checkboxes in Tasks modal dark mode ── */
+html[data-theme="night"] .studio-task-check:not(:checked),
+html:not([data-theme="day"]) .studio-task-check:not(:checked),
+html[data-theme="night"] .task-check:not(:checked),
+html:not([data-theme="day"]) .task-check:not(:checked) {
+  background-color: #000000 !important;
+  border-color: rgba(255, 255, 255, 0.30) !important;
+}
