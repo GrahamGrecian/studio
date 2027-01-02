@@ -6300,7 +6300,7 @@ Content-Type: application/json
         this.headerPinnedIds = window.StudioCore.normalizePinnedIds(this.headerPinnedIds, this.keptStickies, maxPin);
         this.bubblePinnedIds = window.StudioCore.normalizePinnedIds(this.bubblePinnedIds, this.keptStickies, maxPin);
       }
-      try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies || [])); } catch {}
+      try { localStorage.setItem(this.KEPT_STORAGE_KEY, JSON.stringify(this.keptStickies || [])); } catch (e) { if (typeof UI !== "undefined" && UI.toast) UI.toast("Storage full — delete an old voice or photo sticky."); }
       try { localStorage.setItem(this.HEADER_PIN_KEY, JSON.stringify(this.headerPinnedIds || [])); } catch {}
       try { localStorage.setItem(this.BUBBLE_PIN_KEY, JSON.stringify(this.bubblePinnedIds || [])); } catch {}
       try { localStorage.setItem(this.PINS_TS_KEY, String(Number(this.pinsUpdatedAt) || 0)); } catch {}
@@ -7126,9 +7126,25 @@ Content-Type: application/json
     setTimeframe(mode) {
       const ta = document.getElementById("wbTextarea");
       const curPhoto = this.getPhoto();
+      const curAudio = this.getAudio();
+      const curAudioDur = curAudio ? this.getAudioDuration() : 0;
+      const curWave = curAudio ? this.getWaveform() : [];
+      const attachMedia = (obj) => {
+        if (curPhoto) obj.photo = curPhoto; else delete obj.photo;
+        if (curAudio) {
+          obj.audio = curAudio;
+          obj.audioDuration = curAudioDur;
+          if (curWave.length) obj.waveform = curWave.slice();
+        } else {
+          delete obj.audio;
+          delete obj.audioDuration;
+          delete obj.waveform;
+        }
+        return obj;
+      };
       const rawText = ta ? String(ta.value || "").slice(0, curPhoto ? 28 : 168) : String(this.data.text || "").slice(0, curPhoto ? 28 : 168);
       const now = Date.now();
-      const hasContent = rawText.trim().length > 0 || Boolean(curPhoto);
+      const hasContent = rawText.trim().length > 0 || Boolean(curPhoto) || Boolean(curAudio);
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       const maxKept = (window.StudioCore && (window.StudioCore.MAX_SAVED_STICKIES || window.StudioCore.MAX_KEPT_STICKIES)) || 256;
       if (mode === "keep") {
@@ -7150,12 +7166,12 @@ Content-Type: application/json
               else { delete existing.audio; delete existing.audioDuration; delete existing.waveform; }
             }
           } else {
-            this.keptStickies.unshift(curPhoto ? { id: this.activeKeptId, text: rawText, photo: curPhoto, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 } : { id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
+            this.keptStickies.unshift(attachMedia({ id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 }));
           }
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
-          this.data = curPhoto ? { text: rawText, photo: curPhoto, createdAt, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now } : { text: rawText, createdAt, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+          this.data = attachMedia({ text: rawText, createdAt, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now });
         } else {
           if (this.keptStickies.length >= maxKept) {
             this.toastMsg(`${maxKept} stickies max — tap one to edit or delete.`);
@@ -7164,7 +7180,7 @@ Content-Type: application/json
           }
           const newId = this.genKeptId();
           const createdAt = this.data.createdAt || now;
-          this.keptStickies.unshift(curPhoto ? { id: newId, text: rawText, photo: curPhoto, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 } : { id: newId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
+          this.keptStickies.unshift(attachMedia({ id: newId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 }));
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
@@ -7200,17 +7216,17 @@ Content-Type: application/json
               else { delete existing.audio; delete existing.audioDuration; delete existing.waveform; }
             }
           } else {
-            this.keptStickies.unshift(curPhoto ? { id: this.activeKeptId, text: rawText, photo: curPhoto, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt } : { id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
+            this.keptStickies.unshift(attachMedia({ id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt }));
           }
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
-          this.data = curPhoto ? { text: rawText, photo: curPhoto, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now } : { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
+          this.data = attachMedia({ text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now });
         } else {
           const createdAt = this.data.createdAt || now;
           if (this.keptStickies.length < maxKept) {
             const newId = this.genKeptId();
-            this.keptStickies.unshift(curPhoto ? { id: newId, text: rawText, photo: curPhoto, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt } : { id: newId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
+            this.keptStickies.unshift(attachMedia({ id: newId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt }));
             if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
               this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
             }
@@ -7218,7 +7234,7 @@ Content-Type: application/json
           } else {
             this.toastMsg(`${maxKept} stickies max — tap one to edit or delete.`);
           }
-          this.data = curPhoto ? { text: rawText, photo: curPhoto, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now } : { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
+          this.data = attachMedia({ text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now });
         }
       }
       this.persist(true);
@@ -7237,6 +7253,19 @@ Content-Type: application/json
       const curAudio = this.getAudio();
       const curAudioDur = curAudio ? this.getAudioDuration() : 0;
       const curWave = curAudio ? this.getWaveform() : [];
+      const attachMedia = (obj) => {
+        if (curPhoto) obj.photo = curPhoto; else delete obj.photo;
+        if (curAudio) {
+          obj.audio = curAudio;
+          obj.audioDuration = curAudioDur;
+          if (curWave.length) obj.waveform = curWave.slice();
+        } else {
+          delete obj.audio;
+          delete obj.audioDuration;
+          delete obj.waveform;
+        }
+        return obj;
+      };
       const hasContent = text.trim().length > 0 || Boolean(curPhoto) || Boolean(curAudio);
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
@@ -7264,13 +7293,13 @@ Content-Type: application/json
               else { delete existing.audio; delete existing.audioDuration; delete existing.waveform; }
             }
           } else {
-            this.keptStickies.unshift(curPhoto ? { id: this.activeKeptId, text, photo: curPhoto, createdAt, updatedAt: now, keep: itemKeep, durationHours: itemDur, expiresAt: itemExp } : { id: this.activeKeptId, text, createdAt, updatedAt: now, keep: itemKeep, durationHours: itemDur, expiresAt: itemExp });
+            this.keptStickies.unshift(attachMedia({ id: this.activeKeptId, text, createdAt, updatedAt: now, keep: itemKeep, durationHours: itemDur, expiresAt: itemExp }));
           }
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
         }
-        this.data = curPhoto ? { text, photo: curPhoto, createdAt, expiresAt: itemExp, keep: itemKeep, durationHours: itemDur, updatedAt: now } : { text, createdAt, expiresAt: itemExp, keep: itemKeep, durationHours: itemDur, updatedAt: now };
+        this.data = attachMedia({ text, createdAt, expiresAt: itemExp, keep: itemKeep, durationHours: itemDur, updatedAt: now });
       } else if (!hasContent) {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: nextKeep, durationHours: dur, updatedAt: now };
       } else {
@@ -7279,13 +7308,13 @@ Content-Type: application/json
         const expiresAt = nextKeep ? 0 : ((isFresh || !this.data.expiresAt || this.data.expiresAt <= now) ? now + dur * 3600000 : this.data.expiresAt);
         if (this.keptStickies.length < maxKept) {
           const newId = this.genKeptId();
-          this.keptStickies.unshift(curPhoto ? { id: newId, text, photo: curPhoto, createdAt, updatedAt: now, keep: nextKeep, durationHours: dur, expiresAt } : { id: newId, text, createdAt, updatedAt: now, keep: nextKeep, durationHours: dur, expiresAt });
+          this.keptStickies.unshift(attachMedia({ id: newId, text, createdAt, updatedAt: now, keep: nextKeep, durationHours: dur, expiresAt }));
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
           this.activeKeptId = newId;
         }
-        this.data = curPhoto ? { text, photo: curPhoto, createdAt, expiresAt, keep: nextKeep, durationHours: dur, updatedAt: now } : { text, createdAt, expiresAt, keep: nextKeep, durationHours: dur, updatedAt: now };
+        this.data = attachMedia({ text, createdAt, expiresAt, keep: nextKeep, durationHours: dur, updatedAt: now });
       }
       this.persist(true);
       const taNow = document.getElementById("wbTextarea");
@@ -7417,8 +7446,15 @@ Content-Type: application/json
       mic.classList.toggle("is-listening", this._listening);
       const row = document.getElementById("wbActionRow");
       if (row) row.classList.toggle("is-listening", this._listening);
-      mic.setAttribute("aria-label", this._listening ? "Stop dictation" : "Dictate note");
-      mic.title = this._listening ? "Stop dictation" : "Dictate note";
+      mic.setAttribute("aria-label", this._listening ? "Stop recording" : "Record voice note (7s max)");
+      mic.title = this._listening ? "Stop recording" : "Record voice note (7s max)";
+      if (!this._listening) {
+        const tm = document.getElementById("wbRecTimer");
+        if (tm) {
+          const maxS = (window.StudioCore && window.StudioCore.MAX_VOICE_SECONDS) || 7;
+          tm.textContent = `0:00 / 0:0${maxS}`;
+        }
+      }
     },
     releaseMicStream() {
       if (this._mediaStream) {
@@ -7584,7 +7620,7 @@ Content-Type: application/json
                   mr.ondataavailable = (ev) => {
                     if (ev && ev.data && ev.data.size > 0) chunks.push(ev.data);
                   };
-                  mr.start();
+                  try { mr.start(250); } catch { mr.start(); }
                   this._mediaRecorder = mr;
                 } catch {
                   this._mediaRecorder = null;
@@ -7664,11 +7700,14 @@ Content-Type: application/json
           const durSec = recStartedAt ? Math.min(maxS, Math.max(0.3, (Date.now() - recStartedAt) / 1000)) : 0;
           const blobType = mr.mimeType || mimeType || "audio/webm";
           const blob = chunks.length > 0 ? new Blob(chunks, { type: blobType }) : null;
-          if (blob && blob.size > 256) {
+          if (blob && blob.size > 0) {
             const reader = new FileReader();
+            const targetKeptId = this.activeKeptId;
             reader.onloadend = () => {
               const dataUrl = typeof reader.result === "string" ? reader.result : "";
-              if (dataUrl) this.attachAudio(dataUrl, durSec, recSamples);
+              if (!dataUrl) return;
+              if (targetKeptId && !this.activeKeptId) this.activeKeptId = targetKeptId;
+              this.attachAudio(dataUrl, durSec, recSamples);
             };
             try { reader.readAsDataURL(blob); } catch {}
           }
@@ -7683,6 +7722,7 @@ Content-Type: application/json
         };
         try {
           mr.onstop = finishStop;
+          if (typeof mr.requestData === "function") { try { mr.requestData(); } catch {} }
           mr.stop();
           setTimeout(finishStop, 450);
         } catch {
@@ -7713,6 +7753,8 @@ Content-Type: application/json
       this._recTickTimer = setInterval(() => {
         if (!this._listening) return;
         const sec = Math.min(maxS, Math.floor((Date.now() - startMs) / 1000));
+        const tm = document.getElementById("wbRecTimer");
+        if (tm) tm.textContent = `0:${String(sec).padStart(2, "0")} / 0:0${maxS}`;
         const cd = document.getElementById("wbCountdown");
         if (cd) cd.textContent = `Recording 0:${String(sec).padStart(2, "0")} / 0:0${maxS}`;
         if (this._analyser && typeof this._analyser.getByteTimeDomainData === "function") {
@@ -7784,12 +7826,14 @@ Content-Type: application/json
           this.stopDictation(false);
         };
         rec.onend = () => {
-          const elapsed = Date.now() - (this._dictStartMs || 0);
-          if (this._mediaStream && elapsed > 0 && elapsed < 1500) {
-            this._disableMicProbe = true;
-            this.releaseMicStream();
-          }
           this._rec = null;
+          if (this._mediaRecorder && this._mediaRecorder.state !== "inactive") {
+            return;
+          }
+          if (this._listening) {
+            this.stopDictation(true);
+            return;
+          }
           this.setMicUI(false);
           this.stopWaveform();
         };
