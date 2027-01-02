@@ -1,10 +1,10 @@
 {
-  "version": "131",
-  "build": "bak131",
+  "version": "132",
+  "build": "bak132",
   "apps": {
-    "desktop": "bak131",
-    "go": "bak131"
+    "desktop": "bak132",
+    "go": "bak132"
   },
-  "notes": "Desktop STUDIO Command Horizon hybrid (bak131): left 2 swappable app slots, right giant Afacad clock with NOW status & smooth gradient progress bar, draggable magnetic pegboard rail (stickies, Polaroids, and pinned apps with smart swap-back rule), quiet top-rail Apps drawer, and separate Sign Offs & Tasks bays with top-task banner. Mobile STUDIO Go layout untouched.",
-  "updatedAt": "2027-01-02T08:09:00Z"
+  "notes": "Desktop STUDIO bak132: added Audio (zero-stream Web Audio 3-channel mixer), Clip (clipboard + auto hex palette builder with rail pinning & Turn-into-Sticky), and Sticky (dockable composer) plus 2 paired slot synergies \u2014 Audio+Timer reveals Soft Chime on timer completion, and Sticky+Clip merge into one taller unified composer. Mobile STUDIO Go untouched.",
+  "updatedAt": "2027-01-02T08:23:00Z"
 }
