@@ -104,10 +104,29 @@ const DesktopTicker = {
     studioTitle: "Flexible / Studio Block"
   };
 
+  const DEFAULT_OPEN_WINDOW_NUDGES = {
+    under30: "Quick window — knock out one small task, send a reply, or reset your desk.",
+    from30to120: "Solid 30m–2h stretch. Pick one focused deliverable and finish it clean.",
+    from120to240: "Deep 2–4h block. Silence distractions and push a major milestone forward.",
+    over240: "Open studio window. Pick one high-leverage Next Action before drifting."
+  };
+
+  function getOpenWindowNudge(remMins) {
+    const cfg = (state && state.openWindowNudges && typeof state.openWindowNudges === "object")
+      ? state.openWindowNudges
+      : DEFAULT_OPEN_WINDOW_NUDGES;
+    if (remMins < 30) return cfg.under30 || DEFAULT_OPEN_WINDOW_NUDGES.under30;
+    if (remMins < 120) return cfg.from30to120 || DEFAULT_OPEN_WINDOW_NUDGES.from30to120;
+    if (remMins < 240) return cfg.from120to240 || DEFAULT_OPEN_WINDOW_NUDGES.from120to240;
+    return cfg.over240 || DEFAULT_OPEN_WINDOW_NUDGES.over240;
+  }
+
   function makeDefaultState() {
     return {
       version: 2,
       dayMode: "studio",
+      dayModeOverride: {},
+      openWindowNudges: { ...DEFAULT_OPEN_WINDOW_NUDGES },
       chimeEnabled: true,
       startAsBubble: false,
       schedule: { ...DEFAULT_SCHEDULE },
@@ -316,6 +335,17 @@ const DesktopTicker = {
       if (typeof parsed.chimeEnabled !== "boolean") parsed.chimeEnabled = true;
       if (typeof parsed.startAsBubble !== "boolean") parsed.startAsBubble = false;
       if (parsed.dayMode !== "work" && parsed.dayMode !== "studio") parsed.dayMode = "studio";
+      if (!parsed.dayModeOverride || typeof parsed.dayModeOverride !== "object") parsed.dayModeOverride = {};
+      if (!parsed.openWindowNudges || typeof parsed.openWindowNudges !== "object") {
+        parsed.openWindowNudges = { ...DEFAULT_OPEN_WINDOW_NUDGES };
+      } else {
+        parsed.openWindowNudges = {
+          under30: String(parsed.openWindowNudges.under30 || DEFAULT_OPEN_WINDOW_NUDGES.under30),
+          from30to120: String(parsed.openWindowNudges.from30to120 || DEFAULT_OPEN_WINDOW_NUDGES.from30to120),
+          from120to240: String(parsed.openWindowNudges.from120to240 || DEFAULT_OPEN_WINDOW_NUDGES.from120to240),
+          over240: String(parsed.openWindowNudges.over240 || DEFAULT_OPEN_WINDOW_NUDGES.over240)
+        };
+      }
       if (!Array.isArray(parsed.appTiles) || parsed.appTiles.length === 0) {
         parsed.appTiles = makeDefaultAppTiles();
       } else if (!parsed.appTiles.some(t => t && t.id === "drop")) {
@@ -486,9 +516,33 @@ const DesktopTicker = {
     return `${fmtMin12(startMin)} – ${fmtMin12(endMin)}`;
   }
 
+  const WORK_SHIFT_RE = /\b(work|shift|store\s*\d+|millwork|lowe'?s)\b/i;
+
+  function detectWorkDayFromCalendar(dateKey) {
+    if (typeof CalendarSync === "undefined" || !STUDIO_CONFIG.calendarAutoSync) return null;
+    const events = CalendarSync.getEventsForDate(dateKey);
+    if (!Array.isArray(events) || events.length === 0) return null;
+    const hasWork = events.some(ev => {
+      if (!ev) return false;
+      const hay = `${ev.title || ""} ${ev.description || ""}`;
+      return WORK_SHIFT_RE.test(hay) || ev.isWork === true || ev.category === "work";
+    });
+    return hasWork ? "work" : "studio";
+  }
+
+  function resolveDayMode(date) {
+    const key = toDateKey(date || new Date());
+    const ov = state.dayModeOverride && state.dayModeOverride[key];
+    if (ov === "work" || ov === "studio") return { mode: ov, source: "manual" };
+    const calMode = detectWorkDayFromCalendar(key);
+    if (calMode === "work" || calMode === "studio") return { mode: calMode, source: "calendar" };
+    return { mode: "studio", source: "default" };
+  }
+
   function getTemplateBlocksForDate(date) {
     const phase = detectPhase(date);
     const dow = date.getDay();
+    const effectiveMode = resolveDayMode(date).mode;
     const raw = (state.recurringBlocks || []).filter(b => {
       if (!b.enabled) return false;
       const phaseOk = b.phase === "all" || b.phase === phase;
@@ -500,8 +554,8 @@ const DesktopTicker = {
       let title = b.title;
       let nudge = b.nudge || "<strong>Get to work:</strong> stay locked on this block.";
       if (b.isDaytimeToggle) {
-        title = state.dayMode === "work" ? state.schedule.workTitle : state.schedule.studioTitle;
-        nudge = state.dayMode === "work"
+        title = effectiveMode === "work" ? state.schedule.workTitle : state.schedule.studioTitle;
+        nudge = effectiveMode === "work"
           ? "Get through the shift clean—save your studio energy for tonight's protected block."
           : "Open studio window. Pick one high-leverage Next Action before drifting.";
       }
@@ -803,7 +857,17 @@ const DesktopTicker = {
     const phase = detectPhase(now);
     const blocks = buildDayBlocks(now).slice().sort((a, b) => a.start - b.start);
 
-    let active = blocks.find(b => minsNow >= b.start && minsNow < b.end) || null;
+    const activeCandidates = blocks.filter(b => minsNow >= b.start && minsNow < b.end);
+    const gcalActive = activeCandidates.filter(b => b.isGcal || b.source === "gcal");
+    let active = null;
+    if (gcalActive.length > 0) {
+      // Live Google Calendar event wins over generic template placeholders like rb-day;
+      // if multiple GCal events overlap, pick the shortest/most specific one.
+      gcalActive.sort((a, b) => (a.end - a.start) - (b.end - b.start) || a.start - b.start);
+      active = gcalActive[0];
+    } else if (activeCandidates.length > 0) {
+      active = activeCandidates[0];
+    }
     if (!active) {
       const prevBlocks = blocks.filter(b => b.end <= minsNow);
       const nextBlocks = blocks.filter(b => b.start > minsNow);
@@ -887,10 +951,22 @@ const DesktopTicker = {
       document.getElementById("phaseBadgeText").textContent =
         (state.schedule.phaseOverride !== "auto" ? "Preview: " : "") + getPhaseLabel(phase);
       }
-    lastBannerSnapshot = { range: active.range, title: active.title, nudge: active.nudge };
+    const isGcalActive = Boolean(active && (active.isGcal || active.source === "gcal"));
+    const isOpenWindow = !isGcalActive && (active.id === "rb-day" || active.id === "buffer-gap");
+    const remForNudge = (active && typeof active.end === "number" && typeof active.start === "number")
+      ? Math.max(0, Math.ceil(active.end - (minsNow + now.getSeconds() / 60)))
+      : 240;
+    const effectiveNudgeHtml = isOpenWindow ? escapeHtml(getOpenWindowNudge(remForNudge)) : active.nudge;
+    lastBannerSnapshot = { range: active.range, title: active.title, nudge: effectiveNudgeHtml };
     document.getElementById("blockTimeRange").textContent = active.range;
     document.getElementById("focusHeading").textContent = active.title;
-    document.getElementById("focusNudge").innerHTML = active.nudge;
+    const nudgeEl = document.getElementById("focusNudge");
+    if (nudgeEl) {
+      nudgeEl.innerHTML = effectiveNudgeHtml;
+      nudgeEl.classList.toggle("is-customizable", !isGcalActive);
+      nudgeEl.setAttribute("role", isGcalActive ? "" : "button");
+      nudgeEl.setAttribute("tabindex", isGcalActive ? "-1" : "0");
+    }
     document.getElementById("bubbleAmbientTime").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     updateDayNightMark();
     updateBubbleUI();
@@ -898,8 +974,20 @@ const DesktopTicker = {
     if (state.activeWidget === "backup") renderMiniBackupWidget();
     if (state.activeWidget === "boot") renderMiniBootWidget();
 
-    document.getElementById("modeWorkBtn").classList.toggle("active", state.dayMode === "work");
-    document.getElementById("modeStudioBtn").classList.toggle("active", state.dayMode === "studio");
+    const modeInfo = resolveDayMode(now);
+    const isWorkDay = modeInfo.mode === "work";
+    state.dayMode = modeInfo.mode;
+    const modeToggleBtn = document.getElementById("modeToggleBtn");
+    const modeToggleLabel = document.getElementById("modeToggleLabel");
+    if (modeToggleBtn) {
+      modeToggleBtn.classList.toggle("is-work", isWorkDay);
+      modeToggleBtn.classList.toggle("is-off", !isWorkDay);
+      modeToggleBtn.setAttribute("aria-pressed", String(isWorkDay));
+      modeToggleBtn.dataset.modeSource = modeInfo.source;
+    }
+    if (modeToggleLabel) {
+      modeToggleLabel.textContent = isWorkDay ? "Work Day" : "Off Day";
+    }
 
     const upcoming = blocks
       .filter(b => b.start > minsNow && b.title !== active.title && !b.title.includes("Sleep"))
@@ -1554,17 +1642,79 @@ const DesktopTicker = {
     document.getElementById("btnBubbleOpenDash").addEventListener("click", () => exitBubbleMode(false));
     document.getElementById("btnBubbleCheckQueue").addEventListener("click", () => exitBubbleMode(true));
 
-    // Day mode toggle
-    document.getElementById("modeWorkBtn").addEventListener("click", () => {
-      state.dayMode = "work";
-      saveState();
-      renderBanner();
-    });
-    document.getElementById("modeStudioBtn").addEventListener("click", () => {
-      state.dayMode = "studio";
-      saveState();
-      renderBanner();
-    });
+    // Clickable open-window nudge subtitle -> customize time-bucket messages (bak138)
+    const openNudgeEditor = () => {
+      const cfg = (state.openWindowNudges && typeof state.openWindowNudges === "object")
+        ? { ...DEFAULT_OPEN_WINDOW_NUDGES, ...state.openWindowNudges }
+        : { ...DEFAULT_OPEN_WINDOW_NUDGES };
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+      setVal("nudgeUnder30", cfg.under30);
+      setVal("nudge30to120", cfg.from30to120);
+      setVal("nudge120to240", cfg.from120to240);
+      setVal("nudgeOver240", cfg.over240);
+      openModal("openNudgeModal");
+    };
+    const focusNudgeEl = document.getElementById("focusNudge");
+    if (focusNudgeEl) {
+      focusNudgeEl.addEventListener("click", () => {
+        if (!focusNudgeEl.classList.contains("is-customizable")) return;
+        openNudgeEditor();
+      });
+      focusNudgeEl.addEventListener("keydown", (e) => {
+        if (!focusNudgeEl.classList.contains("is-customizable")) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openNudgeEditor();
+        }
+      });
+    }
+    const openNudgeForm = document.getElementById("openNudgeForm");
+    if (openNudgeForm) {
+      openNudgeForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const getVal = (id, fb) => {
+          const el = document.getElementById(id);
+          const v = el ? el.value.trim() : "";
+          return v || fb;
+        };
+        state.openWindowNudges = {
+          under30: getVal("nudgeUnder30", DEFAULT_OPEN_WINDOW_NUDGES.under30),
+          from30to120: getVal("nudge30to120", DEFAULT_OPEN_WINDOW_NUDGES.from30to120),
+          from120to240: getVal("nudge120to240", DEFAULT_OPEN_WINDOW_NUDGES.from120to240),
+          over240: getVal("nudgeOver240", DEFAULT_OPEN_WINDOW_NUDGES.over240)
+        };
+        saveState();
+        renderBanner();
+        closeModal("openNudgeModal");
+      });
+    }
+    const btnResetOpenNudges = document.getElementById("btnResetOpenNudges");
+    if (btnResetOpenNudges) {
+      btnResetOpenNudges.addEventListener("click", () => {
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+        setVal("nudgeUnder30", DEFAULT_OPEN_WINDOW_NUDGES.under30);
+        setVal("nudge30to120", DEFAULT_OPEN_WINDOW_NUDGES.from30to120);
+        setVal("nudge120to240", DEFAULT_OPEN_WINDOW_NUDGES.from120to240);
+        setVal("nudgeOver240", DEFAULT_OPEN_WINDOW_NUDGES.over240);
+      });
+    }
+
+    // Single Work Day / Off Day toggle button (per-date manual override over GCal auto-detect)
+    const modeToggleBtnEl = document.getElementById("modeToggleBtn");
+    if (modeToggleBtnEl) {
+      modeToggleBtnEl.addEventListener("click", () => {
+        const todayKey = toDateKey(new Date());
+        const current = resolveDayMode(new Date()).mode;
+        const next = current === "work" ? "studio" : "work";
+        if (!state.dayModeOverride || typeof state.dayModeOverride !== "object") {
+          state.dayModeOverride = {};
+        }
+        state.dayModeOverride[todayKey] = next;
+        state.dayMode = next;
+        saveState();
+        renderBanner();
+      });
+    }
 
     // Timer (microwave-style right-to-left HH:MM:SS keypad input + persisted custom presets)
     renderTimerPresets();
@@ -3745,14 +3895,14 @@ const DesktopTicker = {
             const _dropCount = (t.id === "drop" && typeof DropSync !== "undefined") ? DropSync.visibleFiles().length : 0;
             const dropBadge = _dropCount > 0 ? `<span class="drop-wait-badge">${_dropCount}</span>` : "";
             const pinBtn = (!appSelectMode)
-              ? `<button type="button" class="tool-pin-rail-btn ${isPinnedRail ? "is-active" : ""}" data-pin-rail="${escapeHtml(t.id)}" aria-pressed="${isPinnedRail ? "true" : "false"}" aria-label="${isPinnedRail ? "Unpin" : "Pin"} ${escapeHtml(t.name)} on magnetic rail">${isPinnedRail ? "Pinned" : "Pin"}</button>`
+              ? `<span class="tool-drag-grip${isPinnedRail ? " is-pinned-rail-dot" : ""}" aria-hidden="true" data-drag-handle="${escapeHtml(t.id)}">⋮⋮</span>`
               : "";
             const swapBtn = (!appSelectMode)
               ? `<button type="button" class="tool-swap-btn" data-swap-app="${escapeHtml(t.id)}" aria-label="Swap ${escapeHtml(t.name)} into target active slot">Swap</button>`
               : "";
             const tileColor = t.color || (state.categoryColors && state.categoryColors[cat]) || "#2D7DD2";
             return `<div class="${cls}" style="--block-color:${escapeHtml(tileColor)};" draggable="${appSelectMode ? "false" : "true"}" data-app-id="${escapeHtml(t.id)}" data-widget-id="${escapeHtml(t.widgetId || "")}">
-              <button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${dropBadge}${reqBadge}</button>${pinBtn}${swapBtn}
+              ${pinBtn}<button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${dropBadge}${reqBadge}</button>${swapBtn}
             </div>`;
           }).join("");
 
@@ -3879,15 +4029,39 @@ const DesktopTicker = {
       draggedAppId = wrap.dataset.appId;
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("text/plain", draggedAppId);
+      e.dataTransfer.setData("application/x-studio-app-id", draggedAppId);
       if (wrap.dataset.widgetId) {
         e.dataTransfer.setData("application/x-studio-widget", wrap.dataset.widgetId);
       }
+      if (typeof MagneticRail !== "undefined") {
+        MagneticRail._dragAppFromDrawer = draggedAppId;
+      }
       wrap.classList.add("is-dragging");
+      requestAnimationFrame(() => {
+        if (!draggedAppId) return;
+        document.body.classList.add("is-dragging-from-apps-drawer");
+        const railEl = document.getElementById("magneticRailTrack");
+        if (railEl) railEl.classList.add("is-drag-ready");
+        const s1El = document.getElementById("activeWidgetSlot");
+        const s2El = document.getElementById("secondaryWidgetSlot");
+        if (s1El) s1El.classList.add("is-drag-ready");
+        if (s2El) s2El.classList.add("is-drag-ready");
+      });
       if (wrap.dataset.widgetId && slot) slot.classList.add("is-drag-ready");
     });
 
     grid.addEventListener("dragend", () => {
       draggedAppId = null;
+      if (typeof MagneticRail !== "undefined") {
+        MagneticRail._dragAppFromDrawer = null;
+      }
+      document.body.classList.remove("is-dragging-from-apps-drawer");
+      const railEl = document.getElementById("magneticRailTrack");
+      if (railEl) railEl.classList.remove("is-drag-ready", "is-drag-over");
+      const s1El = document.getElementById("activeWidgetSlot");
+      const s2El = document.getElementById("secondaryWidgetSlot");
+      if (s1El) s1El.classList.remove("is-drag-ready", "is-drag-over");
+      if (s2El) s2El.classList.remove("is-drag-ready", "is-drag-over");
       clearDragHighlights();
     });
 
@@ -4788,6 +4962,7 @@ Content-Type: application/json
         notes: "",
         scheduleOverrides: (state.dayOverrides && typeof state.dayOverrides === "object") ? state.dayOverrides : {},
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
+        openWindowNudges: (state.openWindowNudges && typeof state.openWindowNudges === "object") ? { ...DEFAULT_OPEN_WINDOW_NUDGES, ...state.openWindowNudges } : { ...DEFAULT_OPEN_WINDOW_NUDGES },
         whiteboard: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getPayload()) || undefined,
         keptStickies: (typeof WhiteboardSheet !== "undefined" && WhiteboardSheet.getKeptPayload()) || [],
         // bak88: unified cross-device pin list + last-write-wins timestamp + backward-compat mirrors
@@ -4866,6 +5041,9 @@ Content-Type: application/json
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.userTasks)) {
             this.mergeUserTasksIntoGoals(remoteParsed.userTasks);
+          }
+          if (!Array.isArray(remoteParsed) && remoteParsed.openWindowNudges && typeof remoteParsed.openWindowNudges === "object") {
+            state.openWindowNudges = { ...DEFAULT_OPEN_WINDOW_NUDGES, ...remoteParsed.openWindowNudges };
           }
           if (!Array.isArray(remoteParsed) && remoteParsed.whiteboard && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemote(remoteParsed.whiteboard);
@@ -9452,6 +9630,11 @@ Content-Type: application/json
           }
         });
         track.addEventListener("dragover", (e) => {
+          if (this._dragAppFromDrawer) {
+            e.preventDefault();
+            track.classList.add("is-drag-over");
+            return;
+          }
           if (!this._dragToken) return;
           e.preventDefault();
           const target = e.target.closest("[data-rail-token]");
@@ -9465,6 +9648,21 @@ Content-Type: application/json
           }
         });
         track.addEventListener("drop", (e) => {
+          const drawerAppId = this._dragAppFromDrawer || (e.dataTransfer && e.dataTransfer.getData("application/x-studio-app-id"));
+          if (drawerAppId) {
+            e.preventDefault();
+            this._dragAppFromDrawer = null;
+            track.classList.remove("is-drag-ready", "is-drag-over");
+            document.body.classList.remove("is-dragging-from-apps-drawer");
+            if (!this.isAppPinned(drawerAppId)) {
+              this.togglePinApp(drawerAppId);
+            } else {
+              this.render();
+            }
+            closeModal("appsDrawerModal");
+            if (typeof UI !== "undefined" && UI.toast) UI.toast("Pinned to magnetic rail");
+            return;
+          }
           if (!this._dragToken) return;
           e.preventDefault();
           const target = e.target.closest("[data-rail-token]");
@@ -9504,13 +9702,23 @@ Content-Type: application/json
         const el = document.getElementById(sn === 1 ? "activeWidgetSlot" : "secondaryWidgetSlot");
         if (!el) return;
         el.addEventListener("dragover", (e) => {
-          if (this._dragToken && this._dragToken.startsWith("app:")) {
+          if ((this._dragToken && this._dragToken.startsWith("app:")) || this._dragAppFromDrawer) {
             e.preventDefault();
             el.classList.add("is-drag-over");
           }
         });
         el.addEventListener("dragleave", () => el.classList.remove("is-drag-over"));
         el.addEventListener("drop", (e) => {
+          const drawerAppId = this._dragAppFromDrawer || (e.dataTransfer && e.dataTransfer.getData("application/x-studio-app-id"));
+          if (drawerAppId) {
+            e.preventDefault();
+            this._dragAppFromDrawer = null;
+            document.body.classList.remove("is-dragging-from-apps-drawer");
+            document.querySelectorAll(".is-drag-ready, .is-drag-over").forEach(n => n.classList.remove("is-drag-ready", "is-drag-over"));
+            this.setSlotApp(sn, drawerAppId, true);
+            closeModal("appsDrawerModal");
+            return;
+          }
           if (!this._dragToken || !this._dragToken.startsWith("app:")) return;
           e.preventDefault();
           el.classList.remove("is-drag-over");
