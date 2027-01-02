@@ -2076,7 +2076,7 @@ body.theme-night .studio-ptr-bar {
   pointer-events: none;
   opacity: var(--ptr-ball-opacity, 0);
   transform: translate3d(-50%, calc(var(--ptr-ball-y, 10px) - 50%), 0) scale(var(--ptr-ball-scale, 0.72));
-  background: var(--pal-yellow, #FFB100);
+  background: var(--pal-blue, #2D7DD2);
   box-shadow: none;
   transition: box-shadow 0.14s ease;
   will-change: transform, opacity;
@@ -2086,7 +2086,7 @@ body.theme-night .studio-ptr-bar {
 }
 html[data-theme="night"] .studio-ptr-ball,
 body.theme-night .studio-ptr-ball {
-  background: var(--pal-yellow, #FFB100);
+  background: var(--pal-blue, #2D7DD2);
   box-shadow: none;
 }
 html[data-theme="night"] .studio-ptr-overlay.is-armed .studio-ptr-ball,
