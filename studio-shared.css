@@ -4492,3 +4492,51 @@ html[data-theme="day"] body:has(.peg-workbench-shell) {
   background-size: 22px 22px, 100% 100% !important;
   background-repeat: repeat, no-repeat !important;
 }
+
+/* ============================================================================
+   bak135 — Night-mode Black/Obsidian Polaroids (zero white flash in Night!)
+   Matches adjacent dark #070707 Night sticky cards with #FFB100 border.
+   Day mode stays crisp #FFFFFF with #070707 IBM Plex Serif chin text.
+   ============================================================================ */
+html[data-theme="night"] .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #goHomeStickyWall .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #wbKeptRow .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #goWbKeptRow .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #desktopHeaderStickies .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #bubbleStickyStack .studio-wb-kept-card.has-photo,
+html:not([data-theme="day"]) .studio-wb-kept-card.has-photo,
+html:not([data-theme="day"]) #goHomeStickyWall .studio-wb-kept-card.has-photo,
+html:not([data-theme="day"]) #wbKeptRow .studio-wb-kept-card.has-photo,
+html:not([data-theme="day"]) #goWbKeptRow .studio-wb-kept-card.has-photo {
+  background: #070707 !important;
+  background-color: #070707 !important;
+  color: #EFEFEF !important;
+  border: 2px solid #FFB100 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="night"] .studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-cap,
+html:not([data-theme="day"]) .studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-cap {
+  color: #FFB100 !important;
+}
+
+/* Large Polaroid inside Sticky editor modal (Night) */
+html[data-theme="night"] .studio-wb-photo-wrap,
+html:not([data-theme="day"]) .studio-wb-photo-wrap,
+html[data-theme="night"] .go-wb-modal .studio-wb-photo-wrap,
+html[data-theme="night"] .wb-modal-card .studio-wb-photo-wrap {
+  background: #070707 !important;
+  background-color: #070707 !important;
+  border: 2px solid #FFB100 !important;
+  color: #EFEFEF !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65) !important;
+}
+html[data-theme="night"] .studio-wb-photo-wrap .studio-wb-polaroid-caption,
+html:not([data-theme="day"]) .studio-wb-photo-wrap .studio-wb-polaroid-caption {
+  color: #FFB100 !important;
+}
+html[data-theme="night"] .studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-imgwrap,
+html:not([data-theme="day"]) .studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-imgwrap,
+html[data-theme="night"] .studio-wb-polaroid-imgwrap,
+html:not([data-theme="day"]) .studio-wb-polaroid-imgwrap {
+  background: #000000 !important;
+}
