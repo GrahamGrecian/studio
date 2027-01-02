@@ -1,10 +1,10 @@
 {
-  "version": "135",
-  "build": "bak135",
+  "version": "136",
+  "build": "bak136",
   "apps": {
-    "desktop": "bak135",
-    "go": "bak134"
+    "desktop": "bak136",
+    "go": "bak136"
   },
-  "notes": "bak135: Fixed Feed ticker pill top-right corner clipping & \u00d7 close spacing; ported Mobile STUDIO Go's exact Night-mode gradient & 22px dot texture verbatim onto Desktop Day mode (Night stays flat #000000 AMOLED); switched Night-mode Polaroid frames (thumbnails + editor modal) from #FFFFFF to dark #070707 with #FFB100 border and #FFB100 IBM Plex Serif chin text (Day stays crisp #FFFFFF).",
-  "updatedAt": "2027-01-02T16:21:00Z"
+  "notes": "bak136: Cross-device 'Save to My Tasks' button on Feed headline modals (Desktop #tickerPopover, Mobile #newsDetailModalBackdrop, and shared Feed list modal) storing headline + source + clickable URL in My Tasks (synced via prep.json userTasks) with clean 'Saved \u2713' state to prevent duplicates. All bak135 fixes preserved.",
+  "updatedAt": "2027-01-02T16:24:00Z"
 }
