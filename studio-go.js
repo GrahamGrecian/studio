@@ -283,6 +283,7 @@ const GoTicker = {
   let state = Store.load();
   let activeTarget = "me";
   let activeTab = "me";
+  let meSubView = "quick"; // quick | all (inline on home screen, bak109)
   let syncSheetOpen = false;
   let toastTimer = null;
 
@@ -343,7 +344,9 @@ const GoTicker = {
       const tabsWrap = document.getElementById("listTabsSwitch");
       if (tabsWrap) tabsWrap.dataset.activeTab = activeTab;
       document.getElementById("panelAssistant").classList.toggle("active", activeTab === "assistant");
-      document.getElementById("panelMe").classList.toggle("active", activeTab === "me");
+      document.getElementById("panelMe").classList.toggle("active", activeTab === "me" && meSubView !== "all");
+      const panelAll = document.getElementById("panelAllTasks");
+      if (panelAll) panelAll.classList.toggle("active", activeTab === "me" && meSubView === "all");
       if (typeof window.__syncGoSwitchBar === "function") window.__syncGoSwitchBar(activeTab);
 
 
@@ -1237,7 +1240,7 @@ Content-Type: application/json
 
   // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
   const OWNER_ICONS = {
-    assistant: `<img src="./studio-robot.svg?v=108" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
+    assistant: `<img src="./studio-robot.svg?v=109" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
     me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
   };
 
@@ -4222,8 +4225,7 @@ Content-Type: application/json
     activeTab: "all", // all | inbox | projects
 
     isOpen() {
-      const bd = document.getElementById("allTasksModalBackdrop");
-      return Boolean(bd && !bd.classList.contains("hidden"));
+      return activeTab === "me" && meSubView === "all";
     },
 
     getInboxGoal() {
@@ -4344,7 +4346,7 @@ Content-Type: application/json
 
     persist() {
       state.updatedAt = new Date().toISOString();
-      Store.save();
+      Store.save(state);
       this.updateBadge();
       UI.render();
       if (this.isOpen()) this.render();
@@ -4492,20 +4494,19 @@ Content-Type: application/json
     },
 
     open() {
-      const bd = document.getElementById("allTasksModalBackdrop");
       const composer = document.getElementById("goAllTasksComposer");
-      if (!bd) return;
       if (composer) composer.classList.add("hidden");
-      this.render();
-      bd.classList.remove("hidden");
-      if (typeof window.__syncGoSwitchBar === "function") window.__syncGoSwitchBar(activeTab, "right");
+      activeTab = "me";
+      meSubView = "all";
+      UI.render();
+      if (typeof window.__syncGoSwitchBar === "function") window.__syncGoSwitchBar("me", "right");
     },
 
     close() {
-      const bd = document.getElementById("allTasksModalBackdrop");
       const composer = document.getElementById("goAllTasksComposer");
-      if (bd) bd.classList.add("hidden");
       if (composer) composer.classList.add("hidden");
+      meSubView = "quick";
+      UI.render();
       if (typeof window.__syncGoSwitchBar === "function") window.__syncGoSwitchBar(activeTab, "left");
     },
 
@@ -4697,10 +4698,10 @@ Content-Type: application/json
       botBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         activeTab = "assistant";
+        meSubView = "quick";
         sliderPos = "left";
-        if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) {
-          AllTasksModal.close();
-        }
+        const composer = document.getElementById("goAllTasksComposer");
+        if (composer) composer.classList.add("hidden");
         UI.render();
       });
     }
@@ -4712,9 +4713,10 @@ Content-Type: application/json
         syncSwitchBar("assistant", "left");
       } else {
         sliderPos = "left";
-        if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) {
-          AllTasksModal.close();
-        }
+        meSubView = "quick";
+        const composer = document.getElementById("goAllTasksComposer");
+        if (composer) composer.classList.add("hidden");
+        UI.render();
         syncSwitchBar("me", "left");
       }
     });
@@ -4723,11 +4725,12 @@ Content-Type: application/json
       e.stopPropagation();
       if (activeTab === "assistant") {
         activeTab = "me";
+        meSubView = "quick";
         sliderPos = "left";
         UI.render();
       } else {
+        meSubView = "all";
         sliderPos = "right";
-        syncSwitchBar("me", "right");
         if (typeof AllTasksModal !== "undefined") AllTasksModal.open();
       }
     });
