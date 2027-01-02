@@ -8,6 +8,57 @@
   "use strict";
 
   const STICKY_MAX_CHARS = 168;
+  const STICKY_PHOTO_MAX_CHARS = 28;
+  const STICKY_PHOTO_MAX_LEN = 350000;
+
+  function sanitizeStickyPhoto(raw) {
+    if (typeof raw !== "string") return "";
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith("data:image/")) return "";
+    if (trimmed.length > STICKY_PHOTO_MAX_LEN) return "";
+    return trimmed;
+  }
+
+  function compressStickyPhoto(file, maxDim, quality) {
+    const dim = Number.isFinite(maxDim) && maxDim > 0 ? maxDim : 640;
+    const q = Number.isFinite(quality) && quality > 0 && quality <= 1 ? quality : 0.72;
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error("No file"));
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Read failed"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Image decode failed"));
+        img.onload = () => {
+          try {
+            let w = img.naturalWidth || img.width || 1;
+            let h = img.naturalHeight || img.height || 1;
+            if (w > dim || h > dim) {
+              if (w >= h) {
+                h = Math.max(1, Math.round((h * dim) / w));
+                w = dim;
+              } else {
+                w = Math.max(1, Math.round((w * dim) / h));
+                h = dim;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return reject(new Error("Canvas unavailable"));
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", q);
+            resolve(sanitizeStickyPhoto(dataUrl));
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
   const STICKY_DEFAULT_HOURS = 24;
   const STICKY_ALLOWED_HOURS = [2, 12, 24];
   const UPDATE_GUARD_KEY = "studio_reloaded_for_version_v1";
@@ -905,8 +956,10 @@
   function normalizeKeptStickyEntry(raw) {
     if (!raw || typeof raw !== "object") return null;
     const id = String(raw.id || "").trim();
-    const text = clampText(raw.text, STICKY_MAX_CHARS);
-    if (!id || !text.trim()) return null;
+    const photo = sanitizeStickyPhoto(raw.photo || raw.imageData);
+    const maxChars = photo ? STICKY_PHOTO_MAX_CHARS : STICKY_MAX_CHARS;
+    const text = clampText(raw.text, maxChars);
+    if (!id || (!text.trim() && !photo)) return null;
     const createdAt = parseTs(raw.createdAt);
     const updatedAt = parseTs(raw.updatedAt) || createdAt || 0;
     const rawExp = parseTs(raw.expiresAt);
@@ -938,6 +991,7 @@
       durationHours,
       expiresAt,
     };
+    if (photo) entry.photo = photo;
     if (summary) entry.summary = summary;
     if (sortOrder !== null) entry.sortOrder = sortOrder;
     return entry;
@@ -976,16 +1030,18 @@
         byId.set(entry.id, entry);
       }
     }
-    // bak89: collapse true duplicate entries sharing identical createdAt (>0) and exact text, keeping latest updatedAt
+    // bak89/bak110: collapse true duplicate entries sharing identical createdAt (>0), exact text, and photo fingerprint
     const bySig = new Map();
     for (const entry of byId.values()) {
       const cTs = Number(entry.createdAt) > 0 ? Number(entry.createdAt) : 0;
       const tNorm = String(entry.text || "").trim();
-      if (!cTs || !tNorm) {
+      const photo = sanitizeStickyPhoto(entry.photo);
+      const pSig = photo ? `${photo.length}:${photo.slice(-24)}` : "";
+      if (!cTs || (!tNorm && !pSig)) {
         bySig.set("id:" + entry.id, entry);
         continue;
       }
-      const sig = `${cTs}|${tNorm}`;
+      const sig = `${cTs}|${tNorm}|${pSig}`;
       const prev = bySig.get(sig);
       if (!prev || Number(entry.updatedAt || 0) >= Number(prev.updatedAt || 0)) {
         bySig.set(sig, entry);
@@ -1177,8 +1233,9 @@
       const isDesktopOnly = false;
       const btn = document.createElement("button");
       const isActive = Boolean(activeId && item.id === activeId);
+      const hasPhoto = Boolean(sanitizeStickyPhoto(item.photo));
       btn.type = "button";
-      btn.className = "studio-wb-kept-card" + (isActive ? " is-active" : "") + (isDesktopOnly ? " is-desktop-only" : "") + (opts.isSwapping ? " is-swap-wiggle" : "");
+      btn.className = "studio-wb-kept-card" + (hasPhoto ? " has-photo" : "") + (isActive ? " is-active" : "") + (isDesktopOnly ? " is-desktop-only" : "") + (opts.isSwapping ? " is-swap-wiggle" : "");
       btn.setAttribute("role", "listitem");
       btn.setAttribute("data-kept-id", item.id);
       const stickyRot = computeStickyRotation(item.id, idx);
@@ -1187,15 +1244,25 @@
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
       const timerLabel = formatStickyTileTimer(item);
       if (timerLabel) btn.setAttribute("data-timed", "true");
-      const ariaBase = timerLabel ? `Sticky (${timerLabel} left): ${item.text}` : `Kept sticky: ${item.text}`;
-      btn.setAttribute("aria-label", isDesktopOnly ? `Kept sticky (Desktop only): ${item.text}` : ariaBase);
-      btn.title = timerLabel ? `${item.text} (${timerLabel} left)` : item.text;
+      const labelText = (item.text && item.text.trim()) ? item.text.trim() : (hasPhoto ? "Photo sticky" : "");
+      const ariaBase = timerLabel ? `Sticky (${timerLabel} left): ${labelText}` : `Kept sticky: ${labelText}`;
+      btn.setAttribute("aria-label", isDesktopOnly ? `Kept sticky (Desktop only): ${labelText}` : ariaBase);
+      btn.title = timerLabel ? `${labelText} (${timerLabel} left)` : labelText;
 
-      const span = document.createElement("span");
-      span.className = "studio-wb-kept-preview";
-      const displayText = (item.summary && item.summary.trim()) ? item.summary.trim() : buildLocalStickySummary(item.text);
-      span.textContent = displayText;
-      btn.appendChild(span);
+      if (hasPhoto) {
+        const img = document.createElement("img");
+        img.className = "studio-wb-kept-photo";
+        img.src = sanitizeStickyPhoto(item.photo);
+        img.alt = "";
+        img.draggable = false;
+        btn.appendChild(img);
+      } else {
+        const span = document.createElement("span");
+        span.className = "studio-wb-kept-preview";
+        const displayText = (item.summary && item.summary.trim()) ? item.summary.trim() : buildLocalStickySummary(item.text);
+        span.textContent = displayText;
+        btn.appendChild(span);
+      }
 
       if (timerLabel) {
         const tBadge = document.createElement("span");
@@ -2132,6 +2199,9 @@
 
   global.StudioCore = {
     STICKY_MAX_CHARS,
+    STICKY_PHOTO_MAX_CHARS,
+    sanitizeStickyPhoto,
+    compressStickyPhoto,
     STICKY_DEFAULT_HOURS,
     STICKY_ALLOWED_HOURS,
     UPDATE_GUARD_KEY,
