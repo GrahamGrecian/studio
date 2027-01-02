@@ -122,7 +122,7 @@ const DesktopTicker = {
           id: "goal-emerald",
           title: "EMERALD Comic",
           subtitle: "4 layouts/night → 1 page/day",
-          accent: "#4C8BF5",
+          accent: "#2D7DD2",
           pinnedTaskId: "em-1",
           tasks: [
             { id: "em-1", text: "Sketch tonight's 4 panel layouts (rough thumbnails first)", done: false },
@@ -134,7 +134,7 @@ const DesktopTicker = {
           id: "goal-ruined",
           title: "Ruined Place",
           subtitle: "Concept art before 2027",
-          accent: "#60A5FA",
+          accent: "#2D7DD2",
           pinnedTaskId: "rp-1",
           tasks: [
             { id: "rp-1", text: "Block out main architectural silhouette & overgrown lighting", done: false },
@@ -146,7 +146,7 @@ const DesktopTicker = {
           id: "goal-website",
           title: "Website & Portfolio",
           subtitle: "Wix updates, bio/link, grad photo booking",
-          accent: "#059669",
+          accent: "#34D1BF",
           pinnedTaskId: "web-1",
           tasks: [
             { id: "web-1", text: "Add Grad & Senior Mini Sessions section ($75 / 30 min)", done: false },
@@ -158,7 +158,7 @@ const DesktopTicker = {
           id: "goal-ig",
           title: "Instagram & Client Work",
           subtitle: "Sculpture carousel, cover/poster samples, grad promo",
-          accent: "#6ee7b7",
+          accent: "#34D1BF",
           pinnedTaskId: "ig-1",
           tasks: [
             { id: "ig-1", text: "Edit & post Waving → Duel → Peek sculpture carousel", done: false },
@@ -171,7 +171,7 @@ const DesktopTicker = {
           id: "goal-school",
           title: "School & Admin",
           subtitle: "Washburn Spring 2027 prep, emails, quick errands",
-          accent: "#14b8a6",
+          accent: "#34D1BF",
           pinnedTaskId: "sch-1",
           tasks: [
             { id: "sch-1", text: "Confirm Spring 2027 syllabus materials & Jan 19 start checklist", done: false },
@@ -1173,11 +1173,11 @@ const DesktopTicker = {
       }).join("");
 
       return `
-        <article class="goal-card" style="--block-color:${escapeHtml(goal.accent || "#4C8BF5")}; border-top: 2px solid color-mix(in srgb, ${escapeHtml(goal.accent || "#4C8BF5")} 72%, transparent);" data-goal-id="${escapeHtml(goal.id)}">
+        <article class="goal-card" style="--block-color:${escapeHtml(goal.accent || "#2D7DD2")}; border-top: 2px solid color-mix(in srgb, ${escapeHtml(goal.accent || "#2D7DD2")} 72%, transparent);" data-goal-id="${escapeHtml(goal.id)}">
           <div class="goal-card-head">
             <div>
               <div class="goal-title-row">
-                <span class="goal-marker" style="background:${escapeHtml(goal.accent || "#4C8BF5")};"></span>
+                <span class="goal-marker" style="background:${escapeHtml(goal.accent || "#2D7DD2")};"></span>
                 <h3 class="goal-name">${escapeHtml(goal.title)}</h3>
               </div>
               <div class="goal-sub">${escapeHtml(goal.subtitle)}</div>
@@ -1264,7 +1264,7 @@ const DesktopTicker = {
       const followUpsHtml = item.followUps && item.followUps.length > 0
         ? `
           <div class="followup-history">
-            <div class="prep-block-label" style="color:#fda4af;margin-bottom:2px;">Follow-Up History (${item.followUps.length})</div>
+            <div class="prep-block-label" style="color:#FFB100;margin-bottom:2px;">Follow-Up History (${item.followUps.length})</div>
             ${item.followUps.map(fu => `
               <div class="followup-item">
                 <span class="followup-time">${escapeHtml(formatTimestamp(fu.createdAt))}</span>${escapeHtml(fu.text)}
@@ -1277,7 +1277,7 @@ const DesktopTicker = {
       const followUpComposerHtml = followUpOpen
         ? `
           <div class="followup-box" data-followup-form="${escapeHtml(item.id)}">
-            <div class="prep-block-label" style="color:#fda4af;margin-bottom:0;">Add Follow-Up Instructions</div>
+            <div class="prep-block-label" style="color:#FFB100;margin-bottom:0;">Add Follow-Up Instructions</div>
             <textarea class="followup-textarea" placeholder="What should change, be added, or researched next?"></textarea>
             <div class="followup-box-actions">
               <select class="status-select followup-target-status" aria-label="Target status after follow-up">
@@ -3659,13 +3659,13 @@ const DesktopTicker = {
             const swapBtn = (!appSelectMode && t.widgetId && WIDGET_META[t.widgetId])
               ? `<button type="button" class="tool-swap-btn" data-swap-widget="${escapeHtml(t.widgetId)}" title="Swap into top widget slot" aria-label="Swap ${escapeHtml(t.name)} into active widget slot">⇄</button>`
               : "";
-            const tileColor = t.color || (state.categoryColors && state.categoryColors[cat]) || "#4C8BF5";
+            const tileColor = t.color || (state.categoryColors && state.categoryColors[cat]) || "#2D7DD2";
             return `<div class="${cls}" style="--block-color:${escapeHtml(tileColor)};" draggable="${appSelectMode ? "false" : "true"}" data-app-id="${escapeHtml(t.id)}" data-widget-id="${escapeHtml(t.widgetId || "")}" title="${escapeHtml(t.desc || t.name)}">
               <button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${dropBadge}${reqBadge}</button>${swapBtn}
             </div>`;
           }).join("");
 
-      const catColor = (state.categoryColors && state.categoryColors[cat]) || "#4C8BF5";
+      const catColor = (state.categoryColors && state.categoryColors[cat]) || "#2D7DD2";
       return `<div class="tool-group" style="--block-color:${escapeHtml(catColor)};" data-app-category="${escapeHtml(cat)}">
         <div class="cat-head-row">
           <div class="tool-group-label">${escapeHtml(cat)}</div>
@@ -3729,7 +3729,7 @@ const DesktopTicker = {
     document.getElementById("editAppNotes").value = tile.notes || "";
     document.getElementById("editAppProminent").checked = Boolean(tile.prominent);
     document.getElementById("editAppRequested").checked = Boolean(tile.requested);
-    const curColor = tile.color || (state.categoryColors && state.categoryColors[tile.category]) || "#4C8BF5";
+    const curColor = tile.color || (state.categoryColors && state.categoryColors[tile.category]) || "#2D7DD2";
     document.getElementById("editAppColor").value = curColor;
     renderEditAppSwatches(curColor);
     openModal("appEditModal");
@@ -3982,7 +3982,7 @@ const DesktopTicker = {
       tile.notes = document.getElementById("editAppNotes").value.trim();
       tile.prominent = document.getElementById("editAppProminent").checked;
       tile.requested = document.getElementById("editAppRequested").checked;
-      tile.color = document.getElementById("editAppColor").value || "#4C8BF5";
+      tile.color = document.getElementById("editAppColor").value || "#2D7DD2";
       saveState();
       renderToolsDock();
       closeModal("appEditModal");
@@ -4059,13 +4059,13 @@ const DesktopTicker = {
 
   /* ---------------- Trello-Style Studio Block Palette ---------------- */
   const STUDIO_PALETTE = [
-    { name: "Blue",    hex: "#4C8BF5" },
-    { name: "Yellow",  hex: "#F6C945" },
-    { name: "Slate",   hex: "#64748B" },
-    { name: "Coral",   hex: "#F47272" },
-    { name: "Violet",  hex: "#8B5CF6" },
-    { name: "Teal",    hex: "#14B8A6" },
-    { name: "Neutral", hex: "#94A3B8" }
+    { name: "Blue",    hex: "#2D7DD2" },
+    { name: "Yellow",  hex: "#FFB100" },
+    { name: "Slate",   hex: "#2D7DD2" },
+    { name: "Coral",   hex: "#FFB100" },
+    { name: "Violet",  hex: "#2D7DD2" },
+    { name: "Teal",    hex: "#34D1BF" },
+    { name: "Neutral", hex: "#2D7DD2" }
   ];
   let activeColorTarget = null;
 
@@ -4078,7 +4078,7 @@ const DesktopTicker = {
   }
 
   function applyBlockColor(kind, targetId, hex) {
-    const clean = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : "#4C8BF5";
+    const clean = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex : "#2D7DD2";
     if (kind === "category") {
       if (!state.categoryColors) state.categoryColors = {};
       state.categoryColors[targetId] = clean;
@@ -4109,18 +4109,18 @@ const DesktopTicker = {
     const hexInp = document.getElementById("colorPopoverHex");
     activeColorTarget = { kind, id: targetId };
 
-    let cur = "#4C8BF5";
+    let cur = "#2D7DD2";
     let label = "Block Color";
     if (kind === "category") {
-      cur = (state.categoryColors && state.categoryColors[targetId]) || "#4C8BF5";
+      cur = (state.categoryColors && state.categoryColors[targetId]) || "#2D7DD2";
       label = `${targetId} color`;
     } else if (kind === "goal") {
       const g = (state.goals || []).find(item => item.id === targetId);
-      cur = (g && g.accent) || "#4C8BF5";
+      cur = (g && g.accent) || "#2D7DD2";
       label = "Goal card color";
     }
     document.getElementById("colorPopoverLabel").textContent = label;
-    const safeCur = /^#[0-9a-fA-F]{6}$/.test(cur) ? cur.toUpperCase() : "#4C8BF5";
+    const safeCur = /^#[0-9a-fA-F]{6}$/.test(cur) ? cur.toUpperCase() : "#2D7DD2";
     if (wheelInp) wheelInp.value = safeCur;
     if (wheelChip) wheelChip.style.background = safeCur;
     if (hexInp) hexInp.value = safeCur.slice(1);
@@ -4238,7 +4238,7 @@ const DesktopTicker = {
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
         if (!activeColorTarget) return;
-        const def = "#4C8BF5";
+        const def = "#2D7DD2";
         syncPopoverControls(def, true);
         applyBlockColor(activeColorTarget.kind, activeColorTarget.id, def);
         document.getElementById("colorPopover")?.classList.add("hidden");
@@ -4607,7 +4607,7 @@ Content-Type: application/json
           return;
         }
         if (!inbox) {
-          inbox = { id: "goal-quick-inbox", title: "My Tasks", subtitle: "Quick capture · synced", accent: "#06b6d4", pinnedTaskId: null, updatedAt: new Date().toISOString(), tasks: [] };
+          inbox = { id: "goal-quick-inbox", title: "My Tasks", subtitle: "Quick capture · synced", accent: "#34D1BF", pinnedTaskId: null, updatedAt: new Date().toISOString(), tasks: [] };
           state.goals.push(inbox);
         }
         inbox.tasks.unshift({ id: tid, text: title.slice(0, 200), done: Boolean(rt.done), updatedAt: String(rt.updatedAt || new Date().toISOString()) });
@@ -4663,7 +4663,7 @@ Content-Type: application/json
             id: String(g.id),
             title: String(g.title || "Untitled Module"),
             subtitle: String(g.subtitle || ""),
-            accent: g.accent ? String(g.accent) : "#2563eb",
+            accent: g.accent ? String(g.accent) : "#2D7DD2",
             pinnedTaskId: g.pinnedTaskId || null,
             updatedAt: tsNow,
             doneCount: normTasks.filter(t => t.done).length,
@@ -7493,7 +7493,7 @@ Content-Type: application/json
               ctx.clearRect(0, 0, w, h);
 
               const isDay = document.documentElement.getAttribute("data-theme") === "day";
-              const barColor = isDay ? "#1d1a10" : "#FFE066";
+              const barColor = isDay ? "#070707" : "#FFB100";
               const padX = 14;
               const usableW = Math.max(10, w - padX * 2);
               const step = 6;
@@ -7508,7 +7508,7 @@ Content-Type: application/json
 
               ctx.fillStyle = barColor;
               if (!isDay) {
-                ctx.shadowColor = "rgba(255, 224, 102, 0.55)";
+                ctx.shadowColor = "rgba(255, 177, 0, 0.55)";
                 ctx.shadowBlur = 5;
               } else {
                 ctx.shadowBlur = 0;
@@ -8276,7 +8276,7 @@ Content-Type: application/json
         id: "goal-quick-inbox",
         title: "My Tasks",
         subtitle: "Quick capture · synced",
-        accent: "#06b6d4",
+        accent: "#34D1BF",
         pinnedTaskId: null,
         updatedAt: new Date().toISOString(),
         tasks: []
@@ -8433,7 +8433,7 @@ Content-Type: application/json
           id: "goal-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 5),
           title: gTitle.slice(0, 48),
           subtitle: "",
-          accent: "#2563eb",
+          accent: "#2D7DD2",
           pinnedTaskId: null,
           updatedAt: nowIso,
           tasks: []
