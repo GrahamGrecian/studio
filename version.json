@@ -1,10 +1,10 @@
 {
-  "version": "121",
-  "build": "bak121",
+  "version": "122",
+  "build": "bak122",
   "apps": {
-    "desktop": "bak121",
-    "go": "bak121"
+    "desktop": "bak122",
+    "go": "bak122"
   },
-  "notes": "Refined expanding Mic recording pill so it overlaps the Trash slot on the left (placing the circular Stop button in Trash position) while keeping the Camera/Photo button completely visible on the right.",
-  "updatedAt": "2027-01-02T06:55:00Z"
+  "notes": "Increased photo sticky caption limit from 28 to 168 chars, replaced scrolling recording waveform with a 24-slot left-to-right #FFB100 yellow waveform over grey dots (0..7s), and swapped Pin (bottom-row left circle, morphs into Stop while recording) with Trash (48x48 floating circle below card).",
+  "updatedAt": "2027-01-02T06:58:00Z"
 }
