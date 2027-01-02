@@ -2831,57 +2831,61 @@ html:not([data-theme="day"]) .studio-wb-photo-btn:hover {
 }
 .go-wb-trash-row.is-listening,
 .wb-trash-row.is-listening {
-  gap: 0 !important;
+  gap: 10px !important;
 }
+/* bak120: Keep Trash (left) and Camera (right) visible & in place while Mic expands between them */
 .go-wb-trash-row.is-listening .go-wb-trash-btn,
 .wb-trash-row.is-listening .wb-trash-btn,
 .go-wb-trash-row.is-listening .studio-wb-photo-btn,
 .wb-trash-row.is-listening .studio-wb-photo-btn {
-  flex: 0 0 0px !important;
-  width: 0px !important;
-  min-width: 0px !important;
-  max-width: 0px !important;
-  opacity: 0 !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  border: 0 !important;
-  overflow: hidden !important;
-  pointer-events: none !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
 }
 .go-wb-trash-row.is-listening .studio-wb-right-tools,
 .wb-trash-row.is-listening .studio-wb-right-tools {
   flex: 1 1 auto !important;
-  width: 100% !important;
+  min-width: 0 !important;
+  width: auto !important;
   margin-left: 0 !important;
-  gap: 0 !important;
+  gap: 10px !important;
 }
 .go-wb-mic-btn.is-listening,
 .wb-mic-btn.is-listening,
 .go-wb-trash-row.is-listening .go-wb-mic-btn,
 .wb-trash-row.is-listening .wb-mic-btn {
   flex: 1 1 auto !important;
-  width: 100% !important;
+  width: auto !important;
   min-width: 0 !important;
   max-width: none !important;
   height: 42px !important;
-  padding: 0 14px !important;
+  padding: 0 12px !important;
   border-radius: 999px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 10px !important;
-  background: #070707 !important;
-  border: 1px solid #070707 !important;
-  color: #FFB100 !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+  gap: 8px !important;
+  background: #FFFFFF !important;
+  border: 1px solid rgba(7, 7, 7, 0.14) !important;
+  color: #2D7DD2 !important;
+  box-shadow: 0 2px 8px rgba(7, 7, 7, 0.12) !important;
 }
+html[data-theme="night"] .go-wb-mic-btn.is-listening,
+html[data-theme="night"] .wb-mic-btn.is-listening,
+html[data-theme="night"] .go-wb-trash-row.is-listening .go-wb-mic-btn,
+html[data-theme="night"] .wb-trash-row.is-listening .wb-mic-btn,
 :root[data-theme="dark"] .go-wb-mic-btn.is-listening,
 :root[data-theme="dark"] .wb-mic-btn.is-listening,
 body.theme-dark .go-wb-mic-btn.is-listening,
 body.theme-dark .wb-mic-btn.is-listening {
-  background: #000000 !important;
-  border: 1px solid rgba(255, 177, 0, 0.55) !important;
+  background: #070707 !important;
+  border: 1px solid rgba(255, 177, 0, 0.45) !important;
   color: #FFB100 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32) !important;
 }
 .go-wb-mic-btn.is-listening .go-wb-mic-icon,
 .wb-mic-btn.is-listening .wb-mic-icon {
@@ -2893,8 +2897,12 @@ body.theme-dark .wb-mic-btn.is-listening {
   width: 8px !important;
   height: 8px !important;
   border-radius: 999px !important;
-  background: #FFB100 !important;
+  background: #2D7DD2 !important;
   animation: studioWbRecPulse 1s ease-in-out infinite !important;
+}
+html[data-theme="night"] .go-wb-mic-btn.is-listening .studio-wb-rec-dot,
+html[data-theme="night"] .wb-mic-btn.is-listening .studio-wb-rec-dot {
+  background: #FFB100 !important;
 }
 .go-wb-mic-btn.is-listening .go-wb-wave-canvas,
 .wb-mic-btn.is-listening .wb-wave-canvas {
@@ -2916,8 +2924,12 @@ body.theme-dark .wb-mic-btn.is-listening {
   font-weight: 700 !important;
   line-height: 1 !important;
   letter-spacing: 0.01em !important;
-  color: #EFEFEF !important;
+  color: #070707 !important;
   white-space: nowrap !important;
+}
+html[data-theme="night"] .go-wb-mic-btn.is-listening .studio-wb-rec-timer,
+html[data-theme="night"] .wb-mic-btn.is-listening .studio-wb-rec-timer {
+  color: #EFEFEF !important;
 }
 .go-wb-mic-btn.is-listening .studio-wb-rec-stop,
 .wb-mic-btn.is-listening .studio-wb-rec-stop {
@@ -2927,6 +2939,11 @@ body.theme-dark .wb-mic-btn.is-listening {
   width: 22px !important;
   height: 22px !important;
   border-radius: 999px !important;
+  background: rgba(45, 125, 210, 0.14) !important;
+  color: #2D7DD2 !important;
+}
+html[data-theme="night"] .go-wb-mic-btn.is-listening .studio-wb-rec-stop,
+html[data-theme="night"] .wb-mic-btn.is-listening .studio-wb-rec-stop {
   background: rgba(255, 177, 0, 0.2) !important;
   color: #FFB100 !important;
 }
@@ -3642,4 +3659,29 @@ html[data-theme="day"] #syncStatusPill.is-error .sync-dot,
 html[data-theme="day"] #syncStatusPill.is-disconnected .sync-dot {
   background: rgba(7, 7, 7, 0.40) !important;
   box-shadow: none !important;
+}
+
+/* bak120: Day-mode timeframe track container & light active pill (matching white Mic/Pin circles) */
+html[data-theme="day"] .go-wb-keep-toggle,
+html[data-theme="day"] .wb-keep-toggle {
+  background: rgba(255, 255, 255, 0.38) !important;
+  border: 1px solid rgba(7, 7, 7, 0.14) !important;
+  border-radius: 14px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  box-sizing: border-box !important;
+}
+html[data-theme="day"] .go-wb-keep-opt,
+html[data-theme="day"] .wb-keep-opt {
+  background: transparent !important;
+  color: #070707 !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+}
+html[data-theme="day"] .go-wb-keep-opt.is-active,
+html[data-theme="day"] .wb-keep-opt.is-active {
+  background: #FFFFFF !important;
+  color: #070707 !important;
+  border: 1px solid rgba(7, 7, 7, 0.12) !important;
+  box-shadow: 0 2px 6px rgba(7, 7, 7, 0.12) !important;
 }
