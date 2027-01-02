@@ -7070,6 +7070,9 @@ Content-Type: application/json
       if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
       const pWrap = document.getElementById("wbPhotoWrap");
       const pImg = document.getElementById("wbPhotoImg");
+      const wbCard = document.querySelector(".go-wb-modal, .wb-modal-card");
+      if (wbCard) wbCard.classList.toggle("has-photo", Boolean(curPhoto));
+      if (ta) ta.classList.toggle("is-photo-caption", Boolean(curPhoto));
       if (pWrap) pWrap.classList.toggle("hidden", !curPhoto);
       if (pImg) {
         if (curPhoto) {
@@ -7874,7 +7877,10 @@ Content-Type: application/json
       }
       document.getElementById("desktopWhiteboardBtn")?.addEventListener("click", () => this.open());
       document.getElementById("whiteboardModalBackdrop")?.addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) this.close();
+        const tgt = e.target;
+        if (tgt === e.currentTarget || (tgt && typeof tgt.closest === "function" && !tgt.closest(".go-wb-modal, .wb-modal-card, .studio-wb-pin-floating, #wbKeptRow"))) {
+          this.close();
+        }
       });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && this.isOpen()) this.close();
