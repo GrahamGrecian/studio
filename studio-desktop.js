@@ -1199,7 +1199,7 @@ const DesktopTicker = {
         return `
           <li class="task-item ${task.done ? "done" : ""}" data-goal-id="${escapeHtml(goal.id)}" data-task-id="${escapeHtml(task.id)}">
             <input type="checkbox" class="task-check" ${task.done ? "checked" : ""} aria-label="Toggle task ${escapeHtml(task.text)}">
-            <span class="task-label" data-action="edit-task">${escapeHtml(task.text)}</span>
+            <span class="task-label" data-action="edit-task">${escapeHtml(task.text)}${task.url && /^https?:\/\//i.test(String(task.url).trim()) ? ` <a class="task-source-link" href="${escapeHtml(String(task.url).trim())}" target="_blank" rel="noopener noreferrer">${escapeHtml(task.source || "Source")} ↗</a>` : (task.source ? ` <span class="task-source-link is-muted">${escapeHtml(task.source)}</span>` : "")}</span>
             <div class="task-actions">
               ${!task.done ? `<button type="button" class="icon-btn ${isPinned ? "pinned" : ""}" data-action="pin-task">★</button>` : ""}
               <button type="button" class="icon-btn" data-action="delete-task">×</button>
@@ -4711,6 +4711,8 @@ Content-Type: application/json
               if (rtTs >= ltTs) {
                 match.text = title.slice(0, 200);
                 if (typeof rt.done === "boolean") match.done = rt.done;
+                if (rt.source) match.source = String(rt.source).slice(0, 80);
+                if (rt.url && /^https?:\/\//i.test(String(rt.url).trim())) match.url = String(rt.url).trim();
                 if (rt.updatedAt) match.updatedAt = String(rt.updatedAt);
               }
               break;
@@ -4722,7 +4724,7 @@ Content-Type: application/json
           inbox = { id: "goal-quick-inbox", title: "My Tasks", subtitle: "Quick capture · synced", accent: "#34D1BF", pinnedTaskId: null, updatedAt: new Date().toISOString(), tasks: [] };
           state.goals.push(inbox);
         }
-        inbox.tasks.unshift({ id: tid, text: title.slice(0, 200), done: Boolean(rt.done), updatedAt: String(rt.updatedAt || new Date().toISOString()) });
+        inbox.tasks.unshift({ id: tid, text: title.slice(0, 200), done: Boolean(rt.done), ...(rt.source ? { source: String(rt.source).slice(0, 80) } : {}), ...(rt.url && /^https?:\/\//i.test(String(rt.url).trim()) ? { url: String(rt.url).trim() } : {}), updatedAt: String(rt.updatedAt || new Date().toISOString()) });
         allKnownIds.add(tid);
       });
     },
@@ -4754,7 +4756,7 @@ Content-Type: application/json
     buildCanonicalPayload() {
       const inbox = state.goals.find(g => g.id === "goal-quick-inbox");
       const userTasks = inbox
-        ? (inbox.tasks || []).filter(t => t && !this.isTombstoned(t, state.deletedIds)).map(t => ({ id: t.id, title: t.text, done: Boolean(t.done), updatedAt: String(t.updatedAt || inbox.updatedAt || new Date().toISOString()) }))
+        ? (inbox.tasks || []).filter(t => t && !this.isTombstoned(t, state.deletedIds)).map(t => ({ id: t.id, title: t.text, done: Boolean(t.done), ...(t.source ? { source: String(t.source) } : {}), ...(t.url ? { url: String(t.url) } : {}), updatedAt: String(t.updatedAt || inbox.updatedAt || new Date().toISOString()) }))
         : [];
       return {
         schemaVersion: STUDIO_CONFIG.schemaVersion,
@@ -5342,10 +5344,54 @@ Content-Type: application/json
       }
       const rect = anchorEl.getBoundingClientRect();
       pop.classList.remove("hidden");
+      const saveBtn = document.getElementById("btnTickerSaveToTasks");
+      if (saveBtn) {
+        const already = this.isSavedToMyTasks(item);
+        saveBtn.textContent = already ? "Saved ✓" : "Save to My Tasks";
+        saveBtn.classList.toggle("is-saved", already);
+        saveBtn.disabled = already;
+      }
       const popW = pop.offsetWidth || 340;
       const left = Math.max(12, Math.min(window.innerWidth - popW - 12, rect.left));
       pop.style.left = left + "px";
       pop.style.top = Math.min(window.innerHeight - 180, rect.bottom + 8) + "px";
+    },
+    _deriveSource(item) {
+      if (!item) return "";
+      if (item.source && String(item.source).trim()) return String(item.source).trim();
+      const rawUrl = typeof item.url === "string" ? item.url.trim() : "";
+      if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
+        try { return new URL(rawUrl).hostname.replace(/^www\./i, ""); } catch {}
+      }
+      return String(item.tag || "").trim();
+    },
+    isSavedToMyTasks(item) {
+      if (!item) return false;
+      const inbox = (state.goals || []).find(g => g.id === "goal-quick-inbox");
+      if (!inbox || !Array.isArray(inbox.tasks)) return false;
+      const txt = String(item.text || item.title || "").trim().toLowerCase();
+      const url = typeof item.url === "string" ? item.url.trim() : "";
+      return inbox.tasks.some(t => t && ((url && t.url === url) || (txt && String(t.text || "").trim().toLowerCase() === txt)));
+    },
+    saveToMyTasks(item) {
+      if (!item) return false;
+      if (this.isSavedToMyTasks(item)) return true;
+      const text = String(item.text || item.title || "").trim().slice(0, 200);
+      if (!text) return false;
+      const url = (typeof item.url === "string" && /^https?:\/\//i.test(item.url.trim())) ? item.url.trim() : "";
+      const source = this._deriveSource(item).slice(0, 80);
+      let inbox = state.goals.find(g => g.id === "goal-quick-inbox");
+      const now = new Date().toISOString();
+      if (!inbox) {
+        inbox = { id: "goal-quick-inbox", title: "My Tasks", subtitle: "Quick capture · synced", accent: "#34D1BF", pinnedTaskId: null, updatedAt: now, tasks: [] };
+        state.goals.unshift(inbox);
+      }
+      inbox.tasks.unshift({ id: uid("me"), text, done: false, ...(source ? { source } : {}), ...(url ? { url } : {}), updatedAt: now });
+      inbox.updatedAt = now;
+      if (typeof saveState === "function") saveState();
+      if (typeof renderGoals === "function") renderGoals();
+      if (typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") DriveSync.schedulePush();
+      return true;
     },
     getPrivateFeedUrl() {
       try { return String(localStorage.getItem(STUDIO_CONFIG.privateFeedUrlKey) || "").trim(); } catch { return ""; }
@@ -5498,6 +5544,20 @@ Content-Type: application/json
         if (!pop || pop.classList.contains("hidden")) return;
         if (!pop.contains(e.target) && !e.target.closest(".ticker-item")) {
           pop.classList.add("hidden");
+        }
+      });
+      if (window.StudioCore?.setFeedSaveHandlers) {
+        window.StudioCore.setFeedSaveHandlers({
+          isSaved: (it) => this.isSavedToMyTasks(it),
+          onSave: (it) => this.saveToMyTasks(it)
+        });
+      }
+      document.getElementById("btnTickerSaveToTasks")?.addEventListener("click", () => {
+        if (!this.activeItem) return;
+        const ok = this.saveToMyTasks(this.activeItem);
+        if (ok) {
+          const b = document.getElementById("btnTickerSaveToTasks");
+          if (b) { b.textContent = "Saved ✓"; b.classList.add("is-saved"); b.disabled = true; }
         }
       });
       document.getElementById("btnTickerSendToQueue")?.addEventListener("click", () => {
