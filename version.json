@@ -1,10 +1,10 @@
 {
-  "version": "136",
-  "build": "bak136",
+  "version": "137",
+  "build": "bak137",
   "apps": {
-    "desktop": "bak136",
+    "desktop": "bak137",
     "go": "bak136"
   },
-  "notes": "bak136: Cross-device 'Save to My Tasks' button on Feed headline modals (Desktop #tickerPopover, Mobile #newsDetailModalBackdrop, and shared Feed list modal) storing headline + source + clickable URL in My Tasks (synced via prep.json userTasks) with clean 'Saved \u2713' state to prevent duplicates. All bak135 fixes preserved.",
-  "updatedAt": "2027-01-02T16:24:00Z"
+  "notes": "Desktop STUDIO bak137: Removed duplicate '+ Swap' button in empty slots (body is quietly clickable; single header 'Swap' remains); consolidated secondary button clutter across top rail, hero card, timer, and Sign Offs; ported Mobile's 14px micro-dot placement logic onto Desktop Day cards/tracks/fields/FABs (Night stays flat #000000 AMOLED). Mobile STUDIO Go untouched.",
+  "updatedAt": "2027-01-02T16:30:00Z"
 }
