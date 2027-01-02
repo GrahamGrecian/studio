@@ -2117,3 +2117,495 @@ body.theme-night .studio-ptr-overlay.is-armed .studio-ptr-ball {
 .desk-ptr-wrap.is-slingshot-managed .desk-ptr-bar {
   display: none !important;
 }
+
+/* ── bak100: Calendar-matched Tasks / All Tasks Modal (Shared Day + Night) ── */
+.tasks-fs-overlay.studio-tasks-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+html[data-theme="night"] .tasks-fs-overlay.studio-tasks-backdrop,
+html:not([data-theme="day"]) .tasks-fs-overlay.studio-tasks-backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+.tasks-fs-overlay.studio-tasks-backdrop.hidden {
+  display: none !important;
+}
+
+.studio-tasks-card {
+  width: min(760px, calc(100vw - 28px));
+  max-height: min(86vh, 780px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 21px;
+  padding: 18px 18px 16px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+  color: #0f172a;
+  background-color: #f8fbff;
+  background-image: radial-gradient(rgba(37, 99, 235, 0.085) 1.1px, transparent 1.1px);
+  background-size: 14px 14px;
+}
+html[data-theme="night"] .studio-tasks-card,
+html:not([data-theme="day"]) .studio-tasks-card {
+  color: #f8fafc;
+  background-color: #06070a;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1.05px, transparent 1.05px);
+  background-size: 14px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
+}
+
+.studio-tasks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+.studio-tasks-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.studio-tasks-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.studio-tasks-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(37, 99, 235, 0.10);
+  color: #1d4ed8;
+  border: 1px solid rgba(37, 99, 235, 0.22);
+}
+html[data-theme="night"] .studio-tasks-pill,
+html:not([data-theme="day"]) .studio-tasks-pill {
+  background: rgba(250, 204, 21, 0.12);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.28);
+}
+
+.studio-tasks-close {
+  width: 39px;
+  height: 39px;
+  min-width: 39px;
+  min-height: 39px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  font-size: 22px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.studio-tasks-close:hover { background: #ffffff; }
+.studio-tasks-close:active { transform: scale(0.93); }
+html[data-theme="night"] .studio-tasks-close,
+html:not([data-theme="day"]) .studio-tasks-close {
+  background: #0f1117;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="night"] .studio-tasks-close:hover,
+html:not([data-theme="day"]) .studio-tasks-close:hover {
+  background: #171b24;
+}
+
+/* 45px sliding pill tab bar matching Calendar */
+.studio-tasks-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 45px;
+  min-height: 45px;
+  padding: 3px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  margin-bottom: 12px;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+}
+html[data-theme="night"] .studio-tasks-tabs,
+html:not([data-theme="day"]) .studio-tasks-tabs {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+.studio-tasks-tabs-slider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid rgba(37, 99, 235, 0.20);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+html[data-theme="night"] .studio-tasks-tabs-slider,
+html:not([data-theme="day"]) .studio-tasks-tabs-slider {
+  background: #141720;
+  border-color: rgba(250, 204, 21, 0.42);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.12);
+}
+.studio-tasks-tabs[data-active-tab="all"] .studio-tasks-tabs-slider { transform: translateX(0%); }
+.studio-tasks-tabs[data-active-tab="inbox"] .studio-tasks-tabs-slider { transform: translateX(100%); }
+.studio-tasks-tabs[data-active-tab="projects"] .studio-tasks-tabs-slider { transform: translateX(200%); }
+.studio-tasks-tabs button {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 999px;
+  cursor: pointer;
+  padding: 0 8px;
+  white-space: nowrap;
+  transition: color 0.18s ease;
+}
+.studio-tasks-tabs button.active {
+  color: #0f172a;
+}
+html[data-theme="night"] .studio-tasks-tabs button,
+html:not([data-theme="day"]) .studio-tasks-tabs button {
+  color: #94a3b8;
+}
+html[data-theme="night"] .studio-tasks-tabs button.active,
+html:not([data-theme="day"]) .studio-tasks-tabs button.active {
+  color: #fde047;
+}
+
+/* Scrollable task list region */
+.studio-tasks-scroll {
+  flex: 1 1 auto;
+  min-height: 160px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 2px 8px;
+}
+.studio-tasks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+.studio-tasks-group-card {
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html[data-theme="night"] .studio-tasks-group-card,
+html:not([data-theme="day"]) .studio-tasks-group-card {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: none;
+}
+.studio-tasks-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studio-tasks-group-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.studio-tasks-group-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #475569;
+}
+html[data-theme="night"] .studio-tasks-group-count,
+html:not([data-theme="day"]) .studio-tasks-group-count {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+.studio-tasks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.studio-task-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+html[data-theme="night"] .studio-task-row,
+html:not([data-theme="day"]) .studio-task-row {
+  background: #06070a;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.studio-task-row.is-done {
+  opacity: 0.56;
+}
+.studio-task-row.is-done .studio-task-text {
+  text-decoration: line-through;
+}
+.studio-task-check {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+html[data-theme="night"] .studio-task-check,
+html:not([data-theme="day"]) .studio-task-check {
+  accent-color: #facc15;
+}
+.studio-task-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.32;
+  font-weight: 500;
+  word-break: break-word;
+  cursor: text;
+}
+.studio-task-edit-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1.5px solid #2563eb;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+html[data-theme="night"] .studio-task-edit-input,
+html:not([data-theme="day"]) .studio-task-edit-input {
+  background: #000000;
+  color: #f8fafc;
+  border-color: #facc15;
+}
+.studio-task-del {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.studio-task-del:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+html[data-theme="night"] .studio-task-del:hover,
+html:not([data-theme="day"]) .studio-task-del:hover {
+  color: #f87171;
+}
+.studio-tasks-empty {
+  padding: 12px 6px;
+  text-align: center;
+  font-size: 12.5px;
+  opacity: 0.6;
+}
+
+/* Inline quick-add composer above bottom pill */
+.studio-tasks-composer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-top: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+}
+html[data-theme="night"] .studio-tasks-composer,
+html:not([data-theme="day"]) .studio-tasks-composer {
+  background: #000000;
+  border-color: rgba(250, 204, 21, 0.35);
+}
+.studio-tasks-composer.hidden { display: none !important; }
+.studio-tasks-composer-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.studio-tasks-input,
+.studio-tasks-select {
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0 10px;
+  outline: none;
+}
+.studio-tasks-input { flex: 1 1 auto; min-width: 0; }
+.studio-tasks-select { flex: 0 1 auto; max-width: 185px; }
+html[data-theme="night"] .studio-tasks-input,
+html[data-theme="night"] .studio-tasks-select,
+html:not([data-theme="day"]) .studio-tasks-input,
+html:not([data-theme="day"]) .studio-tasks-select {
+  background: #06070a;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.studio-tasks-save-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html[data-theme="night"] .studio-tasks-save-btn,
+html:not([data-theme="day"]) .studio-tasks-save-btn {
+  background: #facc15;
+  color: #000000;
+}
+
+/* 45px bottom primary + Add Task pill matching Calendar's + Add Block */
+.studio-tasks-add-bar {
+  width: 100%;
+  height: 45px;
+  min-height: 45px;
+  margin-top: 12px;
+  border-radius: 999px;
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+  transition: transform 0.12s ease, opacity 0.14s ease;
+}
+.studio-tasks-add-bar:active { transform: scale(0.985); }
+html[data-theme="night"] .studio-tasks-add-bar,
+html:not([data-theme="day"]) .studio-tasks-add-bar {
+  background: #facc15;
+  color: #000000;
+  box-shadow: 0 6px 20px rgba(250, 204, 21, 0.22);
+}
+
+/* Mobile All Tasks trigger button tucked calmly below quick-capture tray */
+.go-all-tasks-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 6px 0 4px;
+  flex-shrink: 0;
+}
+.go-all-tasks-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.88);
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transition: transform 0.12s ease, border-color 0.14s ease;
+}
+.go-all-tasks-btn:active { transform: scale(0.96); }
+html[data-theme="night"] .go-all-tasks-btn,
+body.theme-night .go-all-tasks-btn {
+  background: #06070a;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: none;
+}
+.go-all-tasks-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(37, 99, 235, 0.11);
+  color: #1d4ed8;
+}
+html[data-theme="night"] .go-all-tasks-count,
+body.theme-night .go-all-tasks-count {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+}
+.go-all-tasks-card {
+  width: min(440px, calc(100vw - 24px)) !important;
+  max-height: min(86dvh, 720px) !important;
+}
+.go-all-tasks-card .studio-tasks-grid {
+  grid-template-columns: 1fr;
+}
