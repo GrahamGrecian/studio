@@ -41,9 +41,10 @@
     --radius-sm: 10px;
     --radius-md: 16px;
     --radius-lg: 22px;
-    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --font-slab: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --font-mono: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-sans: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    --font-display: "Afacad", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-slab: "Afacad", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Serif", Georgia, "Times New Roman", serif;
     --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.85);
     --shadow-elev: 0 12px 32px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
@@ -5486,7 +5487,7 @@
   .focus-heading,
   .section-title,
   .modal-title {
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-family: "IBM Plex Serif", Georgia, "Times New Roman", serif !important;
     font-weight: 800 !important;
     letter-spacing: -0.025em !important;
   }
@@ -5802,7 +5803,7 @@
     }
   }
   .focus-hero-clock .live-clock {
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-family: "IBM Plex Serif", Georgia, "Times New Roman", serif !important;
     font-size: clamp(2.8rem, 6vw, 4.8rem) !important;
     font-weight: 800 !important;
     line-height: 1.02 !important;
@@ -6028,7 +6029,7 @@
   }
   button.timer-display {
     cursor: pointer !important;
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-family: "IBM Plex Serif", Georgia, "Times New Roman", serif !important;
     font-size: 22px !important;
     line-height: 1.1 !important;
     transition: border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease !important;
@@ -6042,7 +6043,7 @@
     padding: 6px 12px !important;
     border-radius: 12px !important;
     text-align: center !important;
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+    font-family: "IBM Plex Serif", Georgia, "Times New Roman", serif !important;
     font-size: 22px !important;
     font-weight: 800 !important;
     line-height: 1.1 !important;
