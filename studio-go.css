@@ -4958,7 +4958,7 @@ body.theme-night #listTabsSwitch.go-switch-track {
   padding: 0;
   margin: 0;
   border: none;
-  border-right: 1px solid transparent;
+  border-right: none;
   background: transparent;
   border-radius: 999px 0 0 999px;
   display: inline-flex;
@@ -4982,16 +4982,11 @@ body.theme-night #listTabsSwitch.go-switch-track {
   width: 40px;
   min-width: 40px;
   margin-right: 4px;
-  border-right-color: rgba(15, 23, 42, 0.10);
-  opacity: 1;
+    opacity: 1;
   pointer-events: auto;
 }
 #listTabsSwitch[data-active-tab="me"] .go-studio-inline:active {
   background: rgba(45, 125, 210, 0.12);
-}
-html[data-theme="night"] #listTabsSwitch[data-active-tab="me"] .go-studio-inline,
-body.theme-night #listTabsSwitch[data-active-tab="me"] .go-studio-inline {
-  border-right-color: rgba(255, 255, 255, 0.12);
 }
 html[data-theme="night"] #listTabsSwitch[data-active-tab="me"] .go-studio-inline .studio-robot-img,
 body.theme-night #listTabsSwitch[data-active-tab="me"] .go-studio-inline .studio-robot-img {
