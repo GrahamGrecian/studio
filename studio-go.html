@@ -15,9 +15,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>STUDIO Go</title>
-<link rel="stylesheet" href="./studio-go.css?v=100">
-  <link rel="stylesheet" href="./studio-shared.css?v=100">
-  <script src="./studio-shared.js?v=100"></script>
+<link rel="stylesheet" href="./studio-go.css?v=101">
+  <link rel="stylesheet" href="./studio-shared.css?v=101">
+  <script src="./studio-shared.js?v=101"></script>
   <script>window.STUDIO_BUILD_VERSION = "2027-01-02T00:04:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
@@ -101,20 +101,31 @@
     <div class="studio-wb-kept-row go-home-sticky-wall hidden" id="goHomeStickyWall" role="list" aria-label="Active stickies"></div>
 
     <!-- Mobile tabs (Apple-style sliding pill switch) -->
-    <div class="list-tabs go-tabs-morph" id="listTabsSwitch" data-active-tab="me" role="tablist" aria-label="Task lists">
-      <div class="tabs-slider" aria-hidden="true"></div>
-      <button type="button" class="tab-btn go-tab-studio" data-tab="assistant" role="tab" aria-selected="false" aria-label="STUDIO tasks">
-        <span class="go-tab-label go-tab-label-studio">STUDIO</span>
-        <span class="count-pill" id="tabCountAssistant">0</span>
+    <div class="go-switch-row" id="goSwitchRow" data-active-tab="me" data-slider-pos="left">
+      <button type="button" class="go-studio-circle" id="btnStudioCircle" aria-label="Show STUDIO tasks" title="STUDIO tasks">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="8" width="16" height="11" rx="3.5"/>
+          <path d="M12 4v4"/>
+          <circle cx="12" cy="3" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="9.2" cy="13.2" r="1.35" fill="currentColor" stroke="none"/>
+          <circle cx="14.8" cy="13.2" r="1.35" fill="currentColor" stroke="none"/>
+          <path d="M9.5 16.5h5"/>
+        </svg>
       </button>
-      <button type="button" class="tab-btn active go-tab-me" data-tab="me" role="tab" aria-selected="true">
-        <span class="go-tab-label go-tab-label-me">Quick Tasks</span>
-        <span class="count-pill" id="tabCountMe">0</span>
-      </button>
-      <button type="button" class="go-tab-all-tasks" id="btnOpenAllTasks" aria-label="Open All Tasks">
-        <span class="go-tab-label">All Tasks</span>
-        <span class="count-pill go-tab-all-count" id="allTasksBtnCount">0</span>
-      </button>
+      <div class="list-tabs go-switch-track" id="listTabsSwitch" data-active-tab="me" data-slider-pos="left" role="tablist" aria-label="Task lists">
+        <div class="tabs-slider go-switch-thumb" aria-hidden="true"></div>
+        <button type="button" class="tab-btn go-switch-slot" id="goSwitchLeftBtn" data-tab="assistant" role="tab" aria-selected="false">
+          <span class="go-switch-label" id="goSwitchLeftLabel">Quick Tasks</span>
+          <span class="count-pill" id="tabCountLeft">0</span>
+          <span class="count-pill hidden" id="tabCountAssistant" aria-hidden="true">0</span>
+        </button>
+        <button type="button" class="tab-btn active go-switch-slot" id="goSwitchRightBtn" data-tab="me" role="tab" aria-selected="true">
+          <span class="go-switch-label" id="goSwitchRightLabel">All Tasks</span>
+          <span class="count-pill" id="tabCountRight">0</span>
+          <span class="count-pill hidden" id="tabCountMe" aria-hidden="true">0</span>
+          <span class="count-pill hidden" id="allTasksBtnCount" aria-hidden="true">0</span>
+        </button>
+      </div>
     </div>
 
     <!-- Auto-separated task lists -->
@@ -418,7 +429,7 @@
       </button>
     </div>
   </div>
-<script src="./studio-go.js?v=100"></script>
+<script src="./studio-go.js?v=101"></script>
 
 </body>
 </html>
