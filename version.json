@@ -1,16 +1,16 @@
 {
   "version": "2027-01-02T00:04:00Z",
-  "build": "bak101",
+  "build": "bak102",
   "apps": {
     "desktop": {
-      "build": "bak101",
-      "updatedAt": "2027-01-02T04:53:00Z"
+      "build": "bak102",
+      "updatedAt": "2027-01-02T04:55:00Z"
     },
     "go": {
-      "build": "bak101",
-      "updatedAt": "2027-01-02T04:53:00Z"
+      "build": "bak102",
+      "updatedAt": "2027-01-02T04:55:00Z"
     }
   },
-  "notes": "bak101: Mobile unified sliding switch redesign \u2014 STUDIO collapses to clean robot-icon circle while switch slides smoothly between Quick Tasks and All Tasks",
-  "updatedAt": "2027-01-02T04:53:00Z"
+  "notes": "bak102: Fixed DriveSync.recordDelete -> DriveSync.recordDeleted typo in All Tasks delete on both Mobile and Desktop; verified sticky export/merge pipeline",
+  "updatedAt": "2027-01-02T04:55:00Z"
 }
