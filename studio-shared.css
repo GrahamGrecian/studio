@@ -4482,14 +4482,13 @@ html:not([data-theme="day"]) body:has(.peg-workbench-shell) {
   background-color: #000000 !important;
   background-image: none !important;
 }
-/* bak134: Desktop-only dark gradient + greys + 22px pegboard dot grid for Day mode */
+/* bak135: Desktop Day mode ports Mobile Night-mode gradient & 22px dot texture VERBATIM */
 html[data-theme="day"]:has(.peg-workbench-shell),
 html[data-theme="day"] body:has(.peg-workbench-shell) {
-  background-color: #070707 !important;
+  background-color: #000000 !important;
   background-image:
-    radial-gradient(rgba(239, 239, 239, 0.08) 1px, transparent 1px),
-    radial-gradient(ellipse at 18% 0%, rgba(45, 125, 210, 0.10) 0%, transparent 48%),
-    radial-gradient(ellipse at 86% 6%, rgba(255, 177, 0, 0.08) 0%, transparent 44%),
-    linear-gradient(180deg, rgba(239, 239, 239, 0.08) 0%, rgba(239, 239, 239, 0.03) 45%, rgba(0, 0, 0, 0.45) 100%) !important;
-  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100% !important;
+    radial-gradient(rgba(239, 239, 239, 0.075) 1px, transparent 1px),
+    linear-gradient(180deg, #070707 0%, #000000 100%) !important;
+  background-size: 22px 22px, 100% 100% !important;
+  background-repeat: repeat, no-repeat !important;
 }
