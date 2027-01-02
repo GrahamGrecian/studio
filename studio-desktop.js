@@ -4696,7 +4696,7 @@ Content-Type: application/json
       try {
         let fileId = "";
         let remoteParsed = null;
-        // bak127: Always discover the most recently modified prep.json dynamically
+        // bak128: Always discover the most recently modified prep.json dynamically
         // so duplicate STUDIO Sync folders never pin devices to different files.
         const qPrep = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
         const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${qPrep}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,webViewLink,parents)&pageSize=10`);
@@ -7032,7 +7032,7 @@ Content-Type: application/json
       btn.classList.remove("is-filled", "is-warning");
       let isWarning = false;
       if (!active) {
-        btn.innerHTML = '<img src="./studio-sticky.svg?v=127" class="studio-sticky-img" width="20" height="20" alt="" aria-hidden="true">';
+        btn.innerHTML = '<img src="./studio-sticky.svg?v=128" class="studio-sticky-img" width="20" height="20" alt="" aria-hidden="true">';
         btn.setAttribute("aria-label", "Sticky empty. Click to add a note.");
       } else if (!this.data.keep && this.data.expiresAt > 0 && (this.data.expiresAt - Date.now()) > 0 && (this.data.expiresAt - Date.now()) <= this.WARN_MS) {
         isWarning = true;
@@ -7528,7 +7528,7 @@ Content-Type: application/json
           level = Math.min(1, Math.max(0.07, this._speechPulse * 0.78 + wave));
         }
 
-        // bak127: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
+        // bak128: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
         const SLOTS = (window.StudioCore && window.StudioCore.VOICE_WAVEFORM_BARS) || 24;
         const maxS = (window.StudioCore && window.StudioCore.MAX_VOICE_SECONDS) || 7;
         const startMs = this._recStartedAt || this._dictStartMs || Date.now();
@@ -7806,7 +7806,7 @@ Content-Type: application/json
           let sum = 0;
           for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sum += d * d; }
           const rms = Math.sqrt(sum / buf.length);
-          /* bak127: _recSamples synced from 24-slot L->R canvas progress */
+          /* bak128: _recSamples synced from 24-slot L->R canvas progress */
         }
       }, 180);
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
