@@ -31,8 +31,8 @@ const DesktopTicker = {
     syncFolderUrl: "https://drive.google.com/drive/folders/1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
     googleClientId: "811099108044-2s4sj5k0do7csiat8ojuit7ask6okvq1.apps.googleusercontent.com",
     driveFolderName: "STUDIO Sync",
-    driveFolderId: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
-    driveFileId: "1ckmcTCbZCOPHkBWq4UYaCTtL9SP_8n5u",
+    driveFolderId: "",
+    driveFileId: "",
     driveFileName: "prep.json",
     newsFileName: "news.json",
     newsFileId: "1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt",
@@ -703,7 +703,7 @@ const DesktopTicker = {
                 <span class="tag">${escapeHtml(PHASE_LABELS[b.phase] || b.phase)}</span>
               </div>
               <div class="sched-nudge-group">
-                <button type="button" class="btn-ghost btn-sm" data-ract="edit" title="${isEditing ? "Close" : "Edit"}" aria-label="${isEditing ? "Close" : "Edit"}">${isEditing ? "×" : D_PENCIL_SVG}</button>
+                <button type="button" class="btn-ghost btn-sm" data-ract="edit"Close" : "Edit"}" aria-label="${isEditing ? "Close" : "Edit"}">${isEditing ? "×" : D_PENCIL_SVG}</button>
                 <button type="button" class="btn-ghost btn-danger btn-sm" data-ract="delete">×</button>
               </div>
             </div>
@@ -742,7 +742,6 @@ const DesktopTicker = {
     const bubbleBtn = document.getElementById("btnMinimizeBubble");
     if (bubbleBtn) {
       const bubbleLabel = bubbleModeActive ? "Open full dashboard" : "Minimize dashboard to floating corner bubble";
-      bubbleBtn.title = bubbleLabel;
       bubbleBtn.setAttribute("aria-label", bubbleLabel);
       bubbleBtn.setAttribute("aria-pressed", bubbleModeActive ? "true" : "false");
     }
@@ -836,11 +835,9 @@ const DesktopTicker = {
       const remMins = Math.max(0, Math.ceil(active.end - (minsNow + now.getSeconds() / 60)));
       const remStr = remMins >= 60 ? `${Math.floor(remMins / 60)}h ${remMins % 60}m left` : `${remMins}m left`;
       if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
-      if (clockWell) clockWell.title = `${Math.round(pct)}% of ${active.title || "current block"}`;
       if (leftEl) leftEl.textContent = remStr;
     } else {
       if (fillEl) fillEl.style.width = "0%";
-      if (clockWell) clockWell.title = "Progress through current block";
       if (leftEl) leftEl.textContent = "";
     }
 
@@ -848,12 +845,10 @@ const DesktopTicker = {
     const badgeEl = document.getElementById("phaseBadge");
     if (activeSprint) {
       document.getElementById("phaseBadgeText").textContent = formatSprintLabel(activeSprint.name);
-      if (badgeEl) badgeEl.title = formatSprintRangeShort(activeSprint.startDate, activeSprint.endDate);
-    } else {
+      } else {
       document.getElementById("phaseBadgeText").textContent =
         (state.schedule.phaseOverride !== "auto" ? "Preview: " : "") + getPhaseLabel(phase);
-      if (badgeEl) badgeEl.title = getPhaseLabel(phase);
-    }
+      }
     lastBannerSnapshot = { range: active.range, title: active.title, nudge: active.nudge };
     document.getElementById("blockTimeRange").textContent = active.range;
     document.getElementById("focusHeading").textContent = active.title;
@@ -978,7 +973,6 @@ const DesktopTicker = {
         const del = document.createElement("span");
         del.className = "preset-del-x";
         del.textContent = "×";
-        del.title = "Remove preset";
         del.setAttribute("role", "button");
         del.setAttribute("aria-label", `Remove ${formatPresetLabel(sec)} preset`);
         del.addEventListener("click", (e) => {
@@ -1163,10 +1157,10 @@ const DesktopTicker = {
         return `
           <li class="task-item ${task.done ? "done" : ""}" data-goal-id="${escapeHtml(goal.id)}" data-task-id="${escapeHtml(task.id)}">
             <input type="checkbox" class="task-check" ${task.done ? "checked" : ""} aria-label="Toggle task ${escapeHtml(task.text)}">
-            <span class="task-label" data-action="edit-task" title="Click to edit">${escapeHtml(task.text)}</span>
+            <span class="task-label" data-action="edit-task">${escapeHtml(task.text)}</span>
             <div class="task-actions">
-              ${!task.done ? `<button type="button" class="icon-btn ${isPinned ? "pinned" : ""}" data-action="pin-task" title="Highlight as Next Action">★</button>` : ""}
-              <button type="button" class="icon-btn" data-action="delete-task" title="Delete task">×</button>
+              ${!task.done ? `<button type="button" class="icon-btn ${isPinned ? "pinned" : ""}" data-action="pin-task">★</button>` : ""}
+              <button type="button" class="icon-btn" data-action="delete-task">×</button>
             </div>
           </li>
         `;
@@ -1182,7 +1176,7 @@ const DesktopTicker = {
               </div>
               <div class="goal-sub">${escapeHtml(goal.subtitle)}</div>
             </div>
-            <span class="goal-head-actions"><button type="button" class="block-color-btn" data-color-kind="goal" data-color-target="${escapeHtml(goal.id)}" title="Customize goal color" aria-label="Change goal color"></button><button type="button" class="btn-util" data-action="edit-goal" title="Edit goal title &amp; subtitle">Edit</button></span>
+            <span class="goal-head-actions"><button type="button" class="block-color-btn" data-color-kind="goal" data-color-target="${escapeHtml(goal.id)}" aria-label="Change goal color"></button><button type="button" class="btn-util" data-action="edit-goal">Edit</button></span>
           </div>
 
           <div>
@@ -2822,32 +2816,32 @@ const DesktopTicker = {
 
         <div class="conv-preview-wrap">${slotsHtml}</div>
 
-        <div class="conv-filename" title="${escapeHtml(joinedNames)}">${escapeHtml(joinedNames)}</div>
+        <div class="conv-filename">${escapeHtml(joinedNames)}</div>
 
         <div class="conv-card-row">
           <div style="display:flex; align-items:center; gap:4px;">
-            <button type="button" class="btn-sm" data-cact="up" ${idx === 0 ? "disabled" : ""} title="Move earlier">&lt;</button>
+            <button type="button" class="btn-sm" data-cact="up" ${idx === 0 ? "disabled" : ""}>&lt;</button>
             <input type="number" class="conv-jump-input" data-cact="jump" min="1" max="${convState.sheets.length}" value="${idx + 1}" aria-label="Page position">
-            <button type="button" class="btn-sm" data-cact="down" ${idx === convState.sheets.length - 1 ? "disabled" : ""} title="Move later">&gt;</button>
+            <button type="button" class="btn-sm" data-cact="down" ${idx === convState.sheets.length - 1 ? "disabled" : ""}>&gt;</button>
           </div>
           <div style="display:flex; align-items:center; gap:4px;">
-            <button type="button" class="btn-sm" data-cact="rotate" title="Rotate 90° CW">↻</button>
-            <select class="conv-select conv-select-sm" data-cact="filter" title="Color / ink filter">
+            <button type="button" class="btn-sm" data-cact="rotate">↻</button>
+            <select class="conv-select conv-select-sm" data-cact="filter">
               <option value="original" ${filterVal === "original" ? "selected" : ""}>Original</option>
               <option value="grayscale" ${filterVal === "grayscale" ? "selected" : ""}>Gray</option>
               <option value="bw" ${filterVal === "bw" ? "selected" : ""}>B&amp;W Ink</option>
               <option value="3color" ${filterVal === "3color" ? "selected" : ""}>3-Color</option>
               <option value="4color" ${filterVal === "4color" ? "selected" : ""}>4-Color</option>
             </select>
-            <button type="button" class="btn-ghost btn-danger btn-sm" data-cact="remove" title="Delete page">×</button>
+            <button type="button" class="btn-ghost btn-danger btn-sm" data-cact="remove">×</button>
           </div>
         </div>
 
         <div class="conv-link-row" data-role="link-wrap">
           ${!isSpread
-            ? `<button type="button" class="btn-sm btn-soft" data-cact="open-link" title="Lock two pages into a double-page spread">Lock Spread</button>`
-            : `<button type="button" class="btn-sm" data-cact="swap" title="Swap left and right pages in spread">Swap L/R</button>
-               <button type="button" class="btn-sm btn-soft" data-cact="unlink" title="Split spread back into single pages">Unlock</button>`
+            ? `<button type="button" class="btn-sm btn-soft" data-cact="open-link">Lock Spread</button>`
+            : `<button type="button" class="btn-sm" data-cact="swap">Swap L/R</button>
+               <button type="button" class="btn-sm btn-soft" data-cact="unlink">Unlock</button>`
           }
         </div>
       `;
@@ -3523,9 +3517,9 @@ const DesktopTicker = {
             <span class="mini-sched-time">${escapeHtml(b.range)}</span>
           </div>
           <div class="mini-sched-nudges">
-            <button type="button" data-mini-nudge="${escapeHtml(b.id)}" data-delta="15" title="Push +15m">+15m</button>
-            <button type="button" data-mini-nudge="${escapeHtml(b.id)}" data-delta="30" title="Push +30m">+30m</button>
-            <button type="button" data-mini-nudge="${escapeHtml(b.id)}" data-delta="60" title="Push +1h">+1h</button>
+            <button type="button" data-mini-nudge="${escapeHtml(b.id)}" data-delta="15">+15m</button>
+            <button type="button" data-mini-nudge="${escapeHtml(b.id)}" data-delta="30">+30m</button>
+            <button type="button" data-mini-nudge="${escapeHtml(b.id)}" data-delta="60">+1h</button>
           </div>
         </div>`;
       }).join("");
@@ -3657,10 +3651,10 @@ const DesktopTicker = {
             const _dropCount = (t.id === "drop" && typeof DropSync !== "undefined") ? DropSync.visibleFiles().length : 0;
             const dropBadge = _dropCount > 0 ? `<span class="drop-wait-badge">${_dropCount}</span>` : "";
             const swapBtn = (!appSelectMode && t.widgetId && WIDGET_META[t.widgetId])
-              ? `<button type="button" class="tool-swap-btn" data-swap-widget="${escapeHtml(t.widgetId)}" title="Swap into top widget slot" aria-label="Swap ${escapeHtml(t.name)} into active widget slot">⇄</button>`
+              ? `<button type="button" class="tool-swap-btn" data-swap-widget="${escapeHtml(t.widgetId)}" aria-label="Swap ${escapeHtml(t.name)} into active widget slot">⇄</button>`
               : "";
             const tileColor = t.color || (state.categoryColors && state.categoryColors[cat]) || "#2D7DD2";
-            return `<div class="${cls}" style="--block-color:${escapeHtml(tileColor)};" draggable="${appSelectMode ? "false" : "true"}" data-app-id="${escapeHtml(t.id)}" data-widget-id="${escapeHtml(t.widgetId || "")}" title="${escapeHtml(t.desc || t.name)}">
+            return `<div class="${cls}" style="--block-color:${escapeHtml(tileColor)};" draggable="${appSelectMode ? "false" : "true"}" data-app-id="${escapeHtml(t.id)}" data-widget-id="${escapeHtml(t.widgetId || "")}">
               <button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${dropBadge}${reqBadge}</button>${swapBtn}
             </div>`;
           }).join("");
@@ -3669,7 +3663,7 @@ const DesktopTicker = {
       return `<div class="tool-group" style="--block-color:${escapeHtml(catColor)};" data-app-category="${escapeHtml(cat)}">
         <div class="cat-head-row">
           <div class="tool-group-label">${escapeHtml(cat)}</div>
-          <button type="button" class="block-color-btn" data-color-kind="category" data-color-target="${escapeHtml(cat)}" title="Customize ${escapeHtml(cat)} color" aria-label="Change ${escapeHtml(cat)} color"></button>
+          <button type="button" class="block-color-btn" data-color-kind="category" data-color-target="${escapeHtml(cat)}" aria-label="Change ${escapeHtml(cat)} color"></button>
         </div>
         <div class="tool-tiles">${tilesHtml}</div>
       </div>`;
@@ -4073,7 +4067,7 @@ const DesktopTicker = {
     const row = document.getElementById("editAppSwatches");
     if (!row) return;
     row.innerHTML = STUDIO_PALETTE.map(c =>
-      `<button type="button" class="swatch-btn ${c.hex.toLowerCase() === (selectedHex || "").toLowerCase() ? "is-active" : ""}" style="background:${c.hex};" data-edit-swatch="${c.hex}" title="${c.name} (${c.hex})" aria-label="${c.name}"></button>`
+      `<button type="button" class="swatch-btn ${c.hex.toLowerCase() === (selectedHex || "").toLowerCase() ? "is-active" : ""}" style="background:${c.hex};" data-edit-swatch="${c.hex}" aria-label="${c.name}"></button>`
     ).join("");
   }
 
@@ -4125,7 +4119,7 @@ const DesktopTicker = {
     if (wheelChip) wheelChip.style.background = safeCur;
     if (hexInp) hexInp.value = safeCur.slice(1);
     swatches.innerHTML = STUDIO_PALETTE.map(c =>
-      `<button type="button" class="swatch-btn ${c.hex.toLowerCase() === cur.toLowerCase() ? "is-active" : ""}" style="background:${c.hex};" data-pop-swatch="${c.hex}" title="${c.name}" aria-label="${c.name}"></button>`
+      `<button type="button" class="swatch-btn ${c.hex.toLowerCase() === cur.toLowerCase() ? "is-active" : ""}" style="background:${c.hex};" data-pop-swatch="${c.hex}" aria-label="${c.name}"></button>`
     ).join("");
 
     const rect = anchorEl.getBoundingClientRect();
@@ -4480,8 +4474,9 @@ const DesktopTicker = {
       return fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: `Bearer ${this.accessToken}` } });
     },
     async findOrCreateFolder() {
+      if (this.meta && this.meta.folderId) return this.meta.folderId;
       const q = encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and name='${STUDIO_CONFIG.driveFolderName.replace(/'/g, "\'")}' and trashed=false`);
-      const res = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=5`);
+      const res = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&pageSize=10`);
       if (res.ok) {
         const data = await res.json();
         if (data.files && data.files[0]) return data.files[0].id;
@@ -4699,35 +4694,42 @@ Content-Type: application/json
       this.lastSyncAttemptMs = Date.now();
       this.setStatus("syncing", "Syncing…", "Pulling & merging STUDIO Sync/prep.json…");
       try {
-        let fileId = this.meta.fileId || STUDIO_CONFIG.driveFileId;
+        let fileId = "";
         let remoteParsed = null;
+        // bak127: Always discover the most recently modified prep.json dynamically
+        // so duplicate STUDIO Sync folders never pin devices to different files.
+        const qPrep = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
+        const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${qPrep}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,webViewLink,parents)&pageSize=10`);
+        if (findRes.status === 401) {
+          this.clearToken(false);
+          this.setStatus("error", "Sign in", "Session expired — click Connect Drive to re-authorize.", "error");
+          return;
+        }
+        if (findRes.ok) {
+          const data = await findRes.json();
+          if (data.files && data.files[0]) {
+            const chosen = data.files[0];
+            fileId = chosen.id;
+            this.meta.fileId = chosen.id;
+            this.meta.fileUrl = chosen.webViewLink || this.meta.fileUrl;
+            if (Array.isArray(chosen.parents) && chosen.parents[0]) {
+              this.meta.folderId = chosen.parents[0];
+            }
+          }
+        }
+        if (!fileId && this.meta.fileId) fileId = this.meta.fileId;
         if (fileId) {
           const getRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
           if (getRes.ok) {
             const text = await getRes.text();
             if (text.trim()) remoteParsed = JSON.parse(text);
           } else if (getRes.status === 403 || getRes.status === 404) {
-            fileId = null;
+            fileId = "";
+            this.meta.fileId = "";
           } else if (getRes.status === 401) {
             this.clearToken(false);
             this.setStatus("error", "Sign in", "Session expired — click Connect Drive to re-authorize.", "error");
             return;
-          }
-        }
-        if (!fileId) {
-          const q = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
-          const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,webViewLink)&pageSize=10`);
-          if (findRes.ok) {
-            const data = await findRes.json();
-            if (data.files && data.files[0]) {
-              fileId = data.files[0].id;
-              this.meta.fileUrl = data.files[0].webViewLink || this.meta.fileUrl;
-              const pullRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
-              if (pullRes.ok) {
-                const txt = await pullRes.text();
-                if (txt.trim()) remoteParsed = JSON.parse(txt);
-              }
-            }
           }
         }
         if (remoteParsed) {
@@ -5521,7 +5523,6 @@ Content-Type: application/json
     if (mark) {
       mark.classList.toggle("is-day", isDay);
       mark.classList.toggle("is-night", !isDay);
-      mark.title = label;
       mark.setAttribute("aria-label", label);
       mark.setAttribute("aria-pressed", isDay ? "true" : "false");
       mark.innerHTML = isDay ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="4.9" y1="19.1" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.1" y2="4.9"></line></svg>` : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
@@ -5825,11 +5826,11 @@ Content-Type: application/json
         const safeId = escapeHtml(f.id || "");
         return `<div class="studio-drop-row">
           <div class="studio-drop-meta">
-            <div class="studio-drop-name" title="${safeName}">${safeName}</div>
+            <div class="studio-drop-name">${safeName}</div>
             <div class="studio-drop-size">${this.formatSize(f.size)}</div>
           </div>
           <button type="button" class="studio-drop-dl" data-drop-dl="${safeId}" data-drop-name="${safeName}">Download</button>
-          <button type="button" class="studio-drop-rm" data-drop-rm="${safeId}" aria-label="Remove ${safeName}" title="Remove">×</button>
+          <button type="button" class="studio-drop-rm" data-drop-rm="${safeId}" aria-label="Remove ${safeName}">×</button>
         </div>`;
       }).join("");
     },
@@ -5952,7 +5953,7 @@ Content-Type: application/json
     for (let h = 0; h < 24; h++) {
       hoursHtml += `<div class="d-tl-hour-row" style="top:${h * 52}px;">
         <div class="d-tl-hour-label">${fmtHr(h)}</div>
-        <div class="d-tl-hour-slot" data-dtl-hour="${h}" title="Click to add block at ${fmtHr(h)}"></div>
+        <div class="d-tl-hour-slot" data-dtl-hour="${h}"></div>
       </div>`;
     }
     const items = dLayoutOverlapColumns(blocks);
@@ -5968,7 +5969,7 @@ Content-Type: application/json
       return `<div class="d-tl-block ${b.isGcal ? "is-gcal" : "is-studio"}" style="top:${top}px;height:${height}px;left:${leftPct}%;width:calc(${colW}% - 3px);${customStyle}" data-dtl-id="${escapeHtml(b.id)}">
         <div class="d-tl-block-title">${escapeHtml(b.title)}</div>
         ${height >= 36 ? `<div class="d-tl-block-time">${escapeHtml(b.range || formatRange(b.startMin, b.endMin))}</div>` : ""}
-        <button type="button" class="d-tl-block-edit" data-dtl-edit="${escapeHtml(b.id)}" aria-label="Edit block" title="Edit">${D_PENCIL_SVG}</button>
+        <button type="button" class="d-tl-block-edit" data-dtl-edit="${escapeHtml(b.id)}" aria-label="Edit block">${D_PENCIL_SVG}</button>
       </div>`;
     }).join("");
     const nowLine = isToday ? `<div class="d-tl-now-line" style="top:${minsNow * pxPerMin}px;"></div>` : "";
@@ -6787,7 +6788,6 @@ Content-Type: application/json
         playBtn.querySelector(".studio-wb-icon-play")?.classList.remove("hidden");
         playBtn.querySelector(".studio-wb-icon-pause")?.classList.add("hidden");
         playBtn.setAttribute("aria-label", "Play voice note");
-        playBtn.title = "Play voice note";
       }
       const waveEl = document.getElementById("wbAudioWave");
       if (waveEl) {
@@ -6856,7 +6856,6 @@ Content-Type: application/json
         playBtn.querySelector(".studio-wb-icon-play")?.classList.add("hidden");
         playBtn.querySelector(".studio-wb-icon-pause")?.classList.remove("hidden");
         playBtn.setAttribute("aria-label", "Pause voice note");
-        playBtn.title = "Pause voice note";
       }
       el.addEventListener("timeupdate", () => {
         if (this._audioEl !== el) return;
@@ -7033,20 +7032,17 @@ Content-Type: application/json
       btn.classList.remove("is-filled", "is-warning");
       let isWarning = false;
       if (!active) {
-        btn.innerHTML = '<img src="./studio-sticky.svg?v=126" class="studio-sticky-img" width="20" height="20" alt="" aria-hidden="true">';
-        btn.title = "Sticky — click to jot a note";
+        btn.innerHTML = '<img src="./studio-sticky.svg?v=127" class="studio-sticky-img" width="20" height="20" alt="" aria-hidden="true">';
         btn.setAttribute("aria-label", "Sticky empty. Click to add a note.");
       } else if (!this.data.keep && this.data.expiresAt > 0 && (this.data.expiresAt - Date.now()) > 0 && (this.data.expiresAt - Date.now()) <= this.WARN_MS) {
         isWarning = true;
         const rem = this.data.expiresAt - Date.now();
         btn.textContent = "!";
         btn.classList.add("is-warning");
-        btn.title = `Sticky expiring soon (${this.formatRemaining(rem)})`;
         btn.setAttribute("aria-label", `Sticky expiring soon: ${this.formatRemaining(rem)}`);
       } else {
         btn.textContent = "";
         btn.classList.add("is-filled");
-        btn.title = this.data.keep ? "Sticky note (Kept)" : "Sticky note";
         btn.setAttribute("aria-label", this.data.keep ? "Sticky note kept. Click to view." : "Sticky note active. Click to view.");
       }
       if (dock) dock.classList.toggle("has-wb-warning", isWarning);
@@ -7474,7 +7470,6 @@ Content-Type: application/json
       const row = document.getElementById("wbActionRow");
       if (row) row.classList.toggle("is-listening", this._listening);
       mic.setAttribute("aria-label", this._listening ? "Stop recording" : "Record voice note (7s max)");
-      mic.title = this._listening ? "Stop recording" : "Record voice note (7s max)";
       if (!this._listening) {
         const tm = document.getElementById("wbRecTimer");
         if (tm) {
@@ -7533,7 +7528,7 @@ Content-Type: application/json
           level = Math.min(1, Math.max(0.07, this._speechPulse * 0.78 + wave));
         }
 
-        // bak126: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
+        // bak127: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
         const SLOTS = (window.StudioCore && window.StudioCore.VOICE_WAVEFORM_BARS) || 24;
         const maxS = (window.StudioCore && window.StudioCore.MAX_VOICE_SECONDS) || 7;
         const startMs = this._recStartedAt || this._dictStartMs || Date.now();
@@ -7811,7 +7806,7 @@ Content-Type: application/json
           let sum = 0;
           for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sum += d * d; }
           const rms = Math.sqrt(sum / buf.length);
-          /* bak126: _recSamples synced from 24-slot L->R canvas progress */
+          /* bak127: _recSamples synced from 24-slot L->R canvas progress */
         }
       }, 180);
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -8190,7 +8185,6 @@ Content-Type: application/json
 
         const handle = document.createElement("div");
         handle.className = "studio-pinned-handle";
-        handle.title = "Drag to move";
         const grip = document.createElement("span");
         grip.className = "studio-pinned-grip";
         grip.setAttribute("aria-hidden", "true");
@@ -8198,7 +8192,6 @@ Content-Type: application/json
         closeBtn.type = "button";
         closeBtn.className = "studio-pinned-close";
         closeBtn.setAttribute("aria-label", "Remove pinned sticky");
-        closeBtn.title = "Remove pinned sticky";
         closeBtn.textContent = "×";
         closeBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
         closeBtn.addEventListener("click", (e) => {
@@ -8458,8 +8451,8 @@ Content-Type: application/json
         const itemsHtml = tasks.map(t => `
           <div class="studio-task-row ${t.done ? "is-done" : ""}" data-fs-goal="${esc(goal.id)}" data-fs-task="${esc(t.id)}">
             <input type="checkbox" class="studio-task-check" ${t.done ? "checked" : ""} aria-label="Toggle ${esc(t.text)}">
-            <span class="studio-task-text" title="Click to edit">${esc(t.text)}</span>
-            <button type="button" class="studio-task-del" aria-label="Delete task" title="Delete">&times;</button>
+            <span class="studio-task-text">${esc(t.text)}</span>
+            <button type="button" class="studio-task-del" aria-label="Delete task">&times;</button>
           </div>`).join("");
         return `
           <div class="studio-tasks-group-card" data-fs-goal="${esc(goal.id)}">
