@@ -9288,14 +9288,26 @@ html[data-theme="day"] .tasks-fs-check:checked {
 
 /* KEEP white #FFFFFF Polaroid photo tiles & yellow #FFB100 stickies unmistakable! */
 html[data-theme="day"] .studio-pinned-note.is-polaroid,
-html[data-theme="night"] .studio-pinned-note.is-polaroid,
-html[data-theme="day"] .studio-wb-kept-card.is-polaroid,
-html[data-theme="night"] .studio-wb-kept-card.is-polaroid {
+html[data-theme="day"] .studio-wb-kept-card.is-polaroid {
   background: #FFFFFF !important;
   border: 2px solid #FFB100 !important;
   border-radius: 12px !important;
   overflow: hidden !important;
   color: #070707 !important;
+}
+html[data-theme="night"] .studio-pinned-note.is-polaroid,
+html[data-theme="night"] .studio-wb-kept-card.is-polaroid,
+html[data-theme="night"] .studio-wb-kept-card.has-photo,
+html[data-theme="night"] .studio-wb-photo-wrap {
+  background: #070707 !important;
+  border: 2px solid #FFB100 !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  color: #EFEFEF !important;
+}
+html[data-theme="night"] .studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-cap,
+html[data-theme="night"] .studio-wb-photo-wrap .studio-wb-polaroid-caption {
+  color: #FFB100 !important;
 }
 html[data-theme="day"] .studio-pinned-note.is-polaroid .studio-wb-chin,
 html[data-theme="night"] .studio-pinned-note.is-polaroid .studio-wb-chin,
