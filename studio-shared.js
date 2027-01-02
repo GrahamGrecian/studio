@@ -1217,9 +1217,9 @@
 
       const isDay = document.documentElement.getAttribute("data-theme") === "day";
       const liftedShadow = isDay
-        ? "0 18px 34px rgba(29, 26, 16, 0.22)"
-        : "0 18px 34px rgba(0, 0, 0, 0.52), 0 0 18px rgba(255, 224, 102, 0.18)";
-      const restShadow = csTarget.boxShadow && csTarget.boxShadow !== "none" ? csTarget.boxShadow : "0 4px 12px rgba(0,0,0,0.12)";
+        ? "0 18px 34px rgba(7, 7, 7, 0.22)"
+        : "0 18px 34px rgba(0, 0, 0, 0.52), 0 0 18px rgba(255, 177, 0, 0.18)";
+      const restShadow = csTarget.boxShadow && csTarget.boxShadow !== "none" ? csTarget.boxShadow : "0 4px 12px rgba(0, 0, 0,0.12)";
 
       underSheet.style.opacity = "1";
       targetCard.style.opacity = "1";
@@ -2236,7 +2236,7 @@
           id: gid,
           title: String(g.title || "Untitled Module"),
           subtitle: String(g.subtitle || ""),
-          accent: g.accent ? String(g.accent) : "#2563eb",
+          accent: g.accent ? String(g.accent) : "#2D7DD2",
           pinnedTaskId: g.pinnedTaskId || null,
           updatedAt: String(g.updatedAt || ""),
           tasks
