@@ -349,8 +349,8 @@ const GoTicker = {
       });
       document.getElementById("panelAssistant").classList.toggle("active", activeTab === "assistant");
       document.getElementById("panelMe").classList.toggle("active", activeTab === "me");
-      const meTabLabel = document.querySelector(".go-tab-label-me");
-      if (meTabLabel) meTabLabel.textContent = (activeTab === "me") ? "Quick Tasks" : "My Tasks";
+      if (typeof window.__syncGoSwitchBar === "function") window.__syncGoSwitchBar(activeTab);
+
 
       if (STUDIO_CONFIG.features.goalsPreview && state.goals.length > 0) {
         const gp = document.getElementById("goalsPreview");
@@ -1287,6 +1287,7 @@ Content-Type: application/json
   });
 
   document.querySelectorAll(".tab-btn").forEach(btn => {
+    if (btn.id === "goSwitchLeftBtn" || btn.id === "goSwitchRightBtn") return;
     btn.addEventListener("click", () => {
       activeTab = btn.dataset.tab;
       UI.render();
@@ -4666,6 +4667,7 @@ Content-Type: application/json
       if (composer) composer.classList.add("hidden");
       this.render();
       bd.classList.remove("hidden");
+      if (typeof window.__syncGoSwitchBar === "function") window.__syncGoSwitchBar(activeTab, "right");
     },
 
     close() {
@@ -4673,6 +4675,7 @@ Content-Type: application/json
       const composer = document.getElementById("goAllTasksComposer");
       if (bd) bd.classList.add("hidden");
       if (composer) composer.classList.add("hidden");
+      if (typeof window.__syncGoSwitchBar === "function") window.__syncGoSwitchBar(activeTab, "left");
     },
 
     init() {
@@ -4793,5 +4796,104 @@ Content-Type: application/json
   };
   window.AllTasksModal = AllTasksModal;
   AllTasksModal.init();
+
+  // bak101: Dual-state unified sliding switch controller
+  // State 1 (assistant): [STUDIO (count) | My Tasks (count)]
+  // State 2 (me): [Bot Circle] + [Quick Tasks (count) | All Tasks (count)]
+  (function initGoSwitchBar() {
+    const row = document.getElementById("goSwitchRow");
+    const track = document.getElementById("listTabsSwitch");
+    const botBtn = document.getElementById("btnStudioCircle");
+    const leftBtn = document.getElementById("goSwitchLeftBtn");
+    const rightBtn = document.getElementById("goSwitchRightBtn");
+    const leftLabel = document.getElementById("goSwitchLeftLabel");
+    const rightLabel = document.getElementById("goSwitchRightLabel");
+    const leftCount = document.getElementById("tabCountLeft");
+    const rightCount = document.getElementById("tabCountRight");
+    if (!row || !track || !leftBtn || !rightBtn) return;
+
+    let sliderPos = "left";
+
+    function syncSwitchBar(tab, forcePos) {
+      const mode = (tab === "assistant") ? "assistant" : "me";
+      if (forcePos === "left" || forcePos === "right") {
+        sliderPos = forcePos;
+      } else if (mode === "assistant") {
+        sliderPos = "left";
+      } else if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) {
+        sliderPos = "right";
+      } else {
+        sliderPos = "left";
+      }
+
+      row.dataset.activeTab = mode;
+      row.dataset.sliderPos = sliderPos;
+      track.dataset.activeTab = mode;
+      track.dataset.sliderPos = sliderPos;
+
+      const cA = (document.getElementById("tabCountAssistant") || {}).textContent || "0";
+      const cM = (document.getElementById("tabCountMe") || {}).textContent || "0";
+      const cAll = (document.getElementById("allTasksBtnCount") || {}).textContent || "0";
+
+      if (mode === "assistant") {
+        if (leftLabel) leftLabel.textContent = "STUDIO";
+        if (rightLabel) rightLabel.textContent = "My Tasks";
+        if (leftCount) leftCount.textContent = cA;
+        if (rightCount) rightCount.textContent = cM;
+        leftBtn.classList.add("active");
+        rightBtn.classList.remove("active");
+        leftBtn.setAttribute("aria-selected", "true");
+        rightBtn.setAttribute("aria-selected", "false");
+      } else {
+        if (leftLabel) leftLabel.textContent = "Quick Tasks";
+        if (rightLabel) rightLabel.textContent = "All Tasks";
+        if (leftCount) leftCount.textContent = cM;
+        if (rightCount) rightCount.textContent = cAll;
+        const allOpen = sliderPos === "right";
+        leftBtn.classList.toggle("active", !allOpen);
+        rightBtn.classList.toggle("active", allOpen);
+        leftBtn.setAttribute("aria-selected", !allOpen ? "true" : "false");
+        rightBtn.setAttribute("aria-selected", allOpen ? "true" : "false");
+      }
+    }
+
+    if (botBtn) {
+      botBtn.addEventListener("click", () => {
+        activeTab = "assistant";
+        sliderPos = "left";
+        if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) AllTasksModal.close();
+        UI.render();
+      });
+    }
+
+    leftBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (activeTab === "assistant") {
+        sliderPos = "left";
+        syncSwitchBar("assistant", "left");
+      } else {
+        sliderPos = "left";
+        if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) AllTasksModal.close();
+        syncSwitchBar("me", "left");
+      }
+    });
+
+    rightBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (activeTab === "assistant") {
+        activeTab = "me";
+        sliderPos = "left";
+        UI.render();
+      } else {
+        sliderPos = "right";
+        syncSwitchBar("me", "right");
+        if (typeof AllTasksModal !== "undefined") AllTasksModal.open();
+      }
+    });
+
+    window.__syncGoSwitchBar = syncSwitchBar;
+    syncSwitchBar(activeTab, "left");
+  })();
+
 
 })();
