@@ -1,10 +1,10 @@
 {
-  "version": "134",
-  "build": "bak134",
+  "version": "135",
+  "build": "bak135",
   "apps": {
-    "desktop": "bak134",
+    "desktop": "bak135",
     "go": "bak134"
   },
-  "notes": "bak134: Desktop two-tier dark split (Night = pure flat #000000 AMOLED with zero gradient/dots; Day = dark moody palette-derived greys & gradients + 22px pegboard dots, zero dark-on-dark labels). Mobile STUDIO Go: fixed photo Polaroid yellow/clipping bug (killed ::before yellow fill, restored crisp #FFFFFF 0.82:1 frame + 20px chin) and enabled smooth horizontal scrolling on the sticky editor thumbnail strip.",
-  "updatedAt": "2027-01-02T16:15:30Z"
+  "notes": "Desktop STUDIO bak135: Fixed Feed ticker pill top-right corner clipping & \u00d7 close button spacing; ported Mobile STUDIO Go's exact Night-mode gradient (#070707 -> #000000) and 22px dot texture (rgba(239,239,239,0.075)) verbatim onto Desktop Day mode (Desktop Night remains flat #000000 AMOLED with zero gradient/dots). Mobile STUDIO Go untouched.",
+  "updatedAt": "2027-01-02T16:20:00Z"
 }
