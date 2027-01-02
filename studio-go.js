@@ -374,7 +374,7 @@ const GoTicker = {
             <div class="task-card-inner">
               <input type="checkbox" class="task-check" ${isDone ? "checked" : ""} data-action="toggle" aria-label="Mark ${escapeHtml(item.title)} done">
               <div class="task-body">
-                <div class="task-text">${escapeHtml(item.title)}</div>
+                <div class="task-text">${escapeHtml(item.title)}</div>${item.url && /^https?:\/\//i.test(String(item.url).trim()) ? `<a class="task-source-link" href="${escapeHtml(String(item.url).trim())}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.source || "Source")} ↗</a>` : (item.source ? `<span class="task-source-link is-muted">${escapeHtml(item.source)}</span>` : "")}
                 <div class="task-meta">
                   <span class="status-badge ${escapeHtml(item.status)}">${escapeHtml(stLabel)}</span>
                 </div>
@@ -4700,7 +4700,41 @@ Content-Type: application/json
           linkEl.classList.add("hidden");
         }
       }
+      const saveBtn = document.getElementById("btnNewsDetailSaveToTasks");
+      if (saveBtn) {
+        const already = this.isSavedToMyTasks(item);
+        saveBtn.textContent = already ? "Saved ✓" : "Save to My Tasks";
+        saveBtn.classList.toggle("is-saved", already);
+        saveBtn.disabled = already;
+      }
       document.getElementById("newsDetailModalBackdrop")?.classList.remove("hidden");
+    },
+    _deriveSource(item) {
+      if (!item) return "";
+      if (item.source && String(item.source).trim()) return String(item.source).trim();
+      const rawUrl = typeof item.url === "string" ? item.url.trim() : "";
+      if (rawUrl && /^https?:\/\//i.test(rawUrl)) {
+        try { return new URL(rawUrl).hostname.replace(/^www\./i, ""); } catch {}
+      }
+      return String(item.tag || "").trim();
+    },
+    isSavedToMyTasks(item) {
+      if (!item || !Array.isArray(state.userTasks)) return false;
+      const txt = String(item.text || item.title || "").trim().toLowerCase();
+      const url = typeof item.url === "string" ? item.url.trim() : "";
+      return state.userTasks.some(t => t && ((url && t.url === url) || (txt && String(t.title || "").trim().toLowerCase() === txt)));
+    },
+    saveToMyTasks(item) {
+      if (!item) return false;
+      if (this.isSavedToMyTasks(item)) return true;
+      const title = String(item.text || item.title || "").trim().slice(0, 200);
+      if (!title) return false;
+      const url = (typeof item.url === "string" && /^https?:\/\//i.test(item.url.trim())) ? item.url.trim() : "";
+      const source = this._deriveSource(item).slice(0, 80);
+      state.userTasks.unshift({ id: SyncCodec.uid("me"), title, done: false, ...(source ? { source } : {}), ...(url ? { url } : {}), updatedAt: new Date().toISOString() });
+      Store.save(state);
+      UI.render();
+      return true;
     },
     closeDetail() {
       document.getElementById("newsDetailModalBackdrop")?.classList.add("hidden");
@@ -4724,6 +4758,20 @@ Content-Type: application/json
         bar.addEventListener("touchstart", () => bar.classList.add("is-paused"), { passive: true });
         bar.addEventListener("touchend", () => setTimeout(() => bar.classList.remove("is-paused"), 1200), { passive: true });
       }
+      if (window.StudioCore?.setFeedSaveHandlers) {
+        window.StudioCore.setFeedSaveHandlers({
+          isSaved: (it) => this.isSavedToMyTasks(it),
+          onSave: (it) => this.saveToMyTasks(it)
+        });
+      }
+      document.getElementById("btnNewsDetailSaveToTasks")?.addEventListener("click", () => {
+        if (!this.activeItem) return;
+        const ok = this.saveToMyTasks(this.activeItem);
+        if (ok) {
+          const b = document.getElementById("btnNewsDetailSaveToTasks");
+          if (b) { b.textContent = "Saved ✓"; b.classList.add("is-saved"); b.disabled = true; }
+        }
+      });
       document.getElementById("btnCloseNewsDetail")?.addEventListener("click", () => this.closeDetail());
       document.getElementById("newsDetailModalBackdrop")?.addEventListener("click", (e) => {
         if (e.target === e.currentTarget) this.closeDetail();
