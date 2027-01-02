@@ -6918,3 +6918,19 @@ html[data-theme="day"] #bubbleStickyStack .studio-wb-kept-tile {
 html[data-theme="day"] .studio-wb-kept-tile * {
   color: #1c1603 !important;
 }
+
+
+/* ── bak103: Shared studio-robot.svg styling (easy single-file swap) ── */
+.studio-robot-img {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.col-owner-agent .studio-robot-img {
+  filter: brightness(0) saturate(100%) invert(35%) sepia(87%) saturate(2024%) hue-rotate(207deg) brightness(95%) contrast(92%);
+}
+html[data-theme="night"] .col-owner-agent .studio-robot-img,
+body.theme-night .col-owner-agent .studio-robot-img {
+  filter: brightness(0) invert(0.64) sepia(0.6) hue-rotate(192deg) saturate(3.6);
+}
