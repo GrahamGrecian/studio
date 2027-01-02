@@ -15,9 +15,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>STUDIO Go</title>
-<link rel="stylesheet" href="./studio-go.css?v=108">
-  <link rel="stylesheet" href="./studio-shared.css?v=108">
-  <script src="./studio-shared.js?v=108"></script>
+<link rel="stylesheet" href="./studio-go.css?v=109">
+  <link rel="stylesheet" href="./studio-shared.css?v=109">
+  <script src="./studio-shared.js?v=109"></script>
   <script>window.STUDIO_BUILD_VERSION = "2027-01-02T00:04:00Z"; if (window.StudioCore) window.StudioCore.startAutoUpdateWatcher(window.STUDIO_BUILD_VERSION, { appKey: "go" });</script>
 </head>
 <body>
@@ -105,12 +105,12 @@
     <div class="go-switch-row" id="goSwitchRow" data-active-tab="me" data-slider-pos="left">
       <div class="go-switch-track" id="listTabsSwitch" data-active-tab="me" data-slider-pos="left" role="tablist" aria-label="Task lists">
         <button type="button" class="go-studio-inline" id="btnStudioInline" aria-label="Show STUDIO tasks" title="STUDIO tasks" tabindex="-1">
-          <img src="./studio-robot.svg?v=108" class="studio-robot-img" width="18" height="18" alt="" aria-hidden="true">
+          <img src="./studio-robot.svg?v=109" class="studio-robot-img" width="18" height="18" alt="" aria-hidden="true">
         </button>
         <div class="go-switch-main" id="goSwitchMain">
           <div class="go-switch-thumb" id="goSwitchThumb" aria-hidden="true"></div>
           <button type="button" class="go-switch-slot active" id="goSwitchLeftBtn" role="tab" aria-selected="true">
-            <img src="./studio-robot.svg?v=108" class="studio-robot-img go-switch-inline-robot" width="16" height="16" alt="" aria-hidden="true">
+            <img src="./studio-robot.svg?v=109" class="studio-robot-img go-switch-inline-robot" width="16" height="16" alt="" aria-hidden="true">
             <span class="go-switch-label" id="goSwitchLeftLabel">Quick Tasks</span>
             <span class="count-pill" id="tabCountLeft">0</span>
           </button>
@@ -145,6 +145,38 @@
         <div class="panel-foot">
           <button type="button" class="btn-quiet" id="btnClearDoneMe">Clear completed</button>
         </div>
+      </section>
+      <section class="list-panel go-all-tasks-inline-panel" id="panelAllTasks" aria-label="All Tasks">
+        <div class="panel-head go-inline-all-head">
+          <span class="panel-title">All Tasks <span class="studio-tasks-pill" id="goAllTasksProgressPill">0 / 0 done</span></span>
+        </div>
+
+        <div class="studio-tasks-tabs go-inline-all-tabs" id="goAllTasksTabs" data-active-tab="all" role="tablist" aria-label="Task views">
+          <div class="studio-tasks-tabs-slider" aria-hidden="true"></div>
+          <button type="button" data-go-tasks-tab="all" class="active" role="tab" aria-selected="true">All</button>
+          <button type="button" data-go-tasks-tab="inbox" role="tab" aria-selected="false">My Tasks</button>
+          <button type="button" data-go-tasks-tab="projects" role="tab" aria-selected="false">Projects</button>
+        </div>
+
+        <div class="studio-tasks-scroll go-inline-all-scroll" id="goAllTasksScroll">
+          <div class="studio-tasks-grid" id="goAllTasksGrid"></div>
+        </div>
+
+        <form class="studio-tasks-composer hidden" id="goAllTasksComposer">
+          <div class="studio-tasks-composer-row">
+            <input type="text" class="studio-tasks-input" id="goAllTasksNewInput" placeholder="Add a task..." maxlength="160" aria-label="New task">
+            <select class="studio-tasks-select" id="goAllTasksGroupSelect" aria-label="Target list"></select>
+            <button type="submit" class="studio-tasks-save-btn">Add</button>
+          </div>
+          <div class="studio-tasks-composer-row hidden" id="goAllTasksNewGroupRow">
+            <input type="text" class="studio-tasks-input" id="goAllTasksNewGroupInput" placeholder="New list name..." maxlength="48" aria-label="New list name">
+          </div>
+        </form>
+
+        <button type="button" class="studio-tasks-add-bar go-inline-all-add" id="btnGoAllTasksAddBar" aria-label="Add Task">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
+          <span>Add Task</span>
+        </button>
       </section>
     </main>
   </div>
@@ -385,48 +417,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-
-  <!-- Calendar-Matched All Tasks Modal (bak100) -->
-  <div class="tasks-fs-overlay studio-tasks-backdrop hidden" id="allTasksModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="goAllTasksTitle">
-    <div class="studio-tasks-card go-all-tasks-card" id="allTasksModalCard">
-      <div class="studio-tasks-head">
-        <div class="studio-tasks-title-wrap">
-          <h2 class="studio-tasks-title" id="goAllTasksTitle">All Tasks</h2>
-          <span class="studio-tasks-pill" id="goAllTasksProgressPill">0 / 0 done</span>
-        </div>
-        <button type="button" class="studio-tasks-close" id="btnCloseAllTasks" aria-label="Close All Tasks" title="Close">&times;</button>
-      </div>
-
-      <div class="studio-tasks-tabs" id="goAllTasksTabs" data-active-tab="all" role="tablist" aria-label="Task views">
-        <div class="studio-tasks-tabs-slider" aria-hidden="true"></div>
-        <button type="button" data-go-tasks-tab="all" class="active" role="tab" aria-selected="true">All</button>
-        <button type="button" data-go-tasks-tab="inbox" role="tab" aria-selected="false">My Tasks</button>
-        <button type="button" data-go-tasks-tab="projects" role="tab" aria-selected="false">Projects</button>
-      </div>
-
-      <div class="studio-tasks-scroll" id="goAllTasksScroll">
-        <div class="studio-tasks-grid" id="goAllTasksGrid"></div>
-      </div>
-
-      <form class="studio-tasks-composer hidden" id="goAllTasksComposer">
-        <div class="studio-tasks-composer-row">
-          <input type="text" class="studio-tasks-input" id="goAllTasksNewInput" placeholder="Add a task..." maxlength="160" aria-label="New task">
-          <select class="studio-tasks-select" id="goAllTasksGroupSelect" aria-label="Target list"></select>
-          <button type="submit" class="studio-tasks-save-btn">Add</button>
-        </div>
-        <div class="studio-tasks-composer-row hidden" id="goAllTasksNewGroupRow">
-          <input type="text" class="studio-tasks-input" id="goAllTasksNewGroupInput" placeholder="New list name..." maxlength="48" aria-label="New list name">
-        </div>
-      </form>
-
-      <button type="button" class="studio-tasks-add-bar" id="btnGoAllTasksAddBar" aria-label="Add Task">
-        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>
-        <span>Add Task</span>
-      </button>
-    </div>
-  </div>
-<script src="./studio-go.js?v=108"></script>
+<script src="./studio-go.js?v=109"></script>
 
 </body>
 </html>
