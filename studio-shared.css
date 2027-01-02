@@ -3028,3 +3028,103 @@ html:not([data-theme="day"]) .studio-wb-audio-remove {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
+
+/* bak112: Always-square photo preview, slim 42px caption bar, unclipped top timestamp, & clean click-outside zone */
+
+/* 1. Transparent wrappers NEVER eat clicks; only visible card, top sticky row, and floating pin take events */
+.go-wb-modal-shell,
+.wb-modal-shell,
+.studio-wb-floating-pin-row {
+  pointer-events: none !important;
+}
+.go-wb-modal,
+.wb-modal-card,
+.studio-wb-kept-row,
+.studio-wb-pin-floating {
+  pointer-events: auto !important;
+}
+
+/* 2. Fix clipped "Made ..." / "Updated ..." timestamp at top center of Sticky card */
+.go-wb-modal,
+.wb-modal-card {
+  padding-top: 12px !important;
+}
+.studio-wb-timestamps {
+  flex: 0 0 auto !important;
+  min-height: 17px !important;
+  line-height: 1.4 !important;
+  margin: 0 0 6px 0 !important;
+  padding: 2px 4px !important;
+  overflow: visible !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  box-sizing: border-box !important;
+}
+.studio-wb-timestamps.hidden {
+  display: none !important;
+}
+
+/* 3. Always-square centered 1:1 photo preview inside Sticky editor */
+.studio-wb-photo-wrap {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  aspect-ratio: 1 / 1 !important;
+  width: min(216px, 64%) !important;
+  max-height: 224px !important;
+  margin: 4px auto 10px !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: #000000 !important;
+  box-sizing: border-box !important;
+}
+.studio-wb-photo-wrap.hidden {
+  display: none !important;
+}
+html[data-theme="day"] .studio-wb-photo-wrap {
+  border-radius: 0 !important;
+}
+.studio-wb-photo-img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  object-fit: cover !important;
+}
+.studio-wb-photo-remove {
+  position: absolute !important;
+  top: 6px !important;
+  right: 6px !important;
+  z-index: 4 !important;
+}
+
+/* 4. Slim 42px caption field when a photo is attached */
+.go-wb-modal.has-photo .go-wb-textarea,
+.wb-modal-card.has-photo .wb-textarea,
+#wbTextarea.is-photo-caption {
+  flex: 0 0 auto !important;
+  min-height: 42px !important;
+  height: 42px !important;
+  max-height: 48px !important;
+  padding: 10px 12px !important;
+  line-height: 20px !important;
+  resize: none !important;
+  overflow: hidden !important;
+  border-radius: 10px !important;
+  box-sizing: border-box !important;
+  text-align: center;
+}
+html[data-theme="day"] .go-wb-modal.has-photo .go-wb-textarea,
+html[data-theme="day"] .wb-modal-card.has-photo .wb-textarea,
+html[data-theme="day"] #wbTextarea.is-photo-caption {
+  border: 1px solid rgba(120, 82, 0, 0.24) !important;
+  background: rgba(255, 255, 255, 0.45) !important;
+}
+html[data-theme="night"] .go-wb-modal.has-photo .go-wb-textarea,
+html[data-theme="night"] .wb-modal-card.has-photo .wb-textarea,
+html:not([data-theme="day"]) .go-wb-modal.has-photo .go-wb-textarea,
+html:not([data-theme="day"]) .wb-modal-card.has-photo .wb-textarea,
+html[data-theme="night"] #wbTextarea.is-photo-caption,
+html:not([data-theme="day"]) #wbTextarea.is-photo-caption {
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  background: #000000 !important;
+}
