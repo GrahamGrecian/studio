@@ -1,10 +1,10 @@
 {
-  "version": "116",
-  "build": "bak116",
+  "version": "117",
+  "build": "bak117",
   "apps": {
-    "desktop": "bak116",
-    "go": "bak116"
+    "desktop": "bak117",
+    "go": "bak117"
   },
-  "notes": "bak116: Reverted Day-mode Sticky yellow shades back to bak114 (#FFB100 outer card/tiles, soft pastel yellow inner caption/trash); kept all bak115 Night dots, fonts, and unclipped timestamp.",
-  "updatedAt": "2027-01-02T06:40:00Z"
+  "notes": "bak117: Forced IBM Plex Serif on all ticker feed buttons, items, spans, and links on both STUDIO Go and STUDIO Desktop.",
+  "updatedAt": "2027-01-02T06:41:00Z"
 }
