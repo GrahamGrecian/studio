@@ -5417,3 +5417,40 @@ body.theme-night #panelMe .panel-empty {
   border-color: rgba(255, 177, 0, 0.28) !important;
   color: #FFB100 !important;
 }
+
+/* ============================================================================
+   bak139 (STUDIO Go): Strictly mutually exclusive task panels at ALL widths
+   Only the active tab's panel is visible — zero peeking inactive panels!
+   ============================================================================ */
+.lists-wrap > .list-panel {
+  display: none !important;
+}
+.lists-wrap > .list-panel.active {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+
+@media (min-width: 700px) {
+  .lists-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    gap: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .lists-wrap > .list-panel {
+    display: none !important;
+    height: auto !important;
+  }
+  .lists-wrap > .list-panel.active {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    padding: 18px !important;
+    box-sizing: border-box !important;
+  }
+}
