@@ -1,10 +1,10 @@
 {
-  "version": "117",
-  "build": "bak117",
+  "version": "118",
+  "build": "bak118",
   "apps": {
-    "desktop": "bak117",
-    "go": "bak117"
+    "desktop": "bak118",
+    "go": "bak118"
   },
-  "notes": "bak117: Forced IBM Plex Serif on all ticker feed buttons, items, spans, and links on both STUDIO Go and STUDIO Desktop.",
-  "updatedAt": "2027-01-02T06:41:00Z"
+  "notes": "bak118: Task count badges forced to Afacad with tabular-nums, and STUDIO pending count restored next to the robot icon in State 2 (no vertical divider).",
+  "updatedAt": "2027-01-02T06:43:00Z"
 }
