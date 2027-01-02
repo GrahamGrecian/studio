@@ -1,10 +1,10 @@
 {
-  "version": "125",
-  "build": "bak125",
+  "version": "126",
+  "build": "bak126",
   "apps": {
-    "desktop": "bak125",
-    "go": "bak125"
+    "desktop": "bak126",
+    "go": "bak126"
   },
-  "notes": "Fixed Mobile #listTabsSwitch STUDIO active pill flush-left alignment and centered labels, fixed Night-mode --text-dim (#070707 -> rgba(239,239,239,0.62)) restoring visibility for placeholders, Calendar hour labels, recurring subtitles, edit/delete icons, done tasks, and made studio-sticky.svg bright white in Night mode.",
-  "updatedAt": "2027-01-02T07:15:00Z"
+  "notes": "Forced crisp #FFFFFF Polaroid photo tiles with distinct 0.82:1 portrait aspect ratio and taller white bottom chin, moved countdown badge to top-right corner of photo area, and fixed Night-mode rounded corner bleed (12px outer frame / 8px inner photo with overflow hidden).",
+  "updatedAt": "2027-01-02T07:21:00Z"
 }
