@@ -1,16 +1,16 @@
 {
   "version": "2027-01-02T00:04:00Z",
-  "build": "bak100",
+  "build": "bak101",
   "apps": {
     "desktop": {
-      "build": "bak100",
-      "updatedAt": "2027-01-02T04:46:30Z"
+      "build": "bak101",
+      "updatedAt": "2027-01-02T04:53:00Z"
     },
     "go": {
-      "build": "bak100",
-      "updatedAt": "2027-01-02T04:46:30Z"
+      "build": "bak101",
+      "updatedAt": "2027-01-02T04:53:00Z"
     }
   },
-  "notes": "bak100: Two-way goals/tasks CRUD sync with tombstones, Calendar-matched Tasks modal on Mobile & Desktop, and morphing STUDIO circle / Quick Tasks / All Tasks tab bar on Mobile",
-  "updatedAt": "2027-01-02T04:46:30Z"
+  "notes": "bak101: Mobile unified sliding switch redesign \u2014 STUDIO collapses to clean robot-icon circle while switch slides smoothly between Quick Tasks and All Tasks",
+  "updatedAt": "2027-01-02T04:53:00Z"
 }
