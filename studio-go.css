@@ -30,7 +30,7 @@
     --mono: "IBM Plex Serif", Georgia, "Times New Roman", serif;
     --font-display: "Afacad", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-slab: var(--font-display);
-    --sans: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    --sans: "Afacad", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
   * {
@@ -5303,4 +5303,117 @@ html[data-theme="night"] #panelAllTasks .studio-task-check:not(:checked),
 html:not([data-theme="day"]) #panelAllTasks .studio-task-check:not(:checked) {
   background-color: #000000 !important;
   border-color: rgba(255, 255, 255, 0.30) !important;
+}
+
+/* bak138 (STUDIO Go): Afacad on ALL UI headers & polished landscape/tablet task view */
+.panel-title,
+.go-inline-all-head .panel-title,
+.go-switch-slot,
+.count-pill,
+.studio-tasks-pill,
+.studio-tasks-title,
+.goal-card-title,
+.list-panel .panel-head {
+  font-family: "Afacad", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  letter-spacing: 0.04em;
+}
+
+@media (min-width: 700px) {
+  .app {
+    padding-bottom: 96px !important;
+  }
+  .lists-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 16px !important;
+    align-items: stretch !important;
+    box-sizing: border-box !important;
+  }
+  .lists-wrap > .list-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
+    padding: 16px !important;
+  }
+  .lists-wrap > #goInlineAllPanel,
+  .lists-wrap > .go-inline-all-panel {
+    grid-column: 1 / -1 !important;
+  }
+  .lists-wrap > .list-panel .panel-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    margin-bottom: 10px !important;
+  }
+  .lists-wrap > .list-panel .task-list,
+  .lists-wrap > .list-panel .empty-state {
+    flex: 1 1 auto !important;
+  }
+  .lists-wrap > .list-panel .empty-state {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 78px !important;
+    padding: 18px 16px !important;
+    box-sizing: border-box !important;
+    text-align: center !important;
+  }
+  /* Align Quick Tasks / All Tasks switcher flush with the two-column grid */
+  #listTabsSwitch.go-switch-track {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* bak138 (STUDIO Go): #panelAllTasks spans full width in landscape */
+@media (min-width: 700px) {
+  .lists-wrap > #panelAllTasks {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* bak138 (STUDIO Go): MY TASKS (#panelMe) trends #FFB100 (yellow); STUDIO stays #2D7DD2 (blue) */
+#panelMe {
+  border-color: rgba(255, 177, 0, 0.38) !important;
+}
+#panelMe .count-pill,
+#headCountMe {
+  background: rgba(255, 177, 0, 0.24) !important;
+  color: #070707 !important;
+  border: 1px solid rgba(255, 177, 0, 0.45) !important;
+}
+#panelMe .empty,
+#panelMe .empty-state,
+#panelMe .panel-empty {
+  background: rgba(255, 177, 0, 0.18) !important;
+  border: 1px solid rgba(255, 177, 0, 0.34) !important;
+  color: #070707 !important;
+}
+html[data-theme="night"] #panelMe,
+body.theme-night #panelMe {
+  border-color: rgba(255, 177, 0, 0.34) !important;
+}
+html[data-theme="night"] #panelMe .count-pill,
+body.theme-night #panelMe .count-pill,
+html[data-theme="night"] #headCountMe,
+body.theme-night #headCountMe {
+  background: rgba(255, 177, 0, 0.18) !important;
+  color: #FFB100 !important;
+  border-color: rgba(255, 177, 0, 0.42) !important;
+}
+html[data-theme="night"] #panelMe .empty,
+html[data-theme="night"] #panelMe .empty-state,
+html[data-theme="night"] #panelMe .panel-empty,
+body.theme-night #panelMe .empty,
+body.theme-night #panelMe .empty-state,
+body.theme-night #panelMe .panel-empty {
+  background: rgba(255, 177, 0, 0.08) !important;
+  border-color: rgba(255, 177, 0, 0.28) !important;
+  color: #FFB100 !important;
 }
