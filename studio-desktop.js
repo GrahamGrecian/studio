@@ -3897,9 +3897,7 @@ const DesktopTicker = {
             const pinBtn = (!appSelectMode)
               ? `<span class="tool-drag-grip${isPinnedRail ? " is-pinned-rail-dot" : ""}" aria-hidden="true" data-drag-handle="${escapeHtml(t.id)}">⋮⋮</span>`
               : "";
-            const swapBtn = (!appSelectMode)
-              ? `<button type="button" class="tool-swap-btn" data-swap-app="${escapeHtml(t.id)}" aria-label="Swap ${escapeHtml(t.name)} into target active slot">Swap</button>`
-              : "";
+            const swapBtn = "";
             const tileColor = t.color || (state.categoryColors && state.categoryColors[cat]) || "#2D7DD2";
             return `<div class="${cls}" style="--block-color:${escapeHtml(tileColor)};" draggable="${appSelectMode ? "false" : "true"}" data-app-id="${escapeHtml(t.id)}" data-widget-id="${escapeHtml(t.widgetId || "")}">
               ${pinBtn}<button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${dropBadge}${reqBadge}</button>${swapBtn}
@@ -4019,6 +4017,12 @@ const DesktopTicker = {
         return;
       }
       const tile = (state.appTiles || []).find(t => t.id === appId);
+      const appsModal = document.getElementById("appsDrawerModal");
+      if (appsModal && appsModal.classList.contains("open") && typeof MagneticRail !== "undefined") {
+        MagneticRail.loadIntoTargetSlot(appId);
+        closeModal("appsDrawerModal");
+        return;
+      }
       launchAppTile(tile);
     });
 
@@ -9355,7 +9359,7 @@ Content-Type: application/json
         if (clearBtn) clearBtn.classList.add("hidden");
         slot.classList.add("is-slot-empty");
         bodyEl.innerHTML = `<div class="peg-slot-empty" data-open-swap="2" role="button" tabindex="0" aria-label="Choose an app for Slot 2">
-          <span class="peg-slot-empty-label">Pin or drop a second app here</span>
+          <span class="peg-slot-plus" aria-hidden="true">+</span>
         </div>`;
         return;
       }
@@ -9562,7 +9566,12 @@ Content-Type: application/json
 
       // Top-rail Apps drawer button & slot target tabs
       const openBtn = document.getElementById("btnOpenAppsDrawer");
-      if (openBtn) openBtn.addEventListener("click", () => this.openAppsDrawer(this.targetSlot || 1));
+      if (openBtn) openBtn.addEventListener("click", () => {
+        const s1Empty = !DeskLayout.data.slot1AppId || DeskLayout.data.slot1AppId === "__empty__";
+        const s2Empty = !DeskLayout.data.slot2AppId || DeskLayout.data.slot2AppId === "__empty__";
+        const autoSlot = s1Empty ? 1 : (s2Empty ? 2 : 1);
+        this.openAppsDrawer(autoSlot);
+      });
 
       const t1 = document.getElementById("drawerTargetSlot1");
       const t2 = document.getElementById("drawerTargetSlot2");
