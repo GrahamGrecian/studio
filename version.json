@@ -1,10 +1,10 @@
 {
-  "version": "113",
-  "build": "bak113",
+  "version": "114",
+  "build": "bak114",
   "apps": {
-    "desktop": "bak113",
-    "go": "bak113"
+    "desktop": "bak114",
+    "go": "bak114"
   },
-  "notes": "bak113: Typography update \u2014 Afacad for large/display text and IBM Plex Serif for small/body/UI text.",
-  "updatedAt": "2027-01-02T06:21:00Z"
+  "notes": "bak114: Full 7-color palette alignment across Day, Night, shared rules, JS/HTML, and studio-robot.svg (#FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF).",
+  "updatedAt": "2027-01-02T06:24:00Z"
 }
