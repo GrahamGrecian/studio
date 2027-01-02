@@ -4599,7 +4599,7 @@ Content-Type: application/json
 
     deleteTask(groupId, taskId) {
       if (!taskId) return;
-      DriveSync.recordDelete(taskId);
+      DriveSync.recordDeleted(taskId);
       const nowIso = new Date().toISOString();
       if (groupId === "goal-quick-inbox") {
         state.userTasks = (state.userTasks || []).filter(t => t && t.id !== taskId);
