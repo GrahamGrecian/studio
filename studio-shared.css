@@ -4540,3 +4540,78 @@ html[data-theme="night"] .studio-wb-polaroid-imgwrap,
 html:not([data-theme="day"]) .studio-wb-polaroid-imgwrap {
   background: #000000 !important;
 }
+
+/* ============================================================================
+   bak136 — Save Headline to My Tasks + Clickable Source Links (strict palette)
+   ============================================================================ */
+.studio-feed-item-actions,
+.go-news-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.studio-feed-save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--font-sans, "Afacad", sans-serif);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  cursor: pointer;
+  border: 1px solid rgba(45, 125, 210, 0.48);
+  background: rgba(45, 125, 210, 0.14);
+  color: #2D7DD2;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.studio-feed-save-btn:hover:not(:disabled) {
+  background: #2D7DD2;
+  border-color: #2D7DD2;
+  color: #FFFFFF;
+}
+.studio-feed-save-btn.is-saved,
+.studio-feed-save-btn:disabled {
+  background: rgba(52, 209, 191, 0.16) !important;
+  border-color: rgba(52, 209, 191, 0.56) !important;
+  color: #34D1BF !important;
+  cursor: default !important;
+  opacity: 1 !important;
+}
+html[data-theme="night"] .studio-feed-save-btn,
+html:not([data-theme="day"]) .studio-feed-save-btn {
+  color: #EFEFEF;
+  border-color: rgba(45, 125, 210, 0.52);
+  background: rgba(45, 125, 210, 0.18);
+}
+.task-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  font-family: var(--font-serif, "IBM Plex Serif", Georgia, serif);
+  font-size: 11px;
+  font-weight: 500;
+  color: #2D7DD2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.task-source-link:hover {
+  text-decoration: underline;
+}
+.task-source-link.is-muted {
+  color: rgba(7, 7, 7, 0.55);
+  pointer-events: none;
+}
+html[data-theme="night"] .task-source-link.is-muted,
+html:not([data-theme="day"]) .task-source-link.is-muted {
+  color: rgba(239, 239, 239, 0.55);
+}
+.task-body .task-source-link {
+  display: inline-flex;
+  margin-left: 0;
+  margin-top: 3px;
+}
