@@ -4289,3 +4289,207 @@ html.is-tab-hidden *::before,
 html.is-tab-hidden *::after {
   animation-play-state: paused !important;
 }
+
+/* ============================================================================
+   bak134 — Polaroid photo sticky fixes (ALL containers, Day & Night)
+            + horizontal scroll on sticky editor thumbnail strip
+   ============================================================================ */
+
+/* Kill yellow Post-it paper face (::before) on ALL photo Polaroid cards so
+   the crisp white #FFFFFF Polaroid frame is never painted yellow! */
+.studio-wb-kept-card.has-photo::before,
+html[data-theme="day"] .studio-wb-kept-card.has-photo::before,
+html[data-theme="night"] .studio-wb-kept-card.has-photo::before,
+html:not([data-theme="day"]) .studio-wb-kept-card.has-photo::before,
+#goHomeStickyWall .studio-wb-kept-card.has-photo::before,
+#wbKeptRow .studio-wb-kept-card.has-photo::before,
+#goWbKeptRow .studio-wb-kept-card.has-photo::before,
+#desktopHeaderStickies .studio-wb-kept-card.has-photo::before,
+#bubbleStickyStack .studio-wb-kept-card.has-photo::before {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  border: none !important;
+}
+
+/* Crisp white #FFFFFF Polaroid frame with true 0.82:1 portrait ratio & zero bottom clip */
+.studio-wb-kept-card.has-photo,
+html[data-theme="day"] .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #goHomeStickyWall .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #wbKeptRow .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #goWbKeptRow .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #desktopHeaderStickies .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #bubbleStickyStack .studio-wb-kept-card.has-photo,
+#whiteboardModalBackdrop.is-kb-open .studio-wb-kept-card.has-photo {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+  color: #070707 !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 68px !important;
+  aspect-ratio: 0.82 / 1 !important;
+  height: auto !important;
+  min-height: 78px !important;
+  max-height: none !important;
+  flex: 0 0 auto !important;
+  padding: 4px 4px 16px 4px !important;
+  border-radius: 4px !important;
+  border: 1px solid rgba(7, 7, 7, 0.16) !important;
+  box-shadow: 0 3px 10px rgba(7, 7, 7, 0.18) !important;
+  overflow: hidden !important;
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+}
+
+/* Night mode Polaroid: matching 12px outer radius + #FFB100 border + zero corner bleed */
+html[data-theme="night"] .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #goHomeStickyWall .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #wbKeptRow .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #goWbKeptRow .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #desktopHeaderStickies .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #bubbleStickyStack .studio-wb-kept-card.has-photo,
+html:not([data-theme="day"]) .studio-wb-kept-card.has-photo {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  color: #070707 !important;
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 68px !important;
+  aspect-ratio: 0.82 / 1 !important;
+  height: auto !important;
+  min-height: 78px !important;
+  max-height: none !important;
+  flex: 0 0 auto !important;
+  padding: 4px 4px 16px 4px !important;
+  border-radius: 12px !important;
+  border: 2px solid #FFB100 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+}
+
+/* Photo area stays 1:1 with cover crop; white chin sits cleanly underneath */
+.studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-imgwrap {
+  width: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: block !important;
+  background: #070707 !important;
+}
+.studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-cap {
+  position: absolute !important;
+  left: 4px !important;
+  right: 4px !important;
+  bottom: 3px !important;
+  height: 14px !important;
+  line-height: 14px !important;
+  font-family: var(--font-serif, "IBM Plex Serif", Georgia, serif) !important;
+  font-size: 8.5px !important;
+  font-weight: 500 !important;
+  color: #070707 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  pointer-events: none !important;
+}
+
+/* Smooth horizontal scrolling for Sticky Editor thumbnail strip (no clipping!) */
+.studio-wb-kept-row,
+.studio-wb-kept-row.is-multi-row,
+#wbKeptRow,
+#goWbKeptRow {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  -webkit-overflow-scrolling: touch !important;
+  justify-content: safe center !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 8px 14px 14px !important;
+  scrollbar-width: none !important;
+}
+.studio-wb-kept-row::-webkit-scrollbar,
+#wbKeptRow::-webkit-scrollbar,
+#goWbKeptRow::-webkit-scrollbar {
+  display: none !important;
+}
+.studio-wb-kept-row > .studio-wb-kept-card,
+#wbKeptRow > .studio-wb-kept-card,
+#goWbKeptRow > .studio-wb-kept-card {
+  flex: 0 0 auto !important;
+  min-width: 74px !important;
+}
+/* Also ensure home sticky wall allows Polaroid height without clipping */
+#goHomeStickyWall {
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  flex-wrap: nowrap !important;
+  -webkit-overflow-scrolling: touch !important;
+  align-items: flex-start !important;
+  padding-top: 8px !important;
+  padding-bottom: 12px !important;
+  scrollbar-width: none !important;
+}
+#goHomeStickyWall::-webkit-scrollbar {
+  display: none !important;
+}
+#goHomeStickyWall > .studio-wb-kept-card {
+  flex: 0 0 auto !important;
+}
+
+.studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-cap {
+  left: 3px !important;
+  right: 3px !important;
+  bottom: 2px !important;
+  height: 12px !important;
+  line-height: 12px !important;
+  font-size: 7.5px !important;
+}
+.studio-wb-kept-card.has-photo .studio-wb-kept-timer {
+  top: 6px !important;
+  right: 6px !important;
+  padding: 1px 5px !important;
+  font-size: 8px !important;
+}
+.studio-wb-kept-row,
+#wbKeptRow,
+#goWbKeptRow,
+#goHomeStickyWall {
+  padding-top: 10px !important;
+  padding-bottom: 16px !important;
+}
+
+/* bak134: Desktop-only flat #000000 AMOLED override for Night mode
+   (scoped strictly via :has(.peg-workbench-shell) so Mobile STUDIO Go keeps its gradient + dots) */
+html[data-theme="night"]:has(.peg-workbench-shell),
+html[data-theme="night"] body:has(.peg-workbench-shell),
+html:not([data-theme="day"]):has(.peg-workbench-shell),
+html:not([data-theme="day"]) body:has(.peg-workbench-shell) {
+  background: #000000 !important;
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+/* bak134: Desktop-only dark gradient + greys + 22px pegboard dot grid for Day mode */
+html[data-theme="day"]:has(.peg-workbench-shell),
+html[data-theme="day"] body:has(.peg-workbench-shell) {
+  background-color: #070707 !important;
+  background-image:
+    radial-gradient(rgba(239, 239, 239, 0.08) 1px, transparent 1px),
+    radial-gradient(ellipse at 18% 0%, rgba(45, 125, 210, 0.10) 0%, transparent 48%),
+    radial-gradient(ellipse at 86% 6%, rgba(255, 177, 0, 0.08) 0%, transparent 44%),
+    linear-gradient(180deg, rgba(239, 239, 239, 0.08) 0%, rgba(239, 239, 239, 0.03) 45%, rgba(0, 0, 0, 0.45) 100%) !important;
+  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100% !important;
+}
