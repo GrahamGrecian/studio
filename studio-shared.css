@@ -2831,11 +2831,22 @@ html:not([data-theme="day"]) .studio-wb-photo-btn:hover {
 }
 .go-wb-trash-row.is-listening,
 .wb-trash-row.is-listening {
-  gap: 10px !important;
+  gap: 0 !important;
 }
-/* bak120: Keep Trash (left) and Camera (right) visible & in place while Mic expands between them */
+/* bak121: Mic pill overlaps Trash slot on left (Stop sits in Trash's place); Camera stays visible on right */
 .go-wb-trash-row.is-listening .go-wb-trash-btn,
-.wb-trash-row.is-listening .wb-trash-btn,
+.wb-trash-row.is-listening .wb-trash-btn {
+  flex: 0 0 0px !important;
+  width: 0px !important;
+  min-width: 0px !important;
+  max-width: 0px !important;
+  opacity: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
 .go-wb-trash-row.is-listening .studio-wb-photo-btn,
 .wb-trash-row.is-listening .studio-wb-photo-btn {
   flex: 0 0 42px !important;
@@ -3684,4 +3695,36 @@ html[data-theme="day"] .wb-keep-opt.is-active {
   color: #070707 !important;
   border: 1px solid rgba(7, 7, 7, 0.12) !important;
   box-shadow: 0 2px 6px rgba(7, 7, 7, 0.12) !important;
+}
+
+/* bak121: Order inside expanded Mic pill -> [Stop] [Dot] [Live Waveform] [0:00 / 0:07] */
+.go-wb-mic-btn.is-listening,
+.wb-mic-btn.is-listening,
+.go-wb-trash-row.is-listening .go-wb-mic-btn,
+.wb-trash-row.is-listening .wb-mic-btn {
+  padding: 0 12px 0 5px !important;
+}
+.go-wb-mic-btn.is-listening .studio-wb-rec-stop,
+.wb-mic-btn.is-listening .studio-wb-rec-stop {
+  order: -1 !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+}
+.go-wb-mic-btn.is-listening .studio-wb-rec-stop svg,
+.wb-mic-btn.is-listening .studio-wb-rec-stop svg {
+  width: 11px !important;
+  height: 11px !important;
+}
+.go-wb-mic-btn.is-listening .studio-wb-rec-dot,
+.wb-mic-btn.is-listening .studio-wb-rec-dot {
+  order: 0 !important;
+}
+.go-wb-mic-btn.is-listening .go-wb-wave-canvas,
+.wb-mic-btn.is-listening .wb-wave-canvas {
+  order: 1 !important;
+}
+.go-wb-mic-btn.is-listening .studio-wb-rec-timer,
+.wb-mic-btn.is-listening .studio-wb-rec-timer {
+  order: 2 !important;
 }
