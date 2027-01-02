@@ -1240,7 +1240,7 @@ Content-Type: application/json
 
   // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
   const OWNER_ICONS = {
-    assistant: `<img src="./studio-robot.svg?v=111" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
+    assistant: `<img src="./studio-robot.svg?v=112" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
     me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
   };
 
@@ -3480,6 +3480,9 @@ Content-Type: application/json
       if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
       const pWrap = document.getElementById("wbPhotoWrap");
       const pImg = document.getElementById("wbPhotoImg");
+      const wbCard = document.querySelector(".go-wb-modal, .wb-modal-card");
+      if (wbCard) wbCard.classList.toggle("has-photo", Boolean(curPhoto));
+      if (ta) ta.classList.toggle("is-photo-caption", Boolean(curPhoto));
       if (pWrap) pWrap.classList.toggle("hidden", !curPhoto);
       if (pImg) {
         if (curPhoto) {
@@ -4272,7 +4275,10 @@ Content-Type: application/json
         });
       }
       document.getElementById("whiteboardModalBackdrop")?.addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) this.close();
+        const tgt = e.target;
+        if (tgt === e.currentTarget || (tgt && typeof tgt.closest === "function" && !tgt.closest(".go-wb-modal, .wb-modal-card, .studio-wb-pin-floating, #wbKeptRow"))) {
+          this.close();
+        }
       });
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && this.isOpen()) this.close();
