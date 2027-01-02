@@ -6154,7 +6154,7 @@ Content-Type: application/json
     PINS_TS_KEY: "studio_pins_updated_at_v1",
     DAY_MS: 24 * 60 * 60 * 1000,
     WARN_MS: 60 * 60 * 1000,
-    data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 },
+    data: { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 2, updatedAt: 0 },
     keptStickies: [],
     headerPinnedIds: [],
     bubblePinnedIds: [],
@@ -6274,7 +6274,7 @@ Content-Type: application/json
           const cAt = this.parseTs(this.data.createdAt) || now;
           const uAt = this.parseTs(this.data.updatedAt) || cAt;
           const isKeep = Boolean(this.data.keep);
-          const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+          const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 2;
           const expAt = isKeep ? 0 : (legacyExp > now ? legacyExp : now + dur * 3600000);
           const migId = this.genKeptId();
           this.keptStickies.unshift({
@@ -6355,7 +6355,7 @@ Content-Type: application/json
       }
       if (this.activeKeptId && !this.isActivelyEditing() && !this.keptStickies.some(k => k.id === this.activeKeptId)) {
         this.activeKeptId = null;
-        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: 0 };
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 2, updatedAt: 0 };
       }
       if (changed) {
         this.persist(false);
@@ -6657,7 +6657,7 @@ Content-Type: application/json
           this.saveNote(curText, this.data.keep);
         }
       }
-      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 2;
       this.activeKeptId = null;
       this._isDirty = false;
       this._lastInputMs = 0;
@@ -6895,7 +6895,7 @@ Content-Type: application/json
         wf = window.StudioCore.buildFallbackWaveform(clean.slice(-24), bars);
       }
       if (!this.data || typeof this.data !== "object") {
-        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: Date.now() };
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 2, updatedAt: Date.now() };
       }
       this.data.audio = clean;
       this.data.audioDuration = dur;
@@ -6945,13 +6945,13 @@ Content-Type: application/json
       const raw = ta ? String(ta.value || "") : String((this.data && this.data.text) || "");
       const truncated = raw.slice(0, 168);
       if (!this.data || typeof this.data !== "object") {
-        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: Date.now() };
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 2, updatedAt: Date.now() };
       }
       this.data.photo = clean;
       this.data.text = truncated;
       this.data.updatedAt = Date.now();
       if (ta) {
-        ta.maxLength = 28;
+        ta.maxLength = 168;
         ta.value = truncated;
       }
       this._isDirty = true;
@@ -6992,7 +6992,7 @@ Content-Type: application/json
       expiredIds.forEach(id => this.recordTombstone(id));
       this.keptStickies = active;
       if (this.activeKeptId && expiredIds.includes(this.activeKeptId)) {
-        const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+        const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 2;
         this.activeKeptId = null;
         this._isDirty = false;
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: dur, updatedAt: Date.now() };
@@ -7074,15 +7074,30 @@ Content-Type: application/json
       if (wbCard) wbCard.classList.toggle("has-photo", Boolean(curPhoto));
       if (ta) ta.classList.toggle("is-photo-caption", Boolean(curPhoto));
       if (pWrap) pWrap.classList.toggle("hidden", !curPhoto);
+      const pCap = document.getElementById("wbPhotoCaption");
       if (pImg) {
         if (curPhoto) {
           if (pImg.getAttribute("src") !== curPhoto) pImg.src = curPhoto;
+          if (window.StudioCore && typeof window.StudioCore.applyPhotoCropStyle === "function") {
+            window.StudioCore.applyPhotoCropStyle(pImg, this.data && this.data.photoCrop);
+          }
+          if (pCap) {
+            const sumTxt = (this.data && this.data.photoSummary && this.data.photoSummary.trim())
+              ? this.data.photoSummary.trim()
+              : ((this.data && this.data.summary && this.data.summary.trim())
+                ? this.data.summary.trim()
+                : ((window.StudioCore && typeof window.StudioCore.buildLocalStickySummary === "function")
+                  ? window.StudioCore.buildLocalStickySummary(ta ? ta.value : (this.data && this.data.text) || "")
+                  : ""));
+            pCap.textContent = sumTxt;
+          }
         } else {
           pImg.removeAttribute("src");
+          if (pCap) pCap.textContent = "";
         }
       }
       if (typeof this.renderAudioPlayer === "function") this.renderAudioPlayer();
-      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 2;
       if (b2) b2.classList.toggle("is-active", !this.data.keep && dur === 2);
       if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
       if (b24) b24.classList.toggle("is-active", !this.data.keep && dur === 24);
@@ -7130,7 +7145,13 @@ Content-Type: application/json
       const curAudioDur = curAudio ? this.getAudioDuration() : 0;
       const curWave = curAudio ? this.getWaveform() : [];
       const attachMedia = (obj) => {
-        if (curPhoto) obj.photo = curPhoto; else delete obj.photo;
+        if (curPhoto) {
+          obj.photo = curPhoto;
+          if (this.data && this.data.photoCrop) obj.photoCrop = this.data.photoCrop;
+          if (this.data && this.data.photoSummary) obj.photoSummary = this.data.photoSummary;
+        } else {
+          delete obj.photo; delete obj.photoCrop; delete obj.photoSummary;
+        }
         if (curAudio) {
           obj.audio = curAudio;
           obj.audioDuration = curAudioDur;
@@ -7145,7 +7166,7 @@ Content-Type: application/json
       const rawText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "").slice(0, 168);
       const now = Date.now();
       const hasContent = rawText.trim().length > 0 || Boolean(curPhoto) || Boolean(curAudio);
-      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 2;
       const maxKept = (window.StudioCore && (window.StudioCore.MAX_SAVED_STICKIES || window.StudioCore.MAX_KEPT_STICKIES)) || 256;
       if (mode === "keep") {
         if (!hasContent) {
@@ -7254,7 +7275,13 @@ Content-Type: application/json
       const curAudioDur = curAudio ? this.getAudioDuration() : 0;
       const curWave = curAudio ? this.getWaveform() : [];
       const attachMedia = (obj) => {
-        if (curPhoto) obj.photo = curPhoto; else delete obj.photo;
+        if (curPhoto) {
+          obj.photo = curPhoto;
+          if (this.data && this.data.photoCrop) obj.photoCrop = this.data.photoCrop;
+          if (this.data && this.data.photoSummary) obj.photoSummary = this.data.photoSummary;
+        } else {
+          delete obj.photo; delete obj.photoCrop; delete obj.photoSummary;
+        }
         if (curAudio) {
           obj.audio = curAudio;
           obj.audioDuration = curAudioDur;
@@ -7268,7 +7295,7 @@ Content-Type: application/json
       };
       const hasContent = text.trim().length > 0 || Boolean(curPhoto) || Boolean(curAudio);
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
-      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
+      const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 2;
       const maxKept = (window.StudioCore && (window.StudioCore.MAX_SAVED_STICKIES || window.StudioCore.MAX_KEPT_STICKIES)) || 256;
       if (!this.activeKeptId && hasContent && typeof this._resolveMatchingKeptId === "function") {
         const matched = this._resolveMatchingKeptId(text);
@@ -7506,7 +7533,7 @@ Content-Type: application/json
           level = Math.min(1, Math.max(0.07, this._speechPulse * 0.78 + wave));
         }
 
-        // bak122: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
+        // bak123: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
         const SLOTS = (window.StudioCore && window.StudioCore.VOICE_WAVEFORM_BARS) || 24;
         const maxS = (window.StudioCore && window.StudioCore.MAX_VOICE_SECONDS) || 7;
         const startMs = this._recStartedAt || this._dictStartMs || Date.now();
@@ -7784,7 +7811,7 @@ Content-Type: application/json
           let sum = 0;
           for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sum += d * d; }
           const rms = Math.sqrt(sum / buf.length);
-          /* bak122: _recSamples synced from 24-slot L->R canvas progress */
+          /* bak123: _recSamples synced from 24-slot L->R canvas progress */
         }
       }, 180);
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -7991,6 +8018,22 @@ Content-Type: application/json
         } catch (err) {
           this.toastMsg("Could not attach photo.");
         }
+      });
+      document.getElementById("wbPhotoImg")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const src = this.getPhoto();
+        if (!src || !window.StudioCore || typeof window.StudioCore.openPhotoCropModal !== "function") return;
+        window.StudioCore.openPhotoCropModal(src, this.data && this.data.photoCrop, (crop) => {
+          this.data.photoCrop = crop;
+          this.data.updatedAt = Date.now();
+          if (this.activeKeptId) {
+            const item = this.keptStickies.find((k) => k.id === this.activeKeptId);
+            if (item) { item.photoCrop = crop; item.updatedAt = this.data.updatedAt; }
+          }
+          this.persist(true);
+          this.renderKeptRow();
+          this.syncModalUI(false);
+        });
       });
       document.getElementById("wbPhotoRemoveBtn")?.addEventListener("click", (e) => {
         e.stopPropagation();
