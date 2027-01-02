@@ -1,10 +1,10 @@
 {
-  "version": "119",
-  "build": "bak119",
+  "version": "120",
+  "build": "bak120",
   "apps": {
-    "desktop": "bak119",
-    "go": "bak119"
+    "desktop": "bak120",
+    "go": "bak120"
   },
-  "notes": "Fixed voice note saving (audio/duration/waveform preserved across save/timeframe/sync and SpeechRecognition early-end), fixed setTimeframe summary call on Mobile, restored full-width expanding recording bar in Sticky editor, set ticker category/source badges back to Afacad (headlines remain IBM Plex Serif), and updated sync status icon colors to blue (#2D7DD2 good), yellow (#FFB100 updating), and palette grey (disconnected).",
-  "updatedAt": "2027-01-02T06:46:00Z"
+  "notes": "Restored rounded pill track container behind 2h/12h/24h/Keep in Day mode, switched Day-mode active timeframe pill to crisp white (#FFFFFF) with dark ink, and updated Microphone recording bar to expand between Trash and Camera without hiding them (matching Day/Night themes).",
+  "updatedAt": "2027-01-02T06:54:00Z"
 }
