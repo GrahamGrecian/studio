@@ -9825,3 +9825,48 @@ html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .tim
   border-color: rgba(255, 177, 0, 0.28) !important;
   color: #FFB100 !important;
 }
+
+/* ============================================================================
+   bak140 (Desktop STUDIO): Unnumbered slots, big centered '+', Afacad modal headers
+   ============================================================================ */
+.app-shell.peg-workbench-shell .peg-slot-num,
+.app-shell.peg-workbench-shell .slot-swap-trigger {
+  display: none !important;
+}
+.app-shell.peg-workbench-shell .peg-slot-empty[data-open-swap] {
+  min-height: 112px !important;
+  background-color: #000000 !important;
+  background-image: none !important;
+  border: 1px solid rgba(239, 239, 239, 0.12) !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+.app-shell.peg-workbench-shell .peg-slot-empty[data-open-swap]:hover {
+  border-color: rgba(45, 125, 210, 0.5) !important;
+  background-color: rgba(45, 125, 210, 0.06) !important;
+}
+.app-shell.peg-workbench-shell .peg-slot-plus {
+  font-family: "Afacad", sans-serif !important;
+  font-size: 44px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+  color: rgba(239, 239, 239, 0.48) !important;
+  transition: color 0.15s ease, transform 0.15s ease !important;
+  user-select: none !important;
+}
+.app-shell.peg-workbench-shell .peg-slot-empty[data-open-swap]:hover .peg-slot-plus {
+  color: #2D7DD2 !important;
+  transform: scale(1.08) !important;
+}
+.apps-drawer-modal .tool-group-label {
+  font-family: "Afacad", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+}
+.apps-drawer-modal .tool-tile-wrap {
+  padding-right: 10px !important;
+}
