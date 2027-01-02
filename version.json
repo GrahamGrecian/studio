@@ -1,10 +1,10 @@
 {
-  "version": "112",
-  "build": "bak112",
+  "version": "113",
+  "build": "bak113",
   "apps": {
-    "desktop": "bak112",
-    "go": "bak112"
+    "desktop": "bak113",
+    "go": "bak113"
   },
-  "notes": "bak112: Always-square 1:1 photo preview, slim 42px caption field, unclipped top timestamp, and fixed outside-click interaction zone.",
-  "updatedAt": "2027-01-02T06:14:00Z"
+  "notes": "bak113: Typography update \u2014 Afacad for large/display text and IBM Plex Serif for small/body/UI text.",
+  "updatedAt": "2027-01-02T06:21:00Z"
 }
