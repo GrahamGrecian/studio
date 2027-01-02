@@ -34,8 +34,8 @@ const GoTicker = {
     // Google Drive API Auto-Sync (optional; leave blank to use offline Export/Import)
     googleClientId: "811099108044-2s4sj5k0do7csiat8ojuit7ask6okvq1.apps.googleusercontent.com",
     driveFolderName: "STUDIO Sync",
-    driveFolderId: "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ",
-    driveFileId: "1ckmcTCbZCOPHkBWq4UYaCTtL9SP_8n5u",
+    driveFolderId: "",
+    driveFileId: "",
     driveFileName: "prep.json",
     newsFileName: "news.json",
     newsFileId: "1ZYf7vcwxrlzY2gJXpycW-S-HCxoiGFjt",
@@ -381,8 +381,8 @@ const GoTicker = {
                 ${outHtml}
               </div>
               <div class="task-actions">
-                <button type="button" class="mini-icon-btn" data-action="move" title="Move to My Tasks">→ Me</button>
-                <button type="button" class="mini-icon-btn del" data-action="delete" title="Delete" aria-label="Delete task">×</button>
+                <button type="button" class="mini-icon-btn" data-action="move">→ Me</button>
+                <button type="button" class="mini-icon-btn del" data-action="delete" aria-label="Delete task">×</button>
               </div>
             </div>
           </li>`;
@@ -402,8 +402,8 @@ const GoTicker = {
                 <div class="task-text">${escapeHtml(item.title)}</div>
               </div>
               <div class="task-actions">
-                <button type="button" class="mini-icon-btn" data-action="move" title="Move to STUDIO">→ STUDIO</button>
-                <button type="button" class="mini-icon-btn del" data-action="delete" title="Delete" aria-label="Delete task">×</button>
+                <button type="button" class="mini-icon-btn" data-action="move">→ STUDIO</button>
+                <button type="button" class="mini-icon-btn del" data-action="delete" aria-label="Delete task">×</button>
               </div>
             </div>
           </li>`;
@@ -731,7 +731,6 @@ const GoTicker = {
         else if (mode === "error") pill.classList.add("is-error");
         txt.textContent = label;
         const fullLabel = `Google Drive sync: ${label}`;
-        pill.title = fullLabel;
         pill.setAttribute("aria-label", fullLabel);
         const stateKey = `${mode || ""}:${label || ""}`;
         if (!pill.dataset.orbitBound) {
@@ -900,8 +899,9 @@ const GoTicker = {
       return fetch(url, { ...opts, headers });
     },
     async findOrCreateFolder() {
+      if (this.meta && this.meta.folderId) return this.meta.folderId;
       const q = encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and name='${STUDIO_CONFIG.driveFolderName.replace(/'/g, "\'")}' and trashed=false`);
-      const res = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=5`);
+      const res = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime)&pageSize=10`);
       if (res.ok) {
         const data = await res.json();
         if (data.files && data.files[0]) return data.files[0].id;
@@ -1046,8 +1046,32 @@ Content-Type: application/json
       this.lastSyncAttemptMs = Date.now();
       this.setStatus("syncing", "Syncing…", "Pulling & merging prep.json…");
       try {
-        let fileId = this.meta.fileId || STUDIO_CONFIG.driveFileId;
+        let fileId = "";
         let remoteParsed = null;
+
+        // bak127: Always discover the most recently modified prep.json dynamically
+        // so duplicate STUDIO Sync folders never pin devices to different files.
+        const qPrep = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
+        const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${qPrep}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,webViewLink,parents)&pageSize=10`);
+        if (findRes.status === 401) {
+          this.clearToken(false);
+          this.setStatus("error", "Sign in", "Session expired — tap Connect Drive to re-authorize.", "error");
+          return;
+        }
+        if (findRes.ok) {
+          const findData = await findRes.json();
+          if (findData.files && findData.files[0]) {
+            const chosen = findData.files[0];
+            fileId = chosen.id;
+            this.meta.fileId = chosen.id;
+            this.meta.fileUrl = chosen.webViewLink || this.meta.fileUrl;
+            if (Array.isArray(chosen.parents) && chosen.parents[0]) {
+              this.meta.folderId = chosen.parents[0];
+            }
+          }
+        }
+        // Fallback to cached fileId only if search returned nothing
+        if (!fileId && this.meta.fileId) fileId = this.meta.fileId;
 
         if (fileId) {
           const getRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
@@ -1055,30 +1079,12 @@ Content-Type: application/json
             const text = await getRes.text();
             if (text.trim()) remoteParsed = JSON.parse(text);
           } else if (getRes.status === 403 || getRes.status === 404) {
-            // Expected under drive.file if the starter file was created outside this OAuth client
-            fileId = null;
+            fileId = "";
+            this.meta.fileId = "";
           } else if (getRes.status === 401) {
             this.clearToken(false);
             this.setStatus("error", "Sign in", "Session expired — tap Connect Drive to re-authorize.", "error");
             return;
-          }
-        }
-
-        if (!fileId) {
-          // Search for an app-accessible prep.json first
-          const q = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
-          const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,webViewLink)&pageSize=10`);
-          if (findRes.ok) {
-            const findData = await findRes.json();
-            if (findData.files && findData.files[0]) {
-              fileId = findData.files[0].id;
-              this.meta.fileUrl = findData.files[0].webViewLink || this.meta.fileUrl;
-              const pullRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
-              if (pullRes.ok) {
-                const txt = await pullRes.text();
-                if (txt.trim()) remoteParsed = JSON.parse(txt);
-              }
-            }
           }
         }
 
@@ -1242,7 +1248,7 @@ Content-Type: application/json
 
   // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
   const OWNER_ICONS = {
-    assistant: `<img src="./studio-robot.svg?v=126" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
+    assistant: `<img src="./studio-robot.svg?v=127" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
     me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
   };
 
@@ -1258,7 +1264,6 @@ Content-Type: application/json
     if (form) form.dataset.target = activeTarget;
     btn.innerHTML = isAssistant ? OWNER_ICONS.assistant : OWNER_ICONS.me;
     btn.setAttribute("aria-label", isAssistant ? "STUDIO" : "Assign to Me");
-    btn.setAttribute("title", isAssistant ? "STUDIO" : "Me");
     if (inp) {
       inp.placeholder = isAssistant ? "Task for STUDIO..." : "Task for me...";
       inp.setAttribute("aria-label", isAssistant ? "Task for STUDIO" : "Task for me");
@@ -1714,11 +1719,11 @@ Content-Type: application/json
         const safeId = String(f.id || "").replace(/"/g, "&quot;");
         return `<div class="go-drop-row">
           <div class="go-drop-meta">
-            <div class="go-drop-name" title="${safeName}">${safeName}</div>
+            <div class="go-drop-name">${safeName}</div>
             <div class="go-drop-size">${this.formatSize(f.size)}</div>
           </div>
           <button type="button" class="go-drop-dl" data-drop-dl="${safeId}" data-drop-name="${safeName}">Download</button>
-          <button type="button" class="go-drop-rm" data-drop-rm="${safeId}" aria-label="Remove ${safeName}" title="Remove">×</button>
+          <button type="button" class="go-drop-rm" data-drop-rm="${safeId}" aria-label="Remove ${safeName}">×</button>
         </div>`;
       }).join("");
     },
@@ -1821,7 +1826,6 @@ Content-Type: application/json
     const label = `${isDay ? "Day" : "Night"} (${isManual ? "manual" : "auto"}) · Click to switch`;
     mark.classList.toggle("is-day", isDay);
     mark.classList.toggle("is-night", !isDay);
-    mark.title = label;
     mark.setAttribute("aria-label", label);
     mark.setAttribute("aria-pressed", isDay ? "false" : "true");
     mark.innerHTML = isDay ? `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="4.9" y1="4.9" x2="6.7" y2="6.7"></line><line x1="17.3" y1="17.3" x2="19.1" y2="19.1"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="4.9" y1="19.1" x2="6.7" y2="17.3"></line><line x1="17.3" y1="6.7" x2="19.1" y2="4.9"></line></svg>` : `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
@@ -2347,7 +2351,7 @@ Content-Type: application/json
       for (let h = 0; h < 24; h++) {
         hoursHtml += `<div class="tl-hour-row" style="top:${h * 52}px;">
           <div class="tl-hour-label">${this.formatHour(h)}</div>
-          <div class="tl-hour-slot" data-tl-hour="${h}" title="Tap to add block at ${this.formatHour(h)}"></div>
+          <div class="tl-hour-slot" data-tl-hour="${h}"></div>
         </div>`;
       }
 
@@ -2363,7 +2367,7 @@ Content-Type: application/json
         return `<div class="tl-block ${ev.isGcal ? "is-gcal" : "is-studio"}" style="top:${top}px;height:${height}px;left:${leftPct}%;width:calc(${colW}% - 3px);${customStyle}" data-tl-id="${this.esc(ev.id)}">
           <div class="tl-block-title">${this.esc(ev.title)}</div>
           ${height >= 36 ? `<div class="tl-block-time">${this.esc(this.formatTime(ev.startMin))} – ${this.esc(this.formatTime(ev.endMin))}</div>` : ""}
-          <button type="button" class="tl-block-edit" data-tl-edit="${this.esc(ev.id)}" aria-label="Edit block" title="Edit">${GO_PENCIL_SVG}</button>
+          <button type="button" class="tl-block-edit" data-tl-edit="${this.esc(ev.id)}" aria-label="Edit block">${GO_PENCIL_SVG}</button>
         </div>`;
       }).join("");
 
@@ -2387,8 +2391,8 @@ Content-Type: application/json
             <div style="font-size:11px;color:var(--text-dim);">${this.esc(this.formatTime(b.startMin))} – ${this.esc(this.formatTime(b.endMin))} · ${this.esc(pNames[b.phase] || b.phase)}</div>
           </div>
           <div class="go-phase-actions">
-            <button type="button" class="go-icon-btn" data-ph-act="edit" title="Edit" aria-label="Edit">${GO_PENCIL_SVG}</button>
-            <button type="button" class="go-icon-btn is-del" data-ph-act="delete" title="Delete" aria-label="Delete">×</button>
+            <button type="button" class="go-icon-btn" data-ph-act="edit" aria-label="Edit">${GO_PENCIL_SVG}</button>
+            <button type="button" class="go-icon-btn is-del" data-ph-act="delete" aria-label="Delete">×</button>
           </div>
         </div>`).join("");
     },
@@ -2412,7 +2416,7 @@ Content-Type: application/json
               <span class="sched-time-chip">${this.esc(this.formatSprintRangeShort(s.startDate, s.endDate))}</span>
               ${isActive ? `<span class="sched-badge local">Active</span>` : ""}
             </div>
-            <button type="button" class="go-icon-btn is-del" data-sp-act="delete" title="Delete" aria-label="Delete">×</button>
+            <button type="button" class="go-icon-btn is-del" data-sp-act="delete" aria-label="Delete">×</button>
           </div>
         </div>`;
       }).join("");
@@ -3199,7 +3203,6 @@ Content-Type: application/json
         playBtn.querySelector(".studio-wb-icon-play")?.classList.remove("hidden");
         playBtn.querySelector(".studio-wb-icon-pause")?.classList.add("hidden");
         playBtn.setAttribute("aria-label", "Play voice note");
-        playBtn.title = "Play voice note";
       }
       const waveEl = document.getElementById("wbAudioWave");
       if (waveEl) {
@@ -3268,7 +3271,6 @@ Content-Type: application/json
         playBtn.querySelector(".studio-wb-icon-play")?.classList.add("hidden");
         playBtn.querySelector(".studio-wb-icon-pause")?.classList.remove("hidden");
         playBtn.setAttribute("aria-label", "Pause voice note");
-        playBtn.title = "Pause voice note";
       }
       el.addEventListener("timeupdate", () => {
         if (this._audioEl !== el) return;
@@ -3443,8 +3445,7 @@ Content-Type: application/json
       const active = this.hasContent();
       btn.classList.remove("is-filled", "is-warning");
       if (!active) {
-        btn.innerHTML = '<img src="./studio-sticky.svg?v=126" class="studio-sticky-img" width="20" height="20" alt="" aria-hidden="true">';
-        btn.title = "Sticky — tap to jot a note";
+        btn.innerHTML = '<img src="./studio-sticky.svg?v=127" class="studio-sticky-img" width="20" height="20" alt="" aria-hidden="true">';
         btn.setAttribute("aria-label", "Sticky empty. Tap to add a note.");
         return;
       }
@@ -3453,14 +3454,12 @@ Content-Type: application/json
         if (rem > 0 && rem <= this.WARN_MS) {
           btn.textContent = "!";
           btn.classList.add("is-warning");
-          btn.title = `Sticky expiring soon (${this.formatRemaining(rem)})`;
           btn.setAttribute("aria-label", `Sticky expiring soon: ${this.formatRemaining(rem)}`);
           return;
         }
       }
       btn.textContent = "";
       btn.classList.add("is-filled");
-      btn.title = this.data.keep ? "Sticky note (Kept)" : "Sticky note";
       btn.setAttribute("aria-label", this.data.keep ? "Sticky note kept. Tap to view." : "Sticky note active. Tap to view.");
     },
     syncModalUI(allowOverwriteTextarea = false) {
@@ -3543,7 +3542,6 @@ Content-Type: application/json
       if (pinBtn) {
         const isPinned = Boolean(this.activeKeptId && Array.isArray(this.dashboardPinnedIds) && this.dashboardPinnedIds.includes(this.activeKeptId));
         pinBtn.classList.toggle("is-pinned", isPinned);
-        pinBtn.title = isPinned ? "Unpin from dashboard" : "Pin to dashboard (max 3)";
       }
     },
     setTimeframe(mode) {
@@ -3885,7 +3883,6 @@ Content-Type: application/json
       const row = document.getElementById("wbActionRow");
       if (row) row.classList.toggle("is-listening", this._listening);
       mic.setAttribute("aria-label", this._listening ? "Stop recording" : "Record voice note (7s max)");
-      mic.title = this._listening ? "Stop recording" : "Record voice note (7s max)";
       if (!this._listening) {
         const tm = document.getElementById("wbRecTimer");
         if (tm) {
@@ -3944,7 +3941,7 @@ Content-Type: application/json
           level = Math.min(1, Math.max(0.07, this._speechPulse * 0.78 + wave));
         }
 
-        // bak126: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
+        // bak127: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
         const SLOTS = (window.StudioCore && window.StudioCore.VOICE_WAVEFORM_BARS) || 24;
         const maxS = (window.StudioCore && window.StudioCore.MAX_VOICE_SECONDS) || 7;
         const startMs = this._recStartedAt || this._dictStartMs || Date.now();
@@ -4217,7 +4214,7 @@ Content-Type: application/json
           let sum = 0;
           for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sum += d * d; }
           const rms = Math.sqrt(sum / buf.length);
-          /* bak126: _recSamples synced from 24-slot L->R canvas progress */
+          /* bak127: _recSamples synced from 24-slot L->R canvas progress */
         }
       }, 180);
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -4631,7 +4628,7 @@ Content-Type: application/json
       if (await this.pullPrivateFeed()) return true;
       // 2. Fallback to Drive news.json if connected
       if (!driveSync || !driveSync.hasValidToken || !driveSync.hasValidToken()) return false;
-      const folderId = STUDIO_CONFIG.driveFolderId || "1W34mA-Gw1a1m96wTU5gM6vqwXeVvAfJZ";
+      const folderId = (typeof DriveSync !== "undefined" && DriveSync.meta && DriveSync.meta.folderId) || STUDIO_CONFIG.driveFolderId || "";
       const fileName = STUDIO_CONFIG.newsFileName || "news.json";
       let fileId = "";
       try {
@@ -5035,8 +5032,8 @@ Content-Type: application/json
           const rows = g.tasks.map(t => `
             <div class="studio-task-row ${t.done ? "is-done" : ""}" data-go-goal="${escapeHtml(g.id)}" data-go-task="${escapeHtml(t.id)}">
               <input type="checkbox" class="studio-task-check" ${t.done ? "checked" : ""} aria-label="Toggle ${escapeHtml(t.text)}">
-              <span class="studio-task-text" title="Tap to edit">${escapeHtml(t.text)}</span>
-              <button type="button" class="studio-task-del" aria-label="Delete task" title="Delete">&times;</button>
+              <span class="studio-task-text">${escapeHtml(t.text)}</span>
+              <button type="button" class="studio-task-del" aria-label="Delete task">&times;</button>
             </div>`).join("");
           return `
             <div class="studio-tasks-group-card" data-go-goal="${escapeHtml(g.id)}">
