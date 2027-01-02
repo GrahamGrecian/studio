@@ -8386,3 +8386,415 @@ html.desk-swap-cols body .app-shell.peg-workbench-shell #studioMainGrid.studio-m
     grid-row: auto !important;
   }
 }
+
+/* ============================================================================
+   bak132 — Audio, Clip, Sticky & Paired Slot Synergies
+   Strict 7-color palette: #FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF
+   ============================================================================ */
+
+/* Paired synergy connector pill between Slot 1 & Slot 2 */
+.peg-pair-synergy-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: center;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(52, 209, 191, 0.14);
+  border: 1px solid rgba(52, 209, 191, 0.48);
+  font-family: "Afacad", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #34D1BF;
+  letter-spacing: 0.02em;
+}
+html[data-theme="day"] .peg-pair-synergy-bar {
+  color: #070707;
+  background: rgba(52, 209, 191, 0.22);
+}
+.peg-pair-synergy-bar.hidden { display: none !important; }
+.peg-pair-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34D1BF;
+  flex-shrink: 0;
+}
+
+/* Merged Sticky + Clip unified composer */
+#heroAppSlotsCol.is-paired-sticky-clip > #activeWidgetSlot,
+#heroAppSlotsCol.is-paired-sticky-clip > #secondaryWidgetSlot {
+  display: none !important;
+}
+.peg-unified-sticky-clip {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  border-radius: 16px;
+  background: #000000;
+  border: 1px solid rgba(52, 209, 191, 0.50);
+  padding: 14px 16px;
+  min-width: 0;
+}
+html[data-theme="day"] .peg-unified-sticky-clip {
+  background: #FFFFFF;
+  border-color: rgba(52, 209, 191, 0.65);
+}
+.peg-unified-sticky-clip.hidden { display: none !important; }
+.peg-unified-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.peg-unified-badge {
+  font-family: "Afacad", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(52, 209, 191, 0.16);
+  color: #34D1BF;
+}
+html[data-theme="day"] .peg-unified-badge {
+  color: #070707;
+  background: rgba(52, 209, 191, 0.24);
+}
+.peg-unified-ta {
+  width: 100%;
+  min-height: 116px;
+  resize: vertical;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 239, 239, 0.18);
+  background: #070707;
+  color: #EFEFEF;
+  padding: 10px 12px;
+  font-family: "Afacad", sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+}
+html[data-theme="day"] .peg-unified-ta {
+  background: #EFEFEF;
+  color: #070707;
+  border-color: rgba(7, 7, 7, 0.18);
+}
+.peg-unified-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.peg-unified-snips {
+  max-height: 118px;
+  overflow-y: auto;
+}
+
+/* Audio Mixer widget */
+.peg-audio-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.peg-audio-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.peg-audio-status {
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-size: 12px;
+  color: rgba(239, 239, 239, 0.68);
+}
+html[data-theme="day"] .peg-audio-status { color: rgba(7, 7, 7, 0.65); }
+.peg-audio-faders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.peg-fader {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+  font-family: "Afacad", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #EFEFEF;
+}
+html[data-theme="day"] .peg-fader { color: #070707; }
+.peg-fader input[type="range"] {
+  accent-color: #FFB100;
+  cursor: pointer;
+}
+.peg-fader-val {
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-size: 12px;
+  text-align: right;
+  color: rgba(239, 239, 239, 0.72);
+}
+html[data-theme="day"] .peg-fader-val { color: rgba(7, 7, 7, 0.68); }
+.peg-soft-chime-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(52, 209, 191, 0.12);
+  border: 1px solid rgba(52, 209, 191, 0.38);
+}
+.peg-chime-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: "Afacad", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #EFEFEF;
+  cursor: pointer;
+}
+html[data-theme="day"] .peg-chime-toggle { color: #070707; }
+.peg-chime-toggle input[type="checkbox"] { accent-color: #34D1BF; }
+
+/* Clip & Auto Hex Palette widget */
+.peg-clip-widget,
+.peg-sticky-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.peg-clip-input,
+.peg-sticky-ta {
+  width: 100%;
+  resize: vertical;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 239, 239, 0.18);
+  background: #070707;
+  color: #EFEFEF;
+  padding: 8px 10px;
+  font-family: "Afacad", sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+}
+html[data-theme="day"] .peg-clip-input,
+html[data-theme="day"] .peg-sticky-ta {
+  background: #EFEFEF;
+  color: #070707;
+  border-color: rgba(7, 7, 7, 0.18);
+}
+.peg-clip-pal-detect {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 177, 0, 0.36);
+  background: rgba(255, 177, 0, 0.08);
+}
+.peg-hex-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.peg-hex-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 239, 239, 0.22);
+  background: #000000;
+  color: #EFEFEF;
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+html[data-theme="day"] .peg-hex-chip {
+  background: #FFFFFF;
+  color: #070707;
+  border-color: rgba(7, 7, 7, 0.20);
+}
+.peg-hex-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(239, 239, 239, 0.28);
+  flex-shrink: 0;
+}
+.peg-clip-pal-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.peg-pal-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 239, 239, 0.20);
+  background: #000000;
+  color: #EFEFEF;
+  font-family: "Afacad", sans-serif;
+  font-size: 13px;
+}
+html[data-theme="day"] .peg-pal-name-input {
+  background: #FFFFFF;
+  color: #070707;
+  border-color: rgba(7, 7, 7, 0.20);
+}
+.peg-clip-actions,
+.peg-sticky-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.peg-clip-list,
+.peg-saved-pals {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.peg-clip-row,
+.peg-saved-pal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(239, 239, 239, 0.05);
+  border: 1px solid rgba(239, 239, 239, 0.10);
+  font-family: "Afacad", sans-serif;
+  font-size: 13px;
+  color: #EFEFEF;
+}
+html[data-theme="day"] .peg-clip-row,
+html[data-theme="day"] .peg-saved-pal-row {
+  background: rgba(239, 239, 239, 0.72);
+  color: #070707;
+  border-color: rgba(7, 7, 7, 0.12);
+}
+.peg-clip-row-text,
+.peg-saved-pal-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.peg-clip-row-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.peg-saved-pal-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.peg-saved-pal-dots span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(239, 239, 239, 0.22);
+}
+.peg-mini-link {
+  border: none;
+  background: transparent;
+  color: #2D7DD2;
+  font-family: "Afacad", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 1px 4px;
+  cursor: pointer;
+}
+.peg-mini-link.is-active { color: #34D1BF; }
+.peg-sticky-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.peg-dur-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.peg-dur-pill {
+  border: 1px solid rgba(239, 239, 239, 0.20);
+  background: transparent;
+  color: rgba(239, 239, 239, 0.72);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-family: "Afacad", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.peg-dur-pill.active {
+  background: #FFB100;
+  border-color: #FFB100;
+  color: #070707;
+}
+html[data-theme="day"] .peg-dur-pill {
+  border-color: rgba(7, 7, 7, 0.20);
+  color: rgba(7, 7, 7, 0.72);
+}
+.peg-char-count {
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-size: 11.5px;
+  color: rgba(239, 239, 239, 0.62);
+}
+html[data-theme="day"] .peg-char-count { color: rgba(7, 7, 7, 0.62); }
+
+/* Magnetic Rail Palette Swatch Chips (interleaved via display: contents!) */
+.peg-rail-palettes-host {
+  display: contents !important;
+}
+.peg-rail-pal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 12px;
+  background: #070707;
+  border: 1px solid rgba(255, 177, 0, 0.42);
+  padding: 4px 6px 4px 5px;
+  cursor: grab;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.peg-rail-pal-chip:hover {
+  border-color: #FFB100;
+  transform: translateY(-1px);
+}
+html[data-theme="day"] .peg-rail-pal-chip {
+  background: #EFEFEF;
+  border-color: rgba(255, 177, 0, 0.55);
+}
+.peg-rail-pal-load {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  padding: 4px 6px;
+  color: #EFEFEF;
+  font-family: "Afacad", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+html[data-theme="day"] .peg-rail-pal-load { color: #070707; }
+.peg-rail-pal-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.peg-rail-pal-swatches span {
+  width: 11px;
+  height: 15px;
+  border-radius: 3px;
+  border: 1px solid rgba(239, 239, 239, 0.22);
+}
