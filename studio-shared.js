@@ -10,6 +10,9 @@
   const STICKY_MAX_CHARS = 168;
   const STICKY_PHOTO_MAX_CHARS = 28;
   const STICKY_PHOTO_MAX_LEN = 350000;
+  const MAX_VOICE_SECONDS = 7;
+  const VOICE_WAVEFORM_BARS = 24;
+  const STICKY_AUDIO_MAX_LEN = 120000;
 
   function sanitizeStickyPhoto(raw) {
     if (typeof raw !== "string") return "";
@@ -17,6 +20,72 @@
     if (!trimmed.startsWith("data:image/")) return "";
     if (trimmed.length > STICKY_PHOTO_MAX_LEN) return "";
     return trimmed;
+  }
+
+  function sanitizeStickyAudio(raw) {
+    if (typeof raw !== "string") return "";
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith("data:audio/")) return "";
+    if (trimmed.length > STICKY_AUDIO_MAX_LEN) return "";
+    return trimmed;
+  }
+
+  function normalizeStickyWaveform(arr, bars) {
+    const count = Number.isFinite(bars) && bars > 0 ? Math.round(bars) : VOICE_WAVEFORM_BARS;
+    if (!Array.isArray(arr) || !arr.length) return [];
+    const nums = [];
+    for (let i = 0; i < arr.length; i++) {
+      const v = Number(arr[i]);
+      if (Number.isFinite(v)) nums.push(Math.max(0, v));
+    }
+    if (!nums.length) return [];
+    const resampled = [];
+    if (nums.length === count) {
+      for (let i = 0; i < count; i++) resampled.push(nums[i]);
+    } else {
+      for (let i = 0; i < count; i++) {
+        const start = (i * nums.length) / count;
+        const end = ((i + 1) * nums.length) / count;
+        let maxV = 0;
+        const lo = Math.floor(start);
+        const hi = Math.min(nums.length, Math.max(lo + 1, Math.ceil(end)));
+        for (let j = lo; j < hi; j++) {
+          if (nums[j] > maxV) maxV = nums[j];
+        }
+        resampled.push(maxV);
+      }
+    }
+    const peak = Math.max(0.001, ...resampled);
+    return resampled.map((v) => {
+      const scaled = peak > 1.0 ? v / peak : v;
+      return Math.round(Math.min(1.0, Math.max(0.15, scaled)) * 100) / 100;
+    });
+  }
+
+  function buildFallbackWaveform(seed, bars) {
+    const count = Number.isFinite(bars) && bars > 0 ? Math.round(bars) : VOICE_WAVEFORM_BARS;
+    let h = 2166136261 >>> 0;
+    const str = String(seed || "voice");
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      h ^= (i + 1) * 2654435761;
+      h = Math.imul(h, 2246822507) >>> 0;
+      const r = (h % 1000) / 1000;
+      const env = Math.sin(((i + 0.5) / count) * Math.PI);
+      const val = 0.18 + (0.28 + r * 0.48) * (0.45 + 0.55 * env);
+      out.push(Math.round(Math.min(1.0, Math.max(0.15, val)) * 100) / 100);
+    }
+    return out;
+  }
+
+  function formatVoiceDuration(sec) {
+    const n = Number(sec);
+    const clamped = Number.isFinite(n) ? Math.max(0, Math.min(MAX_VOICE_SECONDS, Math.round(n))) : 0;
+    return `0:${String(clamped).padStart(2, "0")}`;
   }
 
   function compressStickyPhoto(file, maxDim, quality) {
@@ -957,9 +1026,15 @@
     if (!raw || typeof raw !== "object") return null;
     const id = String(raw.id || "").trim();
     const photo = sanitizeStickyPhoto(raw.photo || raw.imageData);
+    const audio = sanitizeStickyAudio(raw.audio || raw.audioData);
+    const rawDur = Number(raw.audioDuration);
+    const audioDuration = audio && Number.isFinite(rawDur)
+      ? Math.round(Math.max(0, Math.min(MAX_VOICE_SECONDS, rawDur)) * 10) / 10
+      : 0;
+    const waveform = audio ? normalizeStickyWaveform(raw.waveform, VOICE_WAVEFORM_BARS) : [];
     const maxChars = photo ? STICKY_PHOTO_MAX_CHARS : STICKY_MAX_CHARS;
     const text = clampText(raw.text, maxChars);
-    if (!id || (!text.trim() && !photo)) return null;
+    if (!id || (!text.trim() && !photo && !audio)) return null;
     const createdAt = parseTs(raw.createdAt);
     const updatedAt = parseTs(raw.updatedAt) || createdAt || 0;
     const rawExp = parseTs(raw.expiresAt);
@@ -992,6 +1067,11 @@
       expiresAt,
     };
     if (photo) entry.photo = photo;
+    if (audio) {
+      entry.audio = audio;
+      entry.audioDuration = audioDuration;
+      if (waveform.length) entry.waveform = waveform;
+    }
     if (summary) entry.summary = summary;
     if (sortOrder !== null) entry.sortOrder = sortOrder;
     return entry;
@@ -1037,11 +1117,13 @@
       const tNorm = String(entry.text || "").trim();
       const photo = sanitizeStickyPhoto(entry.photo);
       const pSig = photo ? `${photo.length}:${photo.slice(-24)}` : "";
-      if (!cTs || (!tNorm && !pSig)) {
+      const audio = sanitizeStickyAudio(entry.audio);
+      const aSig = audio ? `${audio.length}:${audio.slice(-24)}` : "";
+      if (!cTs || (!tNorm && !pSig && !aSig)) {
         bySig.set("id:" + entry.id, entry);
         continue;
       }
-      const sig = `${cTs}|${tNorm}|${pSig}`;
+      const sig = `${cTs}|${tNorm}|${pSig}|${aSig}`;
       const prev = bySig.get(sig);
       if (!prev || Number(entry.updatedAt || 0) >= Number(prev.updatedAt || 0)) {
         bySig.set(sig, entry);
@@ -1234,8 +1316,9 @@
       const btn = document.createElement("button");
       const isActive = Boolean(activeId && item.id === activeId);
       const hasPhoto = Boolean(sanitizeStickyPhoto(item.photo));
+      const hasAudio = Boolean(sanitizeStickyAudio(item.audio));
       btn.type = "button";
-      btn.className = "studio-wb-kept-card" + (hasPhoto ? " has-photo" : "") + (isActive ? " is-active" : "") + (isDesktopOnly ? " is-desktop-only" : "") + (opts.isSwapping ? " is-swap-wiggle" : "");
+      btn.className = "studio-wb-kept-card" + (hasPhoto ? " has-photo" : "") + (hasAudio ? " has-audio" : "") + (isActive ? " is-active" : "") + (isDesktopOnly ? " is-desktop-only" : "") + (opts.isSwapping ? " is-swap-wiggle" : "");
       btn.setAttribute("role", "listitem");
       btn.setAttribute("data-kept-id", item.id);
       const stickyRot = computeStickyRotation(item.id, idx);
@@ -1244,7 +1327,7 @@
       btn.setAttribute("aria-pressed", isActive ? "true" : "false");
       const timerLabel = formatStickyTileTimer(item);
       if (timerLabel) btn.setAttribute("data-timed", "true");
-      const labelText = (item.text && item.text.trim()) ? item.text.trim() : (hasPhoto ? "Photo sticky" : "");
+      const labelText = (item.text && item.text.trim()) ? item.text.trim() : (hasPhoto ? "Photo sticky" : (hasAudio ? `Voice sticky (${formatVoiceDuration(item.audioDuration)})` : ""));
       const ariaBase = timerLabel ? `Sticky (${timerLabel} left): ${labelText}` : `Kept sticky: ${labelText}`;
       btn.setAttribute("aria-label", isDesktopOnly ? `Kept sticky (Desktop only): ${labelText}` : ariaBase);
       btn.title = timerLabel ? `${labelText} (${timerLabel} left)` : labelText;
@@ -1256,6 +1339,15 @@
         img.alt = "";
         img.draggable = false;
         btn.appendChild(img);
+      } else if (hasAudio && !(item.text && item.text.trim())) {
+        const vBadge = document.createElement("span");
+        vBadge.className = "studio-wb-kept-voice";
+        vBadge.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/></svg>';
+        const durSpan = document.createElement("span");
+        durSpan.className = "studio-wb-kept-voice-dur";
+        durSpan.textContent = formatVoiceDuration(item.audioDuration);
+        vBadge.appendChild(durSpan);
+        btn.appendChild(vBadge);
       } else {
         const span = document.createElement("span");
         span.className = "studio-wb-kept-preview";
@@ -2200,7 +2292,15 @@
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_PHOTO_MAX_CHARS,
+    STICKY_PHOTO_MAX_LEN,
+    MAX_VOICE_SECONDS,
+    VOICE_WAVEFORM_BARS,
+    STICKY_AUDIO_MAX_LEN,
     sanitizeStickyPhoto,
+    sanitizeStickyAudio,
+    normalizeStickyWaveform,
+    buildFallbackWaveform,
+    formatVoiceDuration,
     compressStickyPhoto,
     STICKY_DEFAULT_HOURS,
     STICKY_ALLOWED_HOURS,
