@@ -1,10 +1,10 @@
 {
-  "version": "120",
-  "build": "bak120",
+  "version": "121",
+  "build": "bak121",
   "apps": {
-    "desktop": "bak120",
-    "go": "bak120"
+    "desktop": "bak121",
+    "go": "bak121"
   },
-  "notes": "Restored rounded pill track container behind 2h/12h/24h/Keep in Day mode, switched Day-mode active timeframe pill to crisp white (#FFFFFF) with dark ink, and updated Microphone recording bar to expand between Trash and Camera without hiding them (matching Day/Night themes).",
-  "updatedAt": "2027-01-02T06:54:00Z"
+  "notes": "Refined expanding Mic recording pill so it overlaps the Trash slot on the left (placing the circular Stop button in Trash position) while keeping the Camera/Photo button completely visible on the right.",
+  "updatedAt": "2027-01-02T06:55:00Z"
 }
