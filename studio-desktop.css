@@ -5457,7 +5457,7 @@
   .btn-primary-action {
     background: #2D7DD2 !important;
     border: 1px solid rgba(45, 125, 210, 0.35) !important;
-    color: #2D7DD2 !important;
+    color: #FFFFFF !important;
     font-weight: 800 !important;
     border-radius: 999px !important;
     box-shadow:
@@ -6804,7 +6804,7 @@ html[data-theme="night"] .desk-tl-add-pill,
 html:not([data-theme="day"]) .btn-accent,
 html:not([data-theme="day"]) .desk-tl-add-pill {
   background: #2D7DD2 !important;
-  color: #2D7DD2 !important;
+  color: #FFFFFF !important;
   border-color: rgba(45, 125, 210, 0.25) !important;
 }
 html[data-theme="night"] .phase-pill,
@@ -9078,6 +9078,8 @@ html[data-theme="day"] .tasks-fs-card,
 html[data-theme="day"] .studio-tasks-card {
   background-color: #070707 !important;
   background-image: linear-gradient(180deg, rgba(239, 239, 239, 0.075) 0%, rgba(239, 239, 239, 0.03) 100%) !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
   color: #EFEFEF !important;
   border-color: rgba(239, 239, 239, 0.14) !important;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
@@ -9485,27 +9487,323 @@ html .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-actions .btn-util:ho
 /* Desktop Day mode: Port Mobile's exact 14px micro-dot placement logic onto
    elevated cards, pill inputs, segmented tracks, and floating corner FABs
    (while solid primary CTAs stay crisp flat color and Night stays pure #000000 AMOLED!) */
+/* ============================================================================
+   bak138 — Dots on Raised Areas ONLY + Flat Recessed Tracks + Single Work/Off Button
+   Strict 7-color palette: #FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF
+   Night mode remains pure flat #000000 AMOLED (zero dots, zero gradients).
+   ============================================================================ */
+
+/* Raised surfaces ONLY keep the 14px micro-dot texture in Desktop Day mode */
 html[data-theme="day"] .topbar.peg-row-1,
 html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock,
 html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot,
 html[data-theme="day"] .app-shell.peg-workbench-shell .peg-magnetic-rail,
 html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection,
 html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection,
-html[data-theme="day"] .app-shell.peg-workbench-shell .segmented,
 html[data-theme="day"] .corner-wb-fab,
 html[data-theme="day"] .corner-theme-fab,
-html[data-theme="day"] .peg-rail-app-chip,
-html[data-theme="day"] .peg-clip-input,
-html[data-theme="day"] .peg-sticky-ta,
-html[data-theme="day"] .peg-unified-ta {
+html[data-theme="day"] .peg-rail-app-chip {
   background-image:
     radial-gradient(rgba(239, 239, 239, 0.048) 0.95px, transparent 0.95px),
     linear-gradient(180deg, rgba(239, 239, 239, 0.05) 0%, rgba(239, 239, 239, 0.015) 100%) !important;
   background-size: 14px 14px, 100% 100% !important;
   background-repeat: repeat, no-repeat !important;
 }
-html[data-theme="day"] .topbar.peg-row-1 #btnOpenAppsDrawer,
-html[data-theme="day"] .app-shell.peg-workbench-shell .peg-open-socket {
+html[data-theme="day"] .topbar.peg-row-1 #btnOpenAppsDrawer {
   background-image: radial-gradient(rgba(239, 239, 239, 0.055) 0.95px, transparent 0.95px) !important;
   background-size: 14px 14px !important;
+}
+
+/* Recessed wells, slider/segmented tracks, tab tracks & inputs -> FLAT solid color (NO dots) */
+html[data-theme="day"] .app-shell.peg-workbench-shell .segmented,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-mode-seg,
+html[data-theme="day"] .app-shell.peg-workbench-shell .timer-presets,
+html[data-theme="day"] .app-shell.peg-workbench-shell .timer-presets.timer-presets-rail,
+html[data-theme="day"] .app-shell.peg-workbench-shell .desk-cal-tabs-v81,
+html[data-theme="day"] .app-shell.peg-workbench-shell .prep-tabs,
+html[data-theme="day"] .app-shell.peg-workbench-shell .filter-tabs,
+html[data-theme="day"] .app-shell.peg-workbench-shell .slot-tabs,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-open-socket,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-slot-empty,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-now-status-box,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-led-well,
+html[data-theme="day"] .app-shell.peg-workbench-shell .timer-display-well,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-clip-input,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-sticky-ta,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-unified-ta,
+html[data-theme="day"] .app-shell.peg-workbench-shell input[type="text"],
+html[data-theme="day"] .app-shell.peg-workbench-shell input[type="search"],
+html[data-theme="day"] .app-shell.peg-workbench-shell input[type="url"],
+html[data-theme="day"] .app-shell.peg-workbench-shell input[type="number"],
+html[data-theme="day"] .app-shell.peg-workbench-shell input[type="range"],
+html[data-theme="day"] .app-shell.peg-workbench-shell textarea,
+html[data-theme="day"] .app-shell.peg-workbench-shell select,
+html[data-theme="day"] .segmented,
+html[data-theme="day"] .timer-presets,
+html[data-theme="day"] .timer-presets.timer-presets-rail,
+html[data-theme="day"] .desk-cal-tabs-v81 {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+
+/* Single calm text-box style Work Day / Off Day toggle button */
+.app-shell.peg-workbench-shell .peg-mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(239, 239, 239, 0.14);
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #EFEFEF;
+  font-family: "Afacad", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, 0.6);
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+.app-shell.peg-workbench-shell .peg-mode-toggle-btn:hover {
+  border-color: rgba(239, 239, 239, 0.28);
+}
+.app-shell.peg-workbench-shell .peg-mode-toggle-btn:focus-visible {
+  outline: 2px solid #2D7DD2;
+  outline-offset: 2px;
+}
+.app-shell.peg-workbench-shell .peg-mode-toggle-btn .peg-mode-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: #34D1BF;
+  flex: 0 0 7px;
+}
+.app-shell.peg-workbench-shell .peg-mode-toggle-btn.is-work {
+  border-color: rgba(255, 177, 0, 0.42);
+  color: #FFB100;
+}
+.app-shell.peg-workbench-shell .peg-mode-toggle-btn.is-work .peg-mode-dot {
+  background-color: #FFB100;
+}
+.app-shell.peg-workbench-shell .peg-mode-toggle-btn.is-off {
+  border-color: rgba(52, 209, 191, 0.34);
+  color: #EFEFEF;
+}
+.app-shell.peg-workbench-shell .peg-mode-toggle-btn.is-off .peg-mode-dot {
+  background-color: #34D1BF;
+}
+
+/* bak138: Force crisp #FFFFFF text on ALL solid #2D7DD2 buttons across app & all modals */
+html .btn-accent,
+html .btn-primary-action,
+html .desk-tl-add-pill,
+html #btnDriveConnect,
+html #btnExportBackup,
+html #btnSavePrivateFeedUrl,
+html #btnAddTaskForAssistant,
+html #timerStartBtn,
+html .modal .btn-accent,
+html .modal .btn-primary-action,
+html .modal-backdrop .btn-accent,
+html .modal-backdrop .btn-primary-action,
+html[data-theme="day"] .btn-accent,
+html[data-theme="day"] .btn-primary-action,
+html[data-theme="day"] .desk-tl-add-pill,
+html[data-theme="night"] .btn-accent,
+html[data-theme="night"] .btn-primary-action,
+html[data-theme="night"] .desk-tl-add-pill {
+  background-color: #2D7DD2 !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+}
+
+/* bak138: Clean stripe-free modal surfaces (Night = flat #070707; Day = clean #070707 + 14px micro-dot on raised shell, zero horizontal stripes) */
+html[data-theme="night"] .modal,
+html[data-theme="night"] .modal-card,
+html[data-theme="night"] .wb-modal-card,
+html[data-theme="night"] .sync-modal-card,
+html[data-theme="night"] .color-popover,
+html[data-theme="night"] .ticker-popover,
+html[data-theme="night"] .bubble-speech,
+html[data-theme="night"] .tasks-fs-card,
+html[data-theme="night"] .studio-tasks-card,
+html:not([data-theme="day"]) .modal,
+html:not([data-theme="day"]) .modal-card,
+html:not([data-theme="day"]) .wb-modal-card,
+html:not([data-theme="day"]) .sync-modal-card,
+html:not([data-theme="day"]) .color-popover,
+html:not([data-theme="day"]) .ticker-popover,
+html:not([data-theme="day"]) .bubble-speech,
+html:not([data-theme="day"]) .tasks-fs-card,
+html:not([data-theme="day"]) .studio-tasks-card {
+  background-color: #070707 !important;
+  background-image: none !important;
+  background-size: auto !important;
+  background-repeat: no-repeat !important;
+}
+html[data-theme="day"] .modal,
+html[data-theme="day"] .modal-card,
+html[data-theme="day"] .wb-modal-card,
+html[data-theme="day"] .sync-modal-card,
+html[data-theme="day"] .color-popover,
+html[data-theme="day"] .ticker-popover,
+html[data-theme="day"] .bubble-speech,
+html[data-theme="day"] .tasks-fs-card,
+html[data-theme="day"] .studio-tasks-card {
+  background-color: #070707 !important;
+  background-image:
+    radial-gradient(rgba(239, 239, 239, 0.048) 0.95px, transparent 0.95px),
+    linear-gradient(180deg, rgba(239, 239, 239, 0.045) 0%, rgba(239, 239, 239, 0.015) 100%) !important;
+  background-size: 14px 14px, 100% 100% !important;
+  background-repeat: repeat, no-repeat !important;
+}
+
+/* Flat solid recessed wells, inputs & tracks inside ALL modals (zero dots/stripes) */
+html .modal input,
+html .modal textarea,
+html .modal select,
+html .modal .segmented,
+html .modal .backup-tabs,
+html .modal .sync-card,
+html .modal .code-block,
+html .modal .modal-foot,
+html[data-theme="day"] .modal input,
+html[data-theme="day"] .modal textarea,
+html[data-theme="day"] .modal select,
+html[data-theme="day"] .modal .segmented {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+
+/* bak138: Apps & Tools modal padding, visible Swap label, and clean solid surface */
+.apps-drawer-modal {
+  padding: 0 !important;
+  overflow: hidden;
+}
+.apps-drawer-modal .modal-head {
+  padding: 16px 20px 12px !important;
+  margin-bottom: 0 !important;
+}
+.apps-drawer-modal .apps-drawer-hint {
+  margin: 0 !important;
+  padding: 0 20px 12px !important;
+}
+.apps-drawer-modal .apps-drawer-shell {
+  padding: 0 20px 20px !important;
+  background: transparent !important;
+  background-image: none !important;
+}
+.apps-drawer-modal .tools-dock-bar {
+  padding: 10px 0 8px !important;
+  margin: 0 !important;
+}
+.apps-drawer-modal .tools-dock-eyebrow {
+  padding-left: 2px !important;
+}
+.apps-drawer-modal .tool-tile-wrap .tool-swap-btn {
+  opacity: 0.9 !important;
+  width: auto !important;
+  padding: 3px 10px !important;
+  margin-left: 2px !important;
+  border-left: 1px solid rgba(239, 239, 239, 0.14) !important;
+  color: rgba(239, 239, 239, 0.88) !important;
+  background: transparent !important;
+  cursor: pointer !important;
+}
+.apps-drawer-modal .tool-tile-wrap .tool-swap-btn:hover {
+  opacity: 1 !important;
+  color: #FFFFFF !important;
+  background: #2D7DD2 !important;
+}
+.apps-drawer-modal .tool-tile-wrap .tool-pin-rail-btn {
+  color: rgba(239, 239, 239, 0.84) !important;
+}
+.apps-drawer-modal .tool-tile-wrap .tool-pin-rail-btn.is-active {
+  color: #FFB100 !important;
+  border-color: rgba(255, 177, 0, 0.45) !important;
+  background: rgba(255, 177, 0, 0.14) !important;
+}
+.apps-drawer-modal .tool-group {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+
+/* bak138: Drag-out from Apps & Tools modal onto Magnetic Rail or Active Slots */
+.apps-drawer-modal .tool-drag-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px 0 7px;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: -1px;
+  color: rgba(239, 239, 239, 0.36);
+  cursor: grab;
+  user-select: none;
+  flex: 0 0 auto;
+}
+.apps-drawer-modal .tool-drag-grip.is-pinned-rail-dot {
+  color: #FFB100;
+}
+.apps-drawer-modal .tool-tile-wrap:hover .tool-drag-grip {
+  color: rgba(239, 239, 239, 0.78);
+}
+.apps-drawer-modal .tool-tile-wrap:active .tool-drag-grip {
+  cursor: grabbing;
+}
+body.is-dragging-from-apps-drawer #appsDrawerModal {
+  opacity: 0.14 !important;
+  pointer-events: none !important;
+  transition: opacity 0.16s ease !important;
+}
+#magneticRailTrack.is-drag-ready {
+  outline: 1.5px dashed rgba(52, 209, 191, 0.55) !important;
+  outline-offset: 4px !important;
+  border-radius: 14px !important;
+}
+#magneticRailTrack.is-drag-over {
+  outline: 2px solid #34D1BF !important;
+  outline-offset: 4px !important;
+  box-shadow: 0 0 0 4px rgba(52, 209, 191, 0.18) !important;
+}
+#activeWidgetSlot.is-drag-ready,
+#secondaryWidgetSlot.is-drag-ready {
+  outline: 1.5px dashed rgba(45, 125, 210, 0.58) !important;
+  outline-offset: 2px !important;
+}
+#activeWidgetSlot.is-drag-over,
+#secondaryWidgetSlot.is-drag-over {
+  outline: 2px solid #2D7DD2 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(45, 125, 210, 0.2) !important;
+}
+
+/* bak138: Ensure timer preset track has zero gradient/dots in Desktop Day */
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+
+/* bak138: Quiet clickable affordance on customizable open-window nudge line */
+.app-shell.peg-workbench-shell #focusNudge.is-customizable {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+.app-shell.peg-workbench-shell #focusNudge.is-customizable:hover {
+  color: #EFEFEF;
+  background-color: rgba(239, 239, 239, 0.05);
+}
+.app-shell.peg-workbench-shell #focusNudge.is-customizable:focus-visible {
+  outline: 2px solid #2D7DD2;
+  outline-offset: 2px;
+}
+
+/* bak138: Keep Magnetic Rail '+ Pin' clear of floating corner theme button */
+.app-shell.peg-workbench-shell .peg-magnetic-rail {
+  padding-right: 68px !important;
 }
