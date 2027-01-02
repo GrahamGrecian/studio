@@ -9807,3 +9807,21 @@ html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .tim
 .app-shell.peg-workbench-shell .peg-magnetic-rail {
   padding-right: 68px !important;
 }
+
+/* bak138 (Desktop STUDIO): My Tasks / Tasks bay (#goalsSection) trends #FFB100 (yellow); Sign Offs stays #2D7DD2 (blue) */
+.app-shell.peg-workbench-shell #goalsSection {
+  border-top: 1px solid rgba(255, 177, 0, 0.48) !important;
+}
+.app-shell.peg-workbench-shell #goalsSection .count-pill,
+.app-shell.peg-workbench-shell #goalsSection .goal-count-pill,
+.app-shell.peg-workbench-shell #goalsSection .studio-tasks-pill {
+  background: rgba(255, 177, 0, 0.16) !important;
+  color: #FFB100 !important;
+  border-color: rgba(255, 177, 0, 0.4) !important;
+}
+.app-shell.peg-workbench-shell #goalsSection .empty-state,
+.app-shell.peg-workbench-shell #goalsSection .goal-empty {
+  background: rgba(255, 177, 0, 0.08) !important;
+  border-color: rgba(255, 177, 0, 0.28) !important;
+  color: #FFB100 !important;
+}
