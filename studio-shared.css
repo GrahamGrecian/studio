@@ -2736,3 +2736,295 @@ html:not([data-theme="day"]) .studio-wb-photo-btn:hover {
   border-color: #FFB100;
   color: #FFB100;
 }
+
+/* bak111: Sticky bottom 3-control bar, floating circular Pin below card, & compact voice player */
+.go-wb-modal-shell,
+.wb-modal-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.go-wb-trash-row,
+.wb-trash-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  flex-wrap: nowrap !important;
+}
+
+/* 1. Trash: 2x1 horizontal rectangle (84x42), exact same height as Mic & Camera */
+.go-wb-trash-btn,
+.wb-trash-btn {
+  flex: 0 0 84px !important;
+  width: 84px !important;
+  height: 42px !important;
+  min-width: 84px !important;
+  max-width: 84px !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
+.go-wb-trash-btn svg,
+.wb-trash-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+.studio-wb-right-tools {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  margin-left: auto !important;
+  flex: 0 0 auto !important;
+}
+
+/* 2. Microphone: 42x42 circle */
+.go-wb-mic-btn,
+.wb-mic-btn {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  box-sizing: border-box !important;
+}
+.go-wb-mic-btn.is-listening,
+.wb-mic-btn.is-listening,
+.go-wb-trash-row.is-listening .go-wb-mic-btn,
+.wb-trash-row.is-listening .wb-mic-btn {
+  width: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  border-radius: 999px !important;
+}
+
+/* 3. Camera / Photo: 42x42 circle all the way on the right, exact same size as Mic */
+.studio-wb-photo-btn {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease, background 0.15s ease !important;
+}
+.studio-wb-photo-btn:active {
+  transform: scale(0.94);
+}
+.studio-wb-photo-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+/* Floating circular Pin button(s) directly below the Sticky card */
+.studio-wb-floating-pin-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+  width: 100%;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.studio-wb-pin-floating {
+  pointer-events: auto;
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease !important;
+}
+.studio-wb-pin-floating svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+.studio-wb-pin-floating:active {
+  transform: scale(0.92);
+}
+html[data-theme="day"] .studio-wb-pin-floating {
+  background: #EFEFEF;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  color: #1f2937;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
+}
+html[data-theme="day"] .studio-wb-pin-floating:hover {
+  border-color: rgba(255, 177, 0, 0.72);
+  color: #070707;
+}
+html[data-theme="day"] .studio-wb-pin-floating.is-pinned {
+  background: #FFB100;
+  border-color: #FFB100;
+  color: #070707;
+  box-shadow: 0 8px 24px rgba(255, 177, 0, 0.42);
+}
+html[data-theme="night"] .studio-wb-pin-floating,
+html:not([data-theme="day"]) .studio-wb-pin-floating {
+  background: #070707;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #EFEFEF;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
+}
+html[data-theme="night"] .studio-wb-pin-floating:hover,
+html:not([data-theme="day"]) .studio-wb-pin-floating:hover {
+  border-color: rgba(255, 177, 0, 0.55);
+  color: #FFB100;
+}
+html[data-theme="night"] .studio-wb-pin-floating.is-pinned,
+html:not([data-theme="day"]) .studio-wb-pin-floating.is-pinned {
+  background: #FFB100;
+  border-color: #FFB100;
+  color: #070707;
+  box-shadow: 0 0 0 1px rgba(255, 177, 0, 0.25), 0 8px 26px rgba(255, 177, 0, 0.36);
+}
+
+/* Compact inline Voice Player inside Sticky editor */
+.studio-wb-audio-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.55);
+}
+.studio-wb-audio-wrap.hidden {
+  display: none !important;
+}
+html[data-theme="night"] .studio-wb-audio-wrap,
+html:not([data-theme="day"]) .studio-wb-audio-wrap {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.studio-wb-audio-play {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: #2D7DD2;
+  color: #EFEFEF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.studio-wb-audio-play:active {
+  transform: scale(0.92);
+}
+html[data-theme="night"] .studio-wb-audio-play,
+html:not([data-theme="day"]) .studio-wb-audio-play {
+  background: #FFB100;
+  color: #070707;
+}
+.studio-wb-audio-play .hidden {
+  display: none !important;
+}
+.studio-wb-audio-wave {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+.studio-wb-audio-bar {
+  flex: 1 1 0;
+  min-width: 2px;
+  max-width: 4px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.24);
+  transition: background-color 0.08s linear;
+}
+html[data-theme="night"] .studio-wb-audio-bar,
+html:not([data-theme="day"]) .studio-wb-audio-bar {
+  background: rgba(239, 239, 239, 0.24);
+}
+.studio-wb-audio-bar.is-played {
+  background: #2D7DD2;
+}
+html[data-theme="night"] .studio-wb-audio-bar.is-played,
+html:not([data-theme="day"]) .studio-wb-audio-bar.is-played {
+  background: #FFB100;
+}
+.studio-wb-audio-dur {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.78;
+  min-width: 28px;
+  text-align: right;
+}
+.studio-wb-audio-remove {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(15, 23, 42, 0.12);
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+html[data-theme="night"] .studio-wb-audio-remove,
+html:not([data-theme="day"]) .studio-wb-audio-remove {
+  background: rgba(255, 255, 255, 0.12);
+  color: #EFEFEF;
+}
+
+/* Subtle voice-only sticky tile badge */
+.studio-wb-kept-voice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  opacity: 0.88;
+}
+.studio-wb-kept-voice-dur {
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
