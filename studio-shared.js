@@ -2339,7 +2339,7 @@
     const text = String(raw.text != null ? raw.text : (raw.title != null ? raw.title : "")).trim();
     if (!id || !text) return null;
   
-  // bak129: Toggle html.is-tab-hidden so CSS animations pause in background tabs
+  // bak130: Toggle html.is-tab-hidden so CSS animations pause in background tabs
   if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
     const _syncTabHidden = () => {
       try { document.documentElement.classList.toggle("is-tab-hidden", Boolean(document.hidden)); } catch {}
