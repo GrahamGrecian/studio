@@ -1,10 +1,10 @@
 {
-  "version": "137",
-  "build": "bak137",
+  "version": "138",
+  "build": "bak138",
   "apps": {
-    "desktop": "bak137",
+    "desktop": "bak138",
     "go": "bak136"
   },
-  "notes": "Desktop STUDIO bak137: Removed duplicate '+ Swap' button in empty slots (body is quietly clickable; single header 'Swap' remains); consolidated secondary button clutter across top rail, hero card, timer, and Sign Offs; ported Mobile's 14px micro-dot placement logic onto Desktop Day cards/tracks/fields/FABs (Night stays flat #000000 AMOLED). Mobile STUDIO Go untouched.",
-  "updatedAt": "2027-01-02T16:30:00Z"
+  "notes": "Desktop STUDIO bak138: Dots on raised areas only (all recessed wells, slider/segmented tracks, timer preset track, and inputs are flat solid color in Day; Night is flat #000000 AMOLED); replaced 2-button Work/Off slider with single Work Day / Off Day toggle button with per-date manual override and Google Calendar work-shift auto-detection; active live Google Calendar events take priority in NOW card; clickable customizable open-window time-bucket nudge prompts (<30m, 30m-2h, 2h-4h, 4h+) synced via prep.json; fixed blank blue-on-blue #2D7DD2 buttons across entire app and modals; removed 14px horizontal modal scanline stripes; removed duplicate Backup modal footer Close button; fixed Apps & Tools modal Close/Cancel buttons (data-close -> data-close-modal), ALL APPS padding, always-visible Swap pills, and replaced per-row Pin buttons with drag-out from modal to Magnetic Rail or Active Slots; added right padding to Magnetic Rail so + Pin clears corner FAB. Mobile STUDIO Go untouched.",
+  "updatedAt": "2027-01-02T16:45:00Z"
 }
