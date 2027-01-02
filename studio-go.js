@@ -349,6 +349,8 @@ const GoTicker = {
       });
       document.getElementById("panelAssistant").classList.toggle("active", activeTab === "assistant");
       document.getElementById("panelMe").classList.toggle("active", activeTab === "me");
+      const meTabLabel = document.querySelector(".go-tab-label-me");
+      if (meTabLabel) meTabLabel.textContent = (activeTab === "me") ? "Quick Tasks" : "My Tasks";
 
       if (STUDIO_CONFIG.features.goalsPreview && state.goals.length > 0) {
         const gp = document.getElementById("goalsPreview");
@@ -410,6 +412,10 @@ const GoTicker = {
 
       document.getElementById("btnClearDoneAssistant").style.display = state.assistantQueue.some(t => t.status === "done") ? "inline-flex" : "none";
       document.getElementById("btnClearDoneMe").style.display = state.userTasks.some(t => t.done) ? "inline-flex" : "none";
+      if (typeof AllTasksModal !== "undefined" && typeof AllTasksModal.updateBadge === "function") {
+        AllTasksModal.updateBadge();
+        if (AllTasksModal.isOpen()) AllTasksModal.render();
+      }
     }
   };
 
@@ -1081,7 +1087,11 @@ Content-Type: application/json
           state.deletedIds = this.mergeDeletedIds(state.deletedIds, remote.deletedIds);
           state.assistantQueue = this.mergeItems(state.assistantQueue, remote.assistantQueue, i => SyncCodec.normalizeAssistantItem(i), state.deletedIds);
           state.userTasks = this.mergeItems(state.userTasks, remote.userTasks, i => SyncCodec.normalizeUserTask(i), state.deletedIds);
-          if (remote.goals && remote.goals.length > 0 && state.goals.length === 0) state.goals = remote.goals;
+          if (Array.isArray(remote.goals) && typeof StudioCore !== "undefined" && typeof StudioCore.mergeGoals === "function") {
+            state.goals = StudioCore.mergeGoals(state.goals, remote.goals, state.deletedIds);
+          } else if (remote.goals && remote.goals.length > 0 && state.goals.length === 0) {
+            state.goals = remote.goals;
+          }
           if (remote.notes && !state.notes) state.notes = remote.notes;
           if (remote.whiteboard && typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.mergeRemote(remote.whiteboard);
@@ -4370,4 +4380,418 @@ Content-Type: application/json
   });
 
   window.__goPtrDebug = ptr;
+
+  /* =====================================================================
+   * AllTasksModal — Mobile Calendar-matched full CRUD across both devices (bak100)
+   * Keeps the home quick-capture tray calm (only state.userTasks).
+   * Syncs two-way with Desktop via prep.json goals[] + userTasks[] + deletedIds.
+   * ===================================================================== */
+  const AllTasksModal = {
+    activeTab: "all", // all | inbox | projects
+
+    isOpen() {
+      const bd = document.getElementById("allTasksModalBackdrop");
+      return Boolean(bd && !bd.classList.contains("hidden"));
+    },
+
+    getInboxGoal() {
+      if (!Array.isArray(state.goals)) state.goals = [];
+      return state.goals.find(g => g && g.id === "goal-quick-inbox") || null;
+    },
+
+    ensureInboxGoal() {
+      let inbox = this.getInboxGoal();
+      if (!inbox) {
+        inbox = {
+          id: "goal-quick-inbox",
+          title: "My Tasks",
+          subtitle: "Quick capture · synced",
+          accent: "#06b6d4",
+          pinnedTaskId: null,
+          updatedAt: new Date().toISOString(),
+          tasks: []
+        };
+        state.goals.unshift(inbox);
+      }
+      return inbox;
+    },
+
+    // Mirror state.userTasks <-> goal-quick-inbox only (never touches Desktop projects!)
+    getMergedInboxTasks() {
+      const map = new Map();
+      const order = [];
+      const inbox = this.getInboxGoal();
+      const addOne = (raw) => {
+        if (!raw || !raw.id) return;
+        const id = String(raw.id);
+        if (DriveSync.isTombstoned({ id, updatedAt: raw.updatedAt }, state.deletedIds)) return;
+        const text = String(raw.title != null ? raw.title : (raw.text != null ? raw.text : "")).trim();
+        if (!text) return;
+        const item = { id, text: text.slice(0, 200), done: Boolean(raw.done), updatedAt: String(raw.updatedAt || "") };
+        const prev = map.get(id);
+        if (!prev) {
+          map.set(id, item);
+          order.push(id);
+        } else if ((Date.parse(item.updatedAt || 0) || 0) >= (Date.parse(prev.updatedAt || 0) || 0)) {
+          map.set(id, item);
+        }
+      };
+      (Array.isArray(state.userTasks) ? state.userTasks : []).forEach(addOne);
+      if (inbox && Array.isArray(inbox.tasks)) inbox.tasks.forEach(addOne);
+      return order.map(id => map.get(id)).filter(Boolean);
+    },
+
+    getDisplayGroups() {
+      const groups = [];
+      const inboxTasks = this.getMergedInboxTasks();
+      const inboxGoal = this.getInboxGoal();
+      groups.push({
+        id: "goal-quick-inbox",
+        title: (inboxGoal && inboxGoal.title) || "My Tasks",
+        isInbox: true,
+        tasks: inboxTasks
+      });
+      (Array.isArray(state.goals) ? state.goals : []).forEach(g => {
+        if (!g || !g.id || g.id === "goal-quick-inbox") return;
+        if (DriveSync.isTombstoned(g, state.deletedIds)) return;
+        const tasks = (Array.isArray(g.tasks) ? g.tasks : []).filter(t => t && t.id && !DriveSync.isTombstoned(t, state.deletedIds));
+        groups.push({
+          id: String(g.id),
+          title: String(g.title || "Untitled Project"),
+          isInbox: false,
+          tasks
+        });
+      });
+      return groups;
+    },
+
+    updateBadge() {
+      const badge = document.getElementById("allTasksBtnCount");
+      if (!badge) return;
+      const groups = this.getDisplayGroups();
+      let openCount = 0;
+      groups.forEach(g => {
+        openCount += (g.tasks || []).filter(t => t && !t.done).length;
+      });
+      badge.textContent = String(openCount);
+    },
+
+    syncGroupSelect() {
+      const sel = document.getElementById("goAllTasksGroupSelect");
+      const newRow = document.getElementById("goAllTasksNewGroupRow");
+      if (!sel) return;
+      const prev = sel.value;
+      const groups = this.getDisplayGroups();
+      sel.innerHTML =
+        groups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.title)}</option>`).join("") +
+        `<option value="__new__">+ New list…</option>`;
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+        sel.value = prev;
+      } else if (this.activeTab === "projects") {
+        const firstProj = groups.find(g => !g.isInbox);
+        sel.value = firstProj ? firstProj.id : "goal-quick-inbox";
+      } else {
+        sel.value = "goal-quick-inbox";
+      }
+      if (newRow) newRow.classList.toggle("hidden", sel.value !== "__new__");
+    },
+
+    setTab(tab) {
+      this.activeTab = (tab === "inbox" || tab === "projects") ? tab : "all";
+      const tabs = document.getElementById("goAllTasksTabs");
+      if (tabs) {
+        tabs.dataset.activeTab = this.activeTab;
+        tabs.querySelectorAll("button[data-go-tasks-tab]").forEach(btn => {
+          const on = btn.dataset.goTasksTab === this.activeTab;
+          btn.classList.toggle("active", on);
+          btn.setAttribute("aria-selected", on ? "true" : "false");
+        });
+      }
+      this.render();
+    },
+
+    persist() {
+      state.updatedAt = new Date().toISOString();
+      Store.save();
+      this.updateBadge();
+      UI.render();
+      if (this.isOpen()) this.render();
+      if (typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+
+    addTask(groupId, text, newGroupTitle) {
+      const cleanText = String(text || "").trim().slice(0, 200);
+      if (!cleanText) return null;
+      const nowIso = new Date().toISOString();
+      const tid = "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+      if (groupId === "__new__") {
+        const gTitle = String(newGroupTitle || "").trim().slice(0, 48);
+        if (!gTitle) return null;
+        if (!Array.isArray(state.goals)) state.goals = [];
+        const newGoal = {
+          id: "goal-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 5),
+          title: gTitle,
+          subtitle: "",
+          accent: "#2563eb",
+          pinnedTaskId: null,
+          updatedAt: nowIso,
+          tasks: [{ id: tid, text: cleanText, done: false, updatedAt: nowIso }]
+        };
+        state.goals.push(newGoal);
+        this.persist();
+        return { groupId: newGoal.id, taskId: tid };
+      }
+      if (!groupId || groupId === "goal-quick-inbox") {
+        state.userTasks.unshift({ id: tid, title: cleanText, done: false, updatedAt: nowIso });
+        const inbox = this.ensureInboxGoal();
+        if (!Array.isArray(inbox.tasks)) inbox.tasks = [];
+        inbox.tasks.unshift({ id: tid, text: cleanText, done: false, updatedAt: nowIso });
+        inbox.updatedAt = nowIso;
+        this.persist();
+        return { groupId: "goal-quick-inbox", taskId: tid };
+      }
+      if (!Array.isArray(state.goals)) state.goals = [];
+      const goal = state.goals.find(g => g && g.id === groupId);
+      if (!goal) return null;
+      if (!Array.isArray(goal.tasks)) goal.tasks = [];
+      goal.tasks.unshift({ id: tid, text: cleanText, done: false, updatedAt: nowIso });
+      goal.updatedAt = nowIso;
+      this.persist();
+      return { groupId: goal.id, taskId: tid };
+    },
+
+    toggleTask(groupId, taskId, done) {
+      const nowIso = new Date().toISOString();
+      if (groupId === "goal-quick-inbox") {
+        const ut = (state.userTasks || []).find(t => t && t.id === taskId);
+        if (ut) { ut.done = Boolean(done); ut.updatedAt = nowIso; }
+        const inbox = this.getInboxGoal();
+        const it = inbox && (inbox.tasks || []).find(t => t && t.id === taskId);
+        if (it) { it.done = Boolean(done); it.updatedAt = nowIso; inbox.updatedAt = nowIso; }
+      } else {
+        const goal = (state.goals || []).find(g => g && g.id === groupId);
+        const gt = goal && (goal.tasks || []).find(t => t && t.id === taskId);
+        if (gt) { gt.done = Boolean(done); gt.updatedAt = nowIso; goal.updatedAt = nowIso; }
+      }
+      this.persist();
+    },
+
+    editTask(groupId, taskId, newText) {
+      const clean = String(newText || "").trim().slice(0, 200);
+      if (!clean) return;
+      const nowIso = new Date().toISOString();
+      if (groupId === "goal-quick-inbox") {
+        const ut = (state.userTasks || []).find(t => t && t.id === taskId);
+        if (ut) { ut.title = clean; ut.updatedAt = nowIso; }
+        const inbox = this.getInboxGoal();
+        const it = inbox && (inbox.tasks || []).find(t => t && t.id === taskId);
+        if (it) { it.text = clean; it.updatedAt = nowIso; inbox.updatedAt = nowIso; }
+      } else {
+        const goal = (state.goals || []).find(g => g && g.id === groupId);
+        const gt = goal && (goal.tasks || []).find(t => t && t.id === taskId);
+        if (gt) { gt.text = clean; gt.updatedAt = nowIso; goal.updatedAt = nowIso; }
+      }
+      this.persist();
+    },
+
+    deleteTask(groupId, taskId) {
+      if (!taskId) return;
+      DriveSync.recordDelete(taskId);
+      const nowIso = new Date().toISOString();
+      if (groupId === "goal-quick-inbox") {
+        state.userTasks = (state.userTasks || []).filter(t => t && t.id !== taskId);
+        const inbox = this.getInboxGoal();
+        if (inbox && Array.isArray(inbox.tasks)) {
+          inbox.tasks = inbox.tasks.filter(t => t && t.id !== taskId);
+          inbox.updatedAt = nowIso;
+        }
+      } else {
+        const goal = (state.goals || []).find(g => g && g.id === groupId);
+        if (goal && Array.isArray(goal.tasks)) {
+          goal.tasks = goal.tasks.filter(t => t && t.id !== taskId);
+          goal.updatedAt = nowIso;
+        }
+      }
+      this.persist();
+    },
+
+    render() {
+      const grid = document.getElementById("goAllTasksGrid");
+      const pill = document.getElementById("goAllTasksProgressPill");
+      if (!grid) return;
+      const groups = this.getDisplayGroups();
+      let total = 0, done = 0;
+      groups.forEach(g => {
+        total += g.tasks.length;
+        done += g.tasks.filter(t => t && t.done).length;
+      });
+      if (pill) pill.textContent = `${done} / ${total} done`;
+
+      const visible = groups.filter(g => {
+        if (this.activeTab === "inbox") return g.isInbox;
+        if (this.activeTab === "projects") return !g.isInbox;
+        return true;
+      });
+
+      if (visible.length === 0) {
+        grid.innerHTML = `<div class="studio-tasks-group-card"><div class="studio-tasks-empty">All done!</div></div>`;
+      } else {
+        grid.innerHTML = visible.map(g => {
+          const gDone = g.tasks.filter(t => t && t.done).length;
+          const rows = g.tasks.map(t => `
+            <div class="studio-task-row ${t.done ? "is-done" : ""}" data-go-goal="${escapeHtml(g.id)}" data-go-task="${escapeHtml(t.id)}">
+              <input type="checkbox" class="studio-task-check" ${t.done ? "checked" : ""} aria-label="Toggle ${escapeHtml(t.text)}">
+              <span class="studio-task-text" title="Tap to edit">${escapeHtml(t.text)}</span>
+              <button type="button" class="studio-task-del" aria-label="Delete task" title="Delete">&times;</button>
+            </div>`).join("");
+          return `
+            <div class="studio-tasks-group-card" data-go-goal="${escapeHtml(g.id)}">
+              <div class="studio-tasks-group-head">
+                <h3 class="studio-tasks-group-title">${escapeHtml(g.title)}</h3>
+                <span class="studio-tasks-group-count">${gDone}/${g.tasks.length}</span>
+              </div>
+              <div class="studio-tasks-list">${rows || '<div class="studio-tasks-empty">All done!</div>'}</div>
+            </div>`;
+        }).join("");
+      }
+      this.syncGroupSelect();
+    },
+
+    open() {
+      const bd = document.getElementById("allTasksModalBackdrop");
+      const composer = document.getElementById("goAllTasksComposer");
+      if (!bd) return;
+      if (composer) composer.classList.add("hidden");
+      this.render();
+      bd.classList.remove("hidden");
+    },
+
+    close() {
+      const bd = document.getElementById("allTasksModalBackdrop");
+      const composer = document.getElementById("goAllTasksComposer");
+      if (bd) bd.classList.add("hidden");
+      if (composer) composer.classList.add("hidden");
+    },
+
+    init() {
+      const openBtn = document.getElementById("btnOpenAllTasks");
+      const closeBtn = document.getElementById("btnCloseAllTasks");
+      const bd = document.getElementById("allTasksModalBackdrop");
+      const tabs = document.getElementById("goAllTasksTabs");
+      const grid = document.getElementById("goAllTasksGrid");
+      const addBar = document.getElementById("btnGoAllTasksAddBar");
+      const composer = document.getElementById("goAllTasksComposer");
+      const newInput = document.getElementById("goAllTasksNewInput");
+      const groupSelect = document.getElementById("goAllTasksGroupSelect");
+      const newGroupRow = document.getElementById("goAllTasksNewGroupRow");
+      const newGroupInput = document.getElementById("goAllTasksNewGroupInput");
+
+      if (openBtn) openBtn.addEventListener("click", () => this.open());
+      if (closeBtn) closeBtn.addEventListener("click", () => this.close());
+      if (bd) bd.addEventListener("click", (e) => { if (e.target === bd) this.close(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && this.isOpen()) {
+          if (composer && !composer.classList.contains("hidden")) composer.classList.add("hidden");
+          else this.close();
+        }
+      });
+
+      if (tabs) {
+        tabs.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-go-tasks-tab]");
+          if (btn) this.setTab(btn.dataset.goTasksTab);
+        });
+      }
+
+      if (addBar && composer) {
+        addBar.addEventListener("click", () => {
+          const opening = composer.classList.contains("hidden");
+          composer.classList.toggle("hidden", !opening);
+          if (opening) {
+            this.syncGroupSelect();
+            if (newInput) newInput.focus();
+          }
+        });
+      }
+
+      if (groupSelect && newGroupRow) {
+        groupSelect.addEventListener("change", () => {
+          const isNew = groupSelect.value === "__new__";
+          newGroupRow.classList.toggle("hidden", !isNew);
+          if (isNew && newGroupInput) newGroupInput.focus();
+        });
+      }
+
+      if (composer) {
+        composer.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const text = newInput ? newInput.value.trim() : "";
+          if (!text) return;
+          const gid = groupSelect ? groupSelect.value : "goal-quick-inbox";
+          const gTitle = newGroupInput ? newGroupInput.value.trim() : "";
+          if (gid === "__new__" && !gTitle) {
+            if (newGroupInput) newGroupInput.focus();
+            return;
+          }
+          this.addTask(gid, text, gTitle);
+          if (newInput) newInput.value = "";
+          if (newGroupInput) newGroupInput.value = "";
+          if (newGroupRow) newGroupRow.classList.add("hidden");
+          composer.classList.add("hidden");
+        });
+      }
+
+      if (grid) {
+        grid.addEventListener("change", (e) => {
+          const chk = e.target.closest(".studio-task-check");
+          if (!chk) return;
+          const row = chk.closest(".studio-task-row");
+          if (!row) return;
+          this.toggleTask(row.dataset.goGoal, row.dataset.goTask, Boolean(chk.checked));
+        });
+
+        grid.addEventListener("click", (e) => {
+          const delBtn = e.target.closest(".studio-task-del");
+          if (delBtn) {
+            const row = delBtn.closest(".studio-task-row");
+            if (row) this.deleteTask(row.dataset.goGoal, row.dataset.goTask);
+            return;
+          }
+          const txt = e.target.closest(".studio-task-text");
+          if (!txt) return;
+          const row = txt.closest(".studio-task-row");
+          if (!row) return;
+          const gid = row.dataset.goGoal;
+          const tid = row.dataset.goTask;
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "studio-task-edit-input";
+          inp.value = txt.textContent || "";
+          inp.maxLength = 200;
+          txt.replaceWith(inp);
+          inp.focus();
+          inp.select();
+          let doneEdit = false;
+          const finish = (commit) => {
+            if (doneEdit) return;
+            doneEdit = true;
+            if (commit && inp.value.trim()) this.editTask(gid, tid, inp.value.trim());
+            else this.render();
+          };
+          inp.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+            else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); finish(false); }
+          });
+          inp.addEventListener("blur", () => finish(true));
+        });
+      }
+
+      this.updateBadge();
+    }
+  };
+  window.AllTasksModal = AllTasksModal;
+  AllTasksModal.init();
+
 })();
