@@ -8798,3 +8798,165 @@ html[data-theme="day"] .peg-rail-pal-load { color: #070707; }
   border-radius: 3px;
   border: 1px solid rgba(239, 239, 239, 0.22);
 }
+
+/* ============================================================================
+   bak132 visual polish (from live screenshot image_804938.png)
+   Strict 7-color palette: #FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF
+   ============================================================================ */
+
+/* 1. Left Slot ordering: ALWAYS 01 on top, synergy pill middle, 02 below! */
+#heroAppSlotsCol > #activeWidgetSlot { order: 1 !important; }
+#heroAppSlotsCol > #pairSynergyBar { order: 2 !important; }
+#heroAppSlotsCol > #secondaryWidgetSlot { order: 3 !important; }
+#heroAppSlotsCol > #unifiedStickyClipPanel { order: 1 !important; }
+
+/* 2. High-contrast #FFFFFF text on blue #2D7DD2 buttons inside Slot 1 & Slot 2 (fixes blank Drop pill!) */
+#heroAppSlotsCol .btn-accent,
+#heroAppSlotsCol .peg-slot2-actions .btn-accent {
+  background: #2D7DD2 !important;
+  border-color: #2D7DD2 !important;
+  color: #FFFFFF !important;
+  font-family: "Afacad", sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  min-width: 72px;
+  opacity: 1 !important;
+}
+#heroAppSlotsCol .btn-accent:hover,
+#heroAppSlotsCol .peg-slot2-actions .btn-accent:hover {
+  background: #2D7DD2 !important;
+  filter: brightness(1.08);
+}
+
+/* 3. Right Hero Clock module — MASSIVE Afacad clock, full-width progress bar & balanced spacing */
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  padding: 26px 32px !important;
+  gap: 18px !important;
+  text-align: center !important;
+}
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-clock-top {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+/* Compact header row sits at top: Date left, Mode toggle + Schedule right */
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-clock-date-wrap {
+  order: -1 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+}
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-live-date {
+  text-align: left !important;
+  font-family: "Afacad", sans-serif !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  color: #2D7DD2 !important;
+}
+/* MASSIVE dominant Afacad peripheral-vision live clock */
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock #liveClock.live-clock.peg-live-clock {
+  width: 100% !important;
+  text-align: center !important;
+  font-family: "Afacad", sans-serif !important;
+  font-size: clamp(5.5rem, 9.5vw, 9.25rem) !important;
+  font-weight: 700 !important;
+  line-height: 0.90 !important;
+  letter-spacing: -0.045em !important;
+  font-variant-numeric: tabular-nums !important;
+  margin: 4px 0 0 !important;
+}
+/* Full-width NOW status box stacked tightly beneath giant clock */
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-now-status-box {
+  width: 100% !important;
+  max-width: none !important;
+  align-self: stretch !important;
+  text-align: left !important;
+  padding: 13px 18px !important;
+}
+/* Full-width smooth continuous 18px pill progress bar (NO tiny stub!) */
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-gauge-wrap {
+  width: 100% !important;
+  max-width: none !important;
+  align-self: stretch !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-gauge-track {
+  width: 100% !important;
+  max-width: none !important;
+  height: 18px !important;
+  border-radius: 999px !important;
+  background: rgba(239, 239, 239, 0.12) !important;
+  overflow: hidden !important;
+}
+html[data-theme="day"] body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-gauge-track {
+  background: rgba(7, 7, 7, 0.10) !important;
+}
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-gauge-fill {
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, #2D7DD2 0%, #34D1BF 55%, #FFB100 100%) !important;
+}
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-gauge-ticks {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  width: 100% !important;
+  gap: 12px !important;
+}
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-gauge-ticks > * {
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+/* Clean centered bottom Next: line */
+html body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-next-row {
+  width: 100% !important;
+  justify-content: center !important;
+  padding-top: 8px !important;
+  border-top: 1px solid rgba(239, 239, 239, 0.08) !important;
+}
+html[data-theme="day"] body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-next-row {
+  border-top-color: rgba(7, 7, 7, 0.08) !important;
+}
+
+/* 4. Top-rail Feed ticker right-edge fade before × close button */
+.news-ticker-bar .ticker-viewport {
+  padding-right: 14px !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000000 16px, #000000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000000 16px, #000000 calc(100% - 28px), transparent 100%);
+}
+
+/* bak132 contrast lock: crisp #FFFFFF text on ALL blue #2D7DD2 accent buttons + crisp Day mode titles/Next line */
+.app-shell.peg-workbench-shell .btn-accent,
+.app-shell.peg-workbench-shell .btn-primary-action,
+.app-shell.peg-workbench-shell #btnAddTaskForAssistant {
+  background: #2D7DD2 !important;
+  border-color: #2D7DD2 !important;
+  color: #FFFFFF !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection .section-title,
+html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection .section-title,
+html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock .peg-next-row,
+html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock .next-up-strip {
+  color: #070707 !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection .section-count,
+html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection .section-count {
+  color: rgba(7, 7, 7, 0.65) !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell #phaseBadgeText {
+  color: #070707 !important;
+}
