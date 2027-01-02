@@ -9176,9 +9176,8 @@ Content-Type: application/json
         nameEl.textContent = "Open slot";
         if (clearBtn) clearBtn.classList.add("hidden");
         slot.classList.add("is-slot-empty");
-        bodyEl.innerHTML = `<div class="peg-slot-empty">
-          <span class="peg-slot-empty-label">Pin or drop a second app</span>
-          <button type="button" class="peg-slot-empty-btn" data-open-swap="2">+ Swap</button>
+        bodyEl.innerHTML = `<div class="peg-slot-empty" data-open-swap="2" role="button" tabindex="0" aria-label="Choose an app for Slot 2">
+          <span class="peg-slot-empty-label">Pin or drop a second app here</span>
         </div>`;
         return;
       }
