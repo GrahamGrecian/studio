@@ -9408,3 +9408,104 @@ html .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar #btnDismissTicker:hover
   color: #EFEFEF !important;
   background: rgba(239, 239, 239, 0.12) !important;
 }
+
+/* ============================================================================
+   bak137 — Consolidated Button Chrome + Mobile 14px Dot Placement (Desktop Day)
+   Night mode stays pure flat #000000 AMOLED (zero dots, zero gradient).
+   Strict 7-color palette: #FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF
+   ============================================================================ */
+
+/* Empty slot body is quietly clickable without a duplicate "+ Swap" button */
+.app-shell.peg-workbench-shell .peg-slot-empty[data-open-swap] {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 86px;
+  border-radius: 12px;
+  padding: 16px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.app-shell.peg-workbench-shell .peg-slot-empty[data-open-swap]:hover {
+  background-color: rgba(239, 239, 239, 0.04);
+}
+
+/* Consolidate secondary Desktop button clutter -> quiet calm ghost controls */
+html .topbar.peg-row-1 #btnDeskArrange,
+html .topbar.peg-row-1 #btnHelpHub,
+html[data-theme="day"] .topbar.peg-row-1 #btnDeskArrange,
+html[data-theme="day"] .topbar.peg-row-1 #btnHelpHub {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: rgba(239, 239, 239, 0.72) !important;
+}
+html .topbar.peg-row-1 #btnDeskArrange:hover,
+html .topbar.peg-row-1 #btnHelpHub:hover,
+html .topbar.peg-row-1 #btnDeskArrange[aria-pressed="true"] {
+  background: rgba(239, 239, 239, 0.08) !important;
+  color: #EFEFEF !important;
+}
+
+/* Right hero Schedule link stays a calm inline text link (no competing pill border) */
+html .app-shell.peg-workbench-shell #btnOpenScheduleQuick,
+html[data-theme="day"] .app-shell.peg-workbench-shell #btnOpenScheduleQuick {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: rgba(239, 239, 239, 0.70) !important;
+  padding: 4px 6px !important;
+}
+html .app-shell.peg-workbench-shell #btnOpenScheduleQuick:hover {
+  color: #2D7DD2 !important;
+}
+
+/* Calm secondary controls inside Active Slots & Sign Offs bay */
+html .app-shell.peg-workbench-shell #prepSection .btn-util:not(#btnAddTaskForAssistant),
+html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection .btn-util:not(#btnAddTaskForAssistant),
+html .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-actions .btn-util,
+html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-actions .btn-util,
+html .app-shell.peg-workbench-shell #heroAppSlotsCol .slot-swap-trigger,
+html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .slot-swap-trigger {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: rgba(239, 239, 239, 0.14) !important;
+  box-shadow: none !important;
+  color: rgba(239, 239, 239, 0.80) !important;
+}
+html .app-shell.peg-workbench-shell #heroAppSlotsCol .slot-swap-trigger:hover,
+html .app-shell.peg-workbench-shell #prepSection .btn-util:not(#btnAddTaskForAssistant):hover,
+html .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-actions .btn-util:hover {
+  background: rgba(239, 239, 239, 0.08) !important;
+  color: #EFEFEF !important;
+}
+
+/* Desktop Day mode: Port Mobile's exact 14px micro-dot placement logic onto
+   elevated cards, pill inputs, segmented tracks, and floating corner FABs
+   (while solid primary CTAs stay crisp flat color and Night stays pure #000000 AMOLED!) */
+html[data-theme="day"] .topbar.peg-row-1,
+html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock,
+html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-magnetic-rail,
+html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection,
+html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection,
+html[data-theme="day"] .app-shell.peg-workbench-shell .segmented,
+html[data-theme="day"] .corner-wb-fab,
+html[data-theme="day"] .corner-theme-fab,
+html[data-theme="day"] .peg-rail-app-chip,
+html[data-theme="day"] .peg-clip-input,
+html[data-theme="day"] .peg-sticky-ta,
+html[data-theme="day"] .peg-unified-ta {
+  background-image:
+    radial-gradient(rgba(239, 239, 239, 0.048) 0.95px, transparent 0.95px),
+    linear-gradient(180deg, rgba(239, 239, 239, 0.05) 0%, rgba(239, 239, 239, 0.015) 100%) !important;
+  background-size: 14px 14px, 100% 100% !important;
+  background-repeat: repeat, no-repeat !important;
+}
+html[data-theme="day"] .topbar.peg-row-1 #btnOpenAppsDrawer,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-open-socket {
+  background-image: radial-gradient(rgba(239, 239, 239, 0.055) 0.95px, transparent 0.95px) !important;
+  background-size: 14px 14px !important;
+}
