@@ -7213,3 +7213,483 @@ html.desk-swap-middle .tools-dock-shell { order: 1 !important; }
   outline: 2px solid #FFB100 !important;
   outline-offset: 2px !important;
 }
+
+/* ==========================================================================
+   bak130 — Exact 5-Row Pegboard Workbench Layout (matches 6336.jpg wireframe)
+   Strict 7-color palette: #FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF
+   ========================================================================== */
+
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.app-shell.peg-workbench-shell {
+  max-width: 1220px !important;
+  margin: 0 auto !important;
+  padding: 20px 22px 96px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+
+/* ROW 1 — Thin Architectural Top Rail */
+.topbar.peg-row-1 {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: 8px 14px !important;
+  min-height: 46px !important;
+  border-radius: 14px !important;
+  background: #000000 !important;
+  border: 1px solid rgba(239, 239, 239, 0.16) !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85) !important;
+  margin: 0 !important;
+}
+html[data-theme="day"] .topbar.peg-row-1 {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(7, 7, 7, 0.14) !important;
+  box-shadow: 0 2px 8px rgba(7, 7, 7, 0.05) !important;
+}
+.peg-rail-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.peg-logo-btn {
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+.peg-logo-btn .header-ring-logo {
+  width: 22px !important;
+  height: 22px !important;
+}
+.peg-brand-name {
+  font-family: "Afacad", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #EFEFEF;
+}
+html[data-theme="day"] .peg-brand-name { color: #070707; }
+.peg-brand-sep { color: rgba(239, 239, 239, 0.35); }
+html[data-theme="day"] .peg-brand-sep { color: rgba(7, 7, 7, 0.3); }
+.peg-phase-mini {
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+  background: transparent !important;
+  border: 1px solid rgba(239, 239, 239, 0.14) !important;
+}
+html[data-theme="day"] .peg-phase-mini {
+  border-color: rgba(7, 7, 7, 0.14) !important;
+}
+
+.peg-rail-ticker.news-ticker-sticky-wrap {
+  position: static !important;
+  top: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-width: 0 !important;
+}
+.peg-rail-ticker .news-ticker-bar {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-height: 28px !important;
+}
+.peg-rail-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.peg-sync-dot-btn.sync-status-pill {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.peg-sync-dot-btn .sync-dot {
+  width: 9px !important;
+  height: 9px !important;
+  margin: 0 !important;
+}
+
+/* ROW 2 — Pinned Stickies & Polaroids + Open Socket (+ Pin) */
+.peg-row-2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+}
+.peg-row-2 .desktop-header-stickies {
+  display: flex !important;
+  flex-shrink: 0 !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+.peg-row-2 .desktop-header-stickies.hidden {
+  display: none !important;
+}
+.peg-open-socket {
+  flex: 1;
+  min-width: 0;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px;
+  border-radius: 14px;
+  background: #000000;
+  border: 1px solid rgba(239, 239, 239, 0.16);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.88);
+}
+html[data-theme="day"] .peg-open-socket {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(7, 7, 7, 0.14);
+  box-shadow: inset 0 1px 4px rgba(7, 7, 7, 0.06);
+}
+.peg-open-socket-label {
+  font-size: 14px;
+  color: rgba(239, 239, 239, 0.62);
+  font-weight: 500;
+}
+html[data-theme="day"] .peg-open-socket-label {
+  color: rgba(7, 7, 7, 0.56);
+}
+.peg-open-socket-pin {
+  background: transparent;
+  border: none;
+  color: #EFEFEF;
+  font-family: "Afacad", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.peg-open-socket-pin:hover {
+  background: rgba(239, 239, 239, 0.08);
+  color: #FFB100;
+}
+html[data-theme="day"] .peg-open-socket-pin {
+  color: #070707;
+}
+html[data-theme="day"] .peg-open-socket-pin:hover {
+  background: rgba(7, 7, 7, 0.06);
+}
+
+/* ROW 3 (Clock Socket + Active Slot) & ROW 5 (Sign Offs + Tasks) inside #studioMainGrid */
+.peg-row-3-clock-host {
+  display: contents !important;
+}
+#studioMainGrid.studio-main-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr) !important;
+  gap: 14px !important;
+  align-items: stretch !important;
+}
+
+/* Row 3 Left: Clock Socket (amber border, oversized Afacad clock, smooth gradient progress bar) */
+.focus-hero-clock.peg-clock-socket {
+  grid-column: 1 !important;
+  order: 1 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+  padding: 18px 20px !important;
+  border-radius: 16px !important;
+  background: #000000 !important;
+  border: 1px solid rgba(255, 177, 0, 0.56) !important;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9) !important;
+  min-width: 0 !important;
+}
+html[data-theme="day"] .focus-hero-clock.peg-clock-socket {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(255, 177, 0, 0.85) !important;
+  box-shadow: 0 2px 10px rgba(7, 7, 7, 0.05) !important;
+}
+.peg-clock-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.peg-live-clock {
+  font-family: "Afacad", sans-serif !important;
+  font-size: clamp(3.2rem, 5.2vw, 4.75rem) !important;
+  font-weight: 700 !important;
+  line-height: 0.95 !important;
+  letter-spacing: -0.02em !important;
+  color: #EFEFEF !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html[data-theme="day"] .peg-live-clock { color: #070707 !important; }
+.peg-clock-date-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.peg-live-date {
+  font-size: 13px !important;
+  color: rgba(239, 239, 239, 0.62) !important;
+  font-weight: 500 !important;
+}
+html[data-theme="day"] .peg-live-date { color: rgba(7, 7, 7, 0.62) !important; }
+.peg-sched-link {
+  background: transparent;
+  border: 1px solid rgba(239, 239, 239, 0.16);
+  border-radius: 999px;
+  color: #EFEFEF;
+  font-family: "Afacad", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+html[data-theme="day"] .peg-sched-link {
+  color: #070707;
+  border-color: rgba(7, 7, 7, 0.16);
+}
+.peg-gauge-track {
+  width: 100%;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(239, 239, 239, 0.12);
+  overflow: hidden;
+  position: relative;
+}
+html[data-theme="day"] .peg-gauge-track {
+  background: rgba(7, 7, 7, 0.09);
+}
+.peg-gauge-fill.clock-cutout-fill {
+  position: relative !important;
+  inset: auto !important;
+  height: 100% !important;
+  border-radius: 999px !important;
+  opacity: 1 !important;
+  background: linear-gradient(90deg, #2D7DD2 0%, #34D1BF 55%, #FFB100 100%) !important;
+  box-shadow: none !important;
+  transition: width 0.55s ease !important;
+}
+.peg-gauge-fill.clock-cutout-fill::after {
+  display: none !important;
+}
+.peg-clock-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.peg-block-name {
+  color: rgba(239, 239, 239, 0.72);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-theme="day"] .peg-block-name { color: rgba(7, 7, 7, 0.72); }
+.peg-block-left {
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-size: 13.5px;
+  color: #EFEFEF;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html[data-theme="day"] .peg-block-left { color: #070707; }
+.peg-clock-meta-hidden {
+  display: none !important;
+}
+
+/* Row 3 Right: Active Slot Socket (blue border) */
+#activeWidgetSlot.active-widget-slot {
+  grid-column: 2 !important;
+  order: 2 !important;
+  border-radius: 16px !important;
+  background: #000000 !important;
+  border: 1px solid rgba(45, 125, 210, 0.58) !important;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9) !important;
+  padding: 16px 18px !important;
+}
+html[data-theme="day"] #activeWidgetSlot.active-widget-slot {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(45, 125, 210, 0.72) !important;
+  box-shadow: 0 2px 10px rgba(7, 7, 7, 0.05) !important;
+}
+.peg-slot-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FFB100;
+  margin-right: 6px;
+}
+
+/* ROW 4 — Full-Width 4-Column Horizontal App Dock Row */
+.tools-dock-shell {
+  grid-column: 1 / -1 !important;
+  order: 3 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.tools-dock-shell .tools-dock-bar {
+  margin-bottom: 8px !important;
+}
+.peg-app-dock-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+.peg-tools-grid.tools-dock-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.peg-add-socket-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  background: #070707;
+  border: 1px dashed rgba(239, 239, 239, 0.24);
+  color: rgba(239, 239, 239, 0.62);
+  font-family: "Afacad", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.peg-add-socket-btn:hover {
+  border-color: #FFB100;
+  color: #FFB100;
+}
+html[data-theme="day"] .peg-add-socket-btn {
+  background: rgba(255, 255, 255, 0.65);
+  border-color: rgba(7, 7, 7, 0.24);
+  color: rgba(7, 7, 7, 0.62);
+}
+
+/* ROW 5 — 2-Column Separate Left & Right Task Menus */
+#prepSection {
+  grid-column: 1 !important;
+  order: 4 !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(239, 239, 239, 0.16) !important;
+  border-top: 1px solid rgba(239, 239, 239, 0.16) !important;
+  background: #000000 !important;
+}
+#goalsSection {
+  grid-column: 2 !important;
+  order: 5 !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(239, 239, 239, 0.16) !important;
+  border-top: 1px solid rgba(239, 239, 239, 0.16) !important;
+  background: #000000 !important;
+}
+html[data-theme="day"] #prepSection,
+html[data-theme="day"] #goalsSection {
+  background: #FFFFFF !important;
+  border-color: rgba(7, 7, 7, 0.14) !important;
+}
+
+/* Arrange swap overrides cleanly inside the 5-row grid */
+html.desk-swap-cols #prepSection { grid-column: 2 !important; order: 5 !important; }
+html.desk-swap-cols #goalsSection { grid-column: 1 !important; order: 4 !important; }
+html.desk-swap-middle #focusHeroClock.peg-clock-socket { grid-column: 2 !important; order: 2 !important; }
+html.desk-swap-middle #activeWidgetSlot.active-widget-slot { grid-column: 1 !important; order: 1 !important; }
+
+/* Strict Afacad sans-serif on sockets, headers, buttons, counts & tasks */
+.peg-workbench-shell,
+.peg-workbench-shell button,
+.peg-workbench-shell .section-title,
+.peg-workbench-shell .section-count,
+.peg-workbench-shell .slot-widget-name,
+.peg-workbench-shell .peg-block-name,
+.peg-workbench-shell .peg-open-socket-label,
+.peg-workbench-shell .tools-dock-eyebrow,
+.peg-workbench-shell .tool-tile,
+.peg-workbench-shell .prep-card,
+.peg-workbench-shell .goal-card,
+.peg-workbench-shell .task-label {
+  font-family: "Afacad", system-ui, -apple-system, sans-serif !important;
+}
+/* Responsive clean stacking below 860px */
+@media (max-width: 860px) {
+  #studioMainGrid.studio-main-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .focus-hero-clock.peg-clock-socket,
+  #activeWidgetSlot.active-widget-slot,
+  #prepSection,
+  #goalsSection {
+    grid-column: 1 !important;
+  }
+  .peg-app-dock-row {
+    grid-template-columns: 1fr !important;
+  }
+  .peg-tools-grid.tools-dock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* bak130 specificity lock: Afacad dominant clock + exact Row 3 side-by-side */
+#studioMainGrid #focusHeroClock #liveClock.peg-live-clock {
+  font-family: "Afacad", system-ui, -apple-system, sans-serif !important;
+  font-size: clamp(3.3rem, 5.4vw, 4.85rem) !important;
+  font-weight: 700 !important;
+  line-height: 0.94 !important;
+  letter-spacing: -0.025em !important;
+}
+#studioMainGrid #focusHeroClock {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+}
+#studioMainGrid #activeWidgetSlot {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+}
+#studioMainGrid .tools-dock-shell {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+}
+#studioMainGrid #prepSection {
+  grid-column: 1 !important;
+  grid-row: 3 !important;
+}
+#studioMainGrid #goalsSection {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+}
+html.desk-swap-middle #studioMainGrid #focusHeroClock { grid-column: 2 !important; }
+html.desk-swap-middle #studioMainGrid #activeWidgetSlot { grid-column: 1 !important; }
+html.desk-swap-cols #studioMainGrid #prepSection { grid-column: 2 !important; }
+html.desk-swap-cols #studioMainGrid #goalsSection { grid-column: 1 !important; }
