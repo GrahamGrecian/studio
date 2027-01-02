@@ -5,6 +5,6 @@
     "desktop": "bak135",
     "go": "bak134"
   },
-  "notes": "Desktop STUDIO bak135: Fixed Feed ticker pill top-right corner clipping & \u00d7 close button spacing; ported Mobile STUDIO Go's exact Night-mode gradient (#070707 -> #000000) and 22px dot texture (rgba(239,239,239,0.075)) verbatim onto Desktop Day mode (Desktop Night remains flat #000000 AMOLED with zero gradient/dots). Mobile STUDIO Go untouched.",
-  "updatedAt": "2027-01-02T16:20:00Z"
+  "notes": "bak135: Fixed Feed ticker pill top-right corner clipping & \u00d7 close spacing; ported Mobile STUDIO Go's exact Night-mode gradient & 22px dot texture verbatim onto Desktop Day mode (Night stays flat #000000 AMOLED); switched Night-mode Polaroid frames (thumbnails + editor modal) from #FFFFFF to dark #070707 with #FFB100 border and #FFB100 IBM Plex Serif chin text (Day stays crisp #FFFFFF).",
+  "updatedAt": "2027-01-02T16:21:00Z"
 }
