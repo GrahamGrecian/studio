@@ -2031,6 +2031,105 @@
     };
   }
 
+  /**
+   * Shared tombstone check & two-way LWW goals/tasks merge engine (bak100).
+   * Preserves all Desktop project goals and tasks, never wipes local tasks
+   * when given legacy summary-only goal objects, and filters tombstoned IDs.
+   */
+  function isTombstoned(item, deletedIds) {
+    if (!item || !item.id || !deletedIds || typeof deletedIds !== "object") return false;
+    const delIso = deletedIds[String(item.id)];
+    if (!delIso) return false;
+    const delTs = Date.parse(delIso) || 0;
+    const itemTs = Date.parse(item.updatedAt || item.createdAt || 0) || 0;
+    return delTs >= itemTs;
+  }
+
+  function normalizeGoalTask(raw, fallbackTs) {
+    if (!raw || typeof raw !== "object") return null;
+    const id = String(raw.id || "").trim();
+    const text = String(raw.text != null ? raw.text : (raw.title != null ? raw.title : "")).trim();
+    if (!id || !text) return null;
+    return {
+      id,
+      text: text.slice(0, 200),
+      done: Boolean(raw.done),
+      updatedAt: String(raw.updatedAt || fallbackTs || new Date().toISOString())
+    };
+  }
+
+  function mergeGoals(localGoals, remoteGoals, deletedIds) {
+    const del = (deletedIds && typeof deletedIds === "object" && !Array.isArray(deletedIds)) ? deletedIds : {};
+    const out = new Map();
+    const order = [];
+
+    function upsertGoal(g, isRemote) {
+      if (!g || typeof g !== "object" || !g.id) return;
+      const gid = String(g.id);
+      if (isTombstoned({ id: gid, updatedAt: g.updatedAt }, del)) return;
+      const hasTasks = Array.isArray(g.tasks);
+      const existing = out.get(gid);
+      if (!existing) {
+        const tasks = hasTasks
+          ? g.tasks.map(t => normalizeGoalTask(t, g.updatedAt)).filter(t => t && !isTombstoned(t, del))
+          : [];
+        out.set(gid, {
+          id: gid,
+          title: String(g.title || "Untitled Module"),
+          subtitle: String(g.subtitle || ""),
+          accent: g.accent ? String(g.accent) : "#2563eb",
+          pinnedTaskId: g.pinnedTaskId || null,
+          updatedAt: String(g.updatedAt || ""),
+          tasks
+        });
+        order.push(gid);
+        return;
+      }
+
+      // Merge goal metadata (prefer newer updatedAt; if remote is summary-only, keep local tasks intact)
+      const exTs = Date.parse(existing.updatedAt || 0) || 0;
+      const inTs = Date.parse(g.updatedAt || 0) || 0;
+      if (isRemote && inTs >= exTs) {
+        if (g.title) existing.title = String(g.title);
+        if (typeof g.subtitle === "string") existing.subtitle = g.subtitle;
+        if (g.accent) existing.accent = String(g.accent);
+        if (g.pinnedTaskId !== undefined) existing.pinnedTaskId = g.pinnedTaskId;
+        existing.updatedAt = String(g.updatedAt || existing.updatedAt || "");
+      }
+
+      if (!hasTasks) return; // Legacy summary-only goal: never wipe local tasks!
+
+      const tMap = new Map();
+      const tOrder = [];
+      (existing.tasks || []).forEach(t => {
+        if (!t || !t.id || isTombstoned(t, del)) return;
+        tMap.set(t.id, t);
+        tOrder.push(t.id);
+      });
+      g.tasks.forEach(rawT => {
+        const nt = normalizeGoalTask(rawT, g.updatedAt);
+        if (!nt || isTombstoned(nt, del)) return;
+        const prev = tMap.get(nt.id);
+        if (!prev) {
+          tMap.set(nt.id, nt);
+          tOrder.push(nt.id);
+        } else {
+          const prevTs = Date.parse(prev.updatedAt || 0) || 0;
+          const nextTs = Date.parse(nt.updatedAt || 0) || 0;
+          if (nextTs >= prevTs) {
+            tMap.set(nt.id, nt);
+          }
+        }
+      });
+      existing.tasks = tOrder.map(id => tMap.get(id)).filter(Boolean);
+    }
+
+    (Array.isArray(localGoals) ? localGoals : []).forEach(g => upsertGoal(g, false));
+    (Array.isArray(remoteGoals) ? remoteGoals : []).forEach(g => upsertGoal(g, true));
+
+    return order.map(id => out.get(id)).filter(g => g && !isTombstoned(g, del));
+  }
+
   global.StudioCore = {
     STICKY_MAX_CHARS,
     STICKY_DEFAULT_HOURS,
@@ -2093,5 +2192,8 @@
     pulseEl,
     flashCopyBtn,
     createSlingshotPtr,
+    isTombstoned,
+    normalizeGoalTask,
+    mergeGoals,
   };
 })(window);
