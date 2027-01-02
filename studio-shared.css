@@ -693,7 +693,6 @@ html[data-theme="day"] .studio-wb-kept-card.is-active::before {
   font-weight: 500;
   line-height: 1.35;
   transform-origin: center center;
-  will-change: transform, opacity, border-radius, box-shadow;
   background: linear-gradient(180deg, #070707 0%, #000000 100%);
   color: #FFB100;
   border: 2px solid #FFB100;
@@ -1156,7 +1155,6 @@ html[data-theme="day"] .studio-wb-under-text {
   z-index: 2;
   transform-origin: center top;
   opacity: 1;
-  will-change: transform, box-shadow;
 }
 @media (prefers-reduced-motion: reduce) {
   .studio-wb-under-sheet {
@@ -1796,7 +1794,6 @@ html:not([data-theme="day"]) .studio-date-today-jump {
 .studio-wb-kept-card.is-swap-wiggle {
   animation: studioStickySwapPulse 1.8s ease-in-out infinite;
   cursor: pointer !important;
-  will-change: transform, box-shadow;
 }
 html[data-theme="night"] .studio-wb-kept-card.is-swap-wiggle,
 html:not([data-theme="day"]) .studio-wb-kept-card.is-swap-wiggle {
@@ -2052,7 +2049,6 @@ body.theme-night .studio-copy-flash {
   box-shadow:
     0 2px 6px rgba(45, 125, 210, 0.35),
     0 0 0 transparent;
-  will-change: width, height, opacity;
 }
 html[data-theme="night"] .studio-ptr-bar,
 body.theme-night .studio-ptr-bar {
@@ -4285,4 +4281,11 @@ html:not([data-theme="day"]) #desktopWhiteboardBtn .studio-sticky-img {
   opacity: 1 !important;
   visibility: visible !important;
   filter: brightness(0) invert(1) !important;
+}
+
+/* bak127: Pause continuous animations when browser tab is hidden to save CPU/RAM */
+html.is-tab-hidden *,
+html.is-tab-hidden *::before,
+html.is-tab-hidden *::after {
+  animation-play-state: paused !important;
 }
