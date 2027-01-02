@@ -2076,22 +2076,22 @@ body.theme-night .studio-ptr-bar {
   pointer-events: none;
   opacity: var(--ptr-ball-opacity, 0);
   transform: translate3d(-50%, calc(var(--ptr-ball-y, 10px) - 50%), 0) scale(var(--ptr-ball-scale, 0.72));
-  background: var(--pal-blue, #2D7DD2);
-  box-shadow: none;
+  background: radial-gradient(circle, #2D7DD2 55%, rgba(45, 125, 210, 0.45) 80%, rgba(45, 125, 210, 0) 100%);
+  box-shadow: 0 0 6px 1px rgba(45, 125, 210, 0.30);
   transition: box-shadow 0.14s ease;
   will-change: transform, opacity;
 }
 .studio-ptr-overlay.is-armed .studio-ptr-ball {
-  box-shadow: none;
+  box-shadow: 0 0 6px 1px rgba(45, 125, 210, 0.30);
 }
 html[data-theme="night"] .studio-ptr-ball,
 body.theme-night .studio-ptr-ball {
-  background: var(--pal-blue, #2D7DD2);
-  box-shadow: none;
+  background: radial-gradient(circle, #2D7DD2 55%, rgba(45, 125, 210, 0.45) 80%, rgba(45, 125, 210, 0) 100%);
+  box-shadow: 0 0 6px 1px rgba(45, 125, 210, 0.30);
 }
 html[data-theme="night"] .studio-ptr-overlay.is-armed .studio-ptr-ball,
 body.theme-night .studio-ptr-overlay.is-armed .studio-ptr-ball {
-  box-shadow: none;
+  box-shadow: 0 0 6px 1px rgba(45, 125, 210, 0.30);
 }
 @keyframes studioPtrBallLaunch {
   0% {
