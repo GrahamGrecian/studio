@@ -8,11 +8,124 @@
   "use strict";
 
   const STICKY_MAX_CHARS = 168;
-  const STICKY_PHOTO_MAX_CHARS = 28;
+  const STICKY_PHOTO_MAX_CHARS = 168;
   const STICKY_PHOTO_MAX_LEN = 350000;
   const MAX_VOICE_SECONDS = 7;
   const VOICE_WAVEFORM_BARS = 24;
   const STICKY_AUDIO_MAX_LEN = 120000;
+
+
+  function normalizePhotoCrop(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const x = Number(raw.x);
+    const y = Number(raw.y);
+    const zoom = Number(raw.zoom);
+    return {
+      x: Number.isFinite(x) ? Math.max(0, Math.min(100, Math.round(x * 10) / 10)) : 50,
+      y: Number.isFinite(y) ? Math.max(0, Math.min(100, Math.round(y * 10) / 10)) : 50,
+      zoom: Number.isFinite(zoom) ? Math.max(1, Math.min(3, Math.round(zoom * 100) / 100)) : 1,
+    };
+  }
+
+  function applyPhotoCropStyle(imgEl, crop) {
+    if (!imgEl || !imgEl.style) return;
+    const c = normalizePhotoCrop(crop) || { x: 50, y: 50, zoom: 1 };
+    imgEl.style.objectFit = "cover";
+    imgEl.style.objectPosition = `${c.x}% ${c.y}%`;
+    imgEl.style.transformOrigin = `${c.x}% ${c.y}%`;
+    imgEl.style.transform = c.zoom > 1.001 ? `scale(${c.zoom})` : "";
+  }
+
+  function openPhotoCropModal(photoSrc, initialCrop, onDone) {
+    if (!photoSrc || typeof document === "undefined") return;
+    const existing = document.getElementById("studioPhotoCropBackdrop");
+    if (existing) existing.remove();
+    const state = normalizePhotoCrop(initialCrop) || { x: 50, y: 50, zoom: 1 };
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "studioPhotoCropBackdrop";
+    backdrop.className = "studio-crop-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+    backdrop.setAttribute("aria-label", "Crop and resize photo");
+
+    backdrop.innerHTML =
+      '<div class="studio-crop-card">' +
+      '  <div class="studio-crop-head">' +
+      '    <span class="studio-crop-title">Adjust photo (4:3)</span>' +
+      '    <button type="button" class="studio-crop-close" aria-label="Cancel">&times;</button>' +
+      '  </div>' +
+      '  <div class="studio-crop-stage" id="studioCropStage">' +
+      '    <img class="studio-crop-img" id="studioCropImg" alt="Crop preview" draggable="false">' +
+      '  </div>' +
+      '  <div class="studio-crop-controls">' +
+      '    <label class="studio-crop-zoom-label" for="studioCropZoom">Zoom <span id="studioCropZoomVal">1.0×</span></label>' +
+      '    <input type="range" id="studioCropZoom" class="studio-crop-slider" min="1" max="3" step="0.05" value="1">' +
+      '  </div>' +
+      '  <div class="studio-crop-actions">' +
+      '    <button type="button" class="studio-crop-btn is-secondary" id="studioCropReset">Reset</button>' +
+      '    <button type="button" class="studio-crop-btn is-primary" id="studioCropDone">Done</button>' +
+      '  </div>' +
+      '</div>';
+
+    document.body.appendChild(backdrop);
+    const stage = backdrop.querySelector("#studioCropStage");
+    const img = backdrop.querySelector("#studioCropImg");
+    const slider = backdrop.querySelector("#studioCropZoom");
+    const zoomVal = backdrop.querySelector("#studioCropZoomVal");
+    img.src = photoSrc;
+    slider.value = String(state.zoom);
+
+    const sync = () => {
+      applyPhotoCropStyle(img, state);
+      if (zoomVal) zoomVal.textContent = `${state.zoom.toFixed(1)}×`;
+    };
+    sync();
+
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    const onDown = (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      try { stage.setPointerCapture(e.pointerId); } catch {}
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const rect = stage.getBoundingClientRect();
+      const dx = (e.clientX - lastX) / Math.max(80, rect.width);
+      const dy = (e.clientY - lastY) / Math.max(60, rect.height);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      const factor = 110 / Math.max(1, state.zoom * 0.7);
+      state.x = Math.max(0, Math.min(100, Math.round((state.x - dx * factor) * 10) / 10));
+      state.y = Math.max(0, Math.min(100, Math.round((state.y - dy * factor) * 10) / 10));
+      sync();
+    };
+    const onUp = () => { dragging = false; };
+    stage.addEventListener("pointerdown", onDown);
+    stage.addEventListener("pointermove", onMove);
+    stage.addEventListener("pointerup", onUp);
+    stage.addEventListener("pointercancel", onUp);
+
+    slider.addEventListener("input", () => {
+      state.zoom = Math.max(1, Math.min(3, Number(slider.value) || 1));
+      sync();
+    });
+    const close = () => backdrop.remove();
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) close(); });
+    backdrop.querySelector(".studio-crop-close")?.addEventListener("click", close);
+    backdrop.querySelector("#studioCropReset")?.addEventListener("click", () => {
+      state.x = 50; state.y = 50; state.zoom = 1;
+      slider.value = "1";
+      sync();
+    });
+    backdrop.querySelector("#studioCropDone")?.addEventListener("click", () => {
+      if (typeof onDone === "function") onDone({ x: state.x, y: state.y, zoom: state.zoom });
+      close();
+    });
+  }
 
   function sanitizeStickyPhoto(raw) {
     if (typeof raw !== "string") return "";
@@ -128,7 +241,7 @@
       reader.readAsDataURL(file);
     });
   }
-  const STICKY_DEFAULT_HOURS = 24;
+  const STICKY_DEFAULT_HOURS = 2;
   const STICKY_ALLOWED_HOURS = [2, 12, 24];
   const UPDATE_GUARD_KEY = "studio_reloaded_for_version_v1";
 
@@ -1066,7 +1179,15 @@
       durationHours,
       expiresAt,
     };
-    if (photo) entry.photo = photo;
+    if (photo) {
+      entry.photo = photo;
+      const crop = normalizePhotoCrop(raw.photoCrop);
+      if (crop) entry.photoCrop = crop;
+      const pSum = (typeof raw.photoSummary === "string" && raw.photoSummary.trim())
+        ? raw.photoSummary.replace(/\s+/g, " ").trim().slice(0, 40)
+        : "";
+      if (pSum) entry.photoSummary = pSum;
+    }
     if (audio) {
       entry.audio = audio;
       entry.audioDuration = audioDuration;
@@ -1333,12 +1454,23 @@
       btn.title = timerLabel ? `${labelText} (${timerLabel} left)` : labelText;
 
       if (hasPhoto) {
+        const frame = document.createElement("span");
+        frame.className = "studio-wb-kept-polaroid-imgwrap";
         const img = document.createElement("img");
         img.className = "studio-wb-kept-photo";
         img.src = sanitizeStickyPhoto(item.photo);
         img.alt = "";
         img.draggable = false;
-        btn.appendChild(img);
+        applyPhotoCropStyle(img, item.photoCrop);
+        frame.appendChild(img);
+        btn.appendChild(frame);
+        const capText = (item.photoSummary && item.photoSummary.trim())
+          ? item.photoSummary.trim()
+          : ((item.summary && item.summary.trim()) ? item.summary.trim() : buildLocalStickySummary(item.text || ""));
+        const cap = document.createElement("span");
+        cap.className = "studio-wb-kept-polaroid-cap";
+        cap.textContent = capText;
+        btn.appendChild(cap);
       } else if (hasAudio && !(item.text && item.text.trim())) {
         const vBadge = document.createElement("span");
         vBadge.className = "studio-wb-kept-voice";
@@ -2297,6 +2429,9 @@
     VOICE_WAVEFORM_BARS,
     STICKY_AUDIO_MAX_LEN,
     sanitizeStickyPhoto,
+    normalizePhotoCrop,
+    applyPhotoCropStyle,
+    openPhotoCropModal,
     sanitizeStickyAudio,
     normalizeStickyWaveform,
     buildFallbackWaveform,
