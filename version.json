@@ -1,10 +1,10 @@
 {
-  "version": "124",
-  "build": "bak124",
+  "version": "125",
+  "build": "bak125",
   "apps": {
-    "desktop": "bak124",
-    "go": "bak124"
+    "desktop": "bak125",
+    "go": "bak125"
   },
-  "notes": "Added standalone redesignable studio-sticky.svg icon for the Sticky note button across both STUDIO Go and STUDIO Desktop, building on bak123 (Polaroids + serif summary + 4:3 crop/resize modal, 2h default timeframe, borderless sync dot).",
-  "updatedAt": "2027-01-02T07:11:00Z"
+  "notes": "Fixed Mobile #listTabsSwitch STUDIO active pill flush-left alignment and centered labels, fixed Night-mode --text-dim (#070707 -> rgba(239,239,239,0.62)) restoring visibility for placeholders, Calendar hour labels, recurring subtitles, edit/delete icons, done tasks, and made studio-sticky.svg bright white in Night mode.",
+  "updatedAt": "2027-01-02T07:15:00Z"
 }
