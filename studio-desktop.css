@@ -20,7 +20,7 @@
     --border-strong: rgba(255, 255, 255, 0.13);
     --text: #EFEFEF;
     --text-muted: #EFEFEF;
-    --text-dim: #070707;
+    --text-dim: rgba(239, 239, 239, 0.62);
 
     --accent: #2D7DD2;
     --accent-bright: #2D7DD2;
@@ -6612,7 +6612,7 @@ html:not([data-theme="day"]) {
   --border-strong: rgba(255, 255, 255, 0.11);
   --text: #2D7DD2;
   --text-muted: #EFEFEF;
-  --text-dim: #070707;
+  --text-dim: rgba(239, 239, 239, 0.62);
   --accent: #2D7DD2;
   --accent-bright: #2D7DD2;
   --amber: #FFB100;
