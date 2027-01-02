@@ -1,10 +1,10 @@
 {
-  "version": "139",
-  "build": "bak139",
+  "version": "140",
+  "build": "bak140",
   "apps": {
-    "desktop": "bak138",
+    "desktop": "bak140",
     "go": "bak139"
   },
-  "notes": "Mobile STUDIO Go bak139: Fixed #listTabsSwitch panels so only the active tab's panel renders at ALL viewport widths including 700px+ landscape (Robot -> STUDIO only, Quick Tasks -> MY TASKS only, All Tasks -> ALL TASKS only), full-width comfortable layout with zero peeking inactive panels and bottom clearance for corner FABs. Preserved Afacad headers, white/black Polaroids, and yellow #FFB100 MY TASKS trend. Desktop STUDIO untouched at bak138.",
-  "updatedAt": "2027-01-02T17:03:00Z"
+  "notes": "Desktop STUDIO bak140: Removed slot numbers (01/02) and Swap buttons from slots and Apps & Tools modal; empty slots now show a big clean centered '+' inside a flat #000000 well; removed 'Swap into Slot' pill and Slot 1/2 tabs from Apps & Tools header; clicking any app row loads it directly into the clicked slot (or first empty slot when opened from top rail); kept drag-out onto Magnetic Rail or any slot with grip handles; switched Apps & Tools category headers to Afacad. Mobile STUDIO Go untouched at bak139.",
+  "updatedAt": "2027-01-02T17:06:00Z"
 }
