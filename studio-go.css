@@ -4892,3 +4892,185 @@ body {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
+
+/* ── bak100: Smooth morphing tab bar (STUDIO circle + Quick Tasks + All Tasks) ── */
+#listTabsSwitch.go-tabs-morph {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  position: relative;
+  overflow: hidden;
+  height: 46px;
+  min-height: 46px;
+}
+#listTabsSwitch.go-tabs-morph .tabs-slider {
+  display: none !important;
+}
+#listTabsSwitch.go-tabs-morph .go-tab-studio,
+#listTabsSwitch.go-tabs-morph .go-tab-me,
+#listTabsSwitch.go-tabs-morph .go-tab-all-tasks {
+  height: 38px;
+  min-height: 38px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 12px;
+  transition:
+    flex 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    min-width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    margin 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+#listTabsSwitch.go-tabs-morph .go-tab-label {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, margin 0.2s ease;
+}
+
+/* State A: STUDIO tab active -> clean 2-tab bar (STUDIO | My Tasks), All Tasks hidden */
+#listTabsSwitch.go-tabs-morph[data-active-tab="assistant"] .go-tab-studio {
+  flex: 1 1 50%;
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(37, 99, 235, 0.20);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+#listTabsSwitch.go-tabs-morph[data-active-tab="assistant"] .go-tab-studio .go-tab-label-studio {
+  max-width: 90px;
+  opacity: 1;
+}
+#listTabsSwitch.go-tabs-morph[data-active-tab="assistant"] .go-tab-me {
+  flex: 1 1 50%;
+  background: transparent;
+  color: #64748b;
+}
+#listTabsSwitch.go-tabs-morph[data-active-tab="assistant"] .go-tab-all-tasks {
+  flex: 0 0 0px;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  padding: 0;
+  margin: 0 0 0 -6px;
+  border-width: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* State B: My Tasks active -> STUDIO collapses into 38px circle, label becomes Quick Tasks, All Tasks slides in */
+#listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-studio {
+  flex: 0 0 38px;
+  width: 38px;
+  min-width: 38px;
+  max-width: 38px;
+  padding: 0;
+  gap: 0;
+  background: rgba(15, 23, 42, 0.05);
+  color: #475569;
+  border-color: rgba(15, 23, 42, 0.10);
+}
+#listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-studio .go-tab-label-studio {
+  max-width: 0;
+  opacity: 0;
+  margin: 0;
+}
+#listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-studio .count-pill {
+  margin: 0;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-me {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: #ffffff;
+  color: #0f172a;
+  border-color: rgba(245, 158, 11, 0.34);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  padding: 0 11px;
+}
+#listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-all-tasks {
+  flex: 0 0 auto;
+  min-width: 96px;
+  max-width: 140px;
+  padding: 0 11px;
+  opacity: 1;
+  pointer-events: auto;
+  background: rgba(37, 99, 235, 0.09);
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.22);
+}
+#listTabsSwitch.go-tabs-morph .go-tab-all-tasks:active,
+#listTabsSwitch.go-tabs-morph .go-tab-studio:active,
+#listTabsSwitch.go-tabs-morph .go-tab-me:active {
+  transform: scale(0.96);
+}
+#listTabsSwitch.go-tabs-morph .go-tab-all-count {
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+  border-color: rgba(37, 99, 235, 0.22);
+}
+
+/* Night AMOLED theme */
+html[data-theme="night"] #listTabsSwitch.go-tabs-morph[data-active-tab="assistant"] .go-tab-studio {
+  background: #11131a;
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.38);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.10);
+}
+html[data-theme="night"] #listTabsSwitch.go-tabs-morph[data-active-tab="assistant"] .go-tab-me {
+  color: #94a3b8;
+}
+html[data-theme="night"] #listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-studio {
+  background: #06070a;
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+html[data-theme="night"] #listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-me {
+  background: #11131a;
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.42);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.10);
+}
+html[data-theme="night"] #listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-all-tasks {
+  background: #06070a;
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+html[data-theme="night"] #listTabsSwitch.go-tabs-morph .go-tab-all-count {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.28);
+}
+
+@media (max-width: 390px) {
+  #listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-me,
+  #listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-all-tasks {
+    font-size: 12px;
+    padding: 0 9px;
+    gap: 5px;
+  }
+  #listTabsSwitch.go-tabs-morph[data-active-tab="me"] .go-tab-all-tasks {
+    min-width: 84px;
+  }
+}
