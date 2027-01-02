@@ -1,10 +1,10 @@
 {
-  "version": "115",
-  "build": "bak115",
+  "version": "116",
+  "build": "bak116",
   "apps": {
-    "desktop": "bak115",
-    "go": "bak115"
+    "desktop": "bak116",
+    "go": "bak116"
   },
-  "notes": "bak115: Restored Night #070707->#000000 gradient + dot grid, flipped font roles (Afacad majority, IBM Plex Serif ticker & timestamps), swapped Day Sticky yellow shades, unclipped top timestamp.",
-  "updatedAt": "2027-01-02T06:32:00Z"
+  "notes": "bak116: Reverted Day-mode Sticky yellow shades back to bak114 (#FFB100 outer card/tiles, soft pastel yellow inner caption/trash); kept all bak115 Night dots, fonts, and unclipped timestamp.",
+  "updatedAt": "2027-01-02T06:40:00Z"
 }
