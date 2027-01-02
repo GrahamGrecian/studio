@@ -6200,7 +6200,7 @@ Content-Type: application/json
       const photo = (window.StudioCore && typeof window.StudioCore.sanitizeStickyPhoto === "function")
         ? window.StudioCore.sanitizeStickyPhoto(p.photo || p.imageData)
         : (typeof p.photo === "string" && p.photo.startsWith("data:image/") ? p.photo : "");
-      const maxChars = photo ? 28 : 168;
+      const maxChars = 168;
       const out = {
         text: typeof p.text === "string" ? p.text.slice(0, maxChars) : "",
         createdAt,
@@ -6749,7 +6749,7 @@ Content-Type: application/json
       return Boolean(this.getPhoto());
     },
     getMaxChars() {
-      return this.hasPhoto() ? 28 : 168;
+      return 168;
     },
     hasContent() {
       return Boolean(this.hasText() || this.hasPhoto() || this.hasAudio());
@@ -6943,7 +6943,7 @@ Content-Type: application/json
       if (!clean) return;
       const ta = document.getElementById("wbTextarea");
       const raw = ta ? String(ta.value || "") : String((this.data && this.data.text) || "");
-      const truncated = raw.slice(0, 28);
+      const truncated = raw.slice(0, 168);
       if (!this.data || typeof this.data !== "object") {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: Date.now() };
       }
@@ -7060,7 +7060,7 @@ Content-Type: application/json
       const b24 = document.getElementById("wbMode24h");
       const bKeep = document.getElementById("wbModeKeep");
       const curPhoto = this.getPhoto();
-      const maxChars = curPhoto ? 28 : 168;
+      const maxChars = 168;
       if (ta && ta.maxLength !== maxChars) ta.maxLength = maxChars;
       const canWriteTa = Boolean(ta && (allowOverwriteTextarea || !this.isActivelyEditing()));
       if (canWriteTa && ta.value !== this.data.text) ta.value = this.data.text;
@@ -7142,7 +7142,7 @@ Content-Type: application/json
         }
         return obj;
       };
-      const rawText = ta ? String(ta.value || "").slice(0, curPhoto ? 28 : 168) : String(this.data.text || "").slice(0, curPhoto ? 28 : 168);
+      const rawText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "").slice(0, 168);
       const now = Date.now();
       const hasContent = rawText.trim().length > 0 || Boolean(curPhoto) || Boolean(curAudio);
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
@@ -7247,7 +7247,7 @@ Content-Type: application/json
       const curPhoto = photoArg !== undefined
         ? ((window.StudioCore && typeof window.StudioCore.sanitizeStickyPhoto === "function") ? window.StudioCore.sanitizeStickyPhoto(photoArg) : String(photoArg || ""))
         : this.getPhoto();
-      const maxChars = curPhoto ? 28 : 168;
+      const maxChars = 168;
       const text = String(rawText || "").slice(0, maxChars);
       const now = Date.now();
       const curAudio = this.getAudio();
@@ -7472,6 +7472,7 @@ Content-Type: application/json
       const session = ++this._waveSession;
       const BAR_MAX = 64;
       this._waveBuf = new Array(BAR_MAX).fill(0.08);
+      this._recSlotLevels = new Array((window.StudioCore && window.StudioCore.VOICE_WAVEFORM_BARS) || 24).fill(0);
       this._waveFrame = 0;
       this._speechPulse = 0.14;
       this._speechActive = false;
@@ -7505,10 +7506,22 @@ Content-Type: application/json
           level = Math.min(1, Math.max(0.07, this._speechPulse * 0.78 + wave));
         }
 
-        if (this._waveFrame % 2 === 0 && this._waveBuf) {
-          this._waveBuf.shift();
-          this._waveBuf.push(level);
+        // bak122: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
+        const SLOTS = (window.StudioCore && window.StudioCore.VOICE_WAVEFORM_BARS) || 24;
+        const maxS = (window.StudioCore && window.StudioCore.MAX_VOICE_SECONDS) || 7;
+        const startMs = this._recStartedAt || this._dictStartMs || Date.now();
+        const elapsed = Math.max(0, Date.now() - startMs);
+        const progress = Math.min(1, elapsed / (maxS * 1000));
+        const activeIdx = Math.min(SLOTS - 1, Math.floor(progress * SLOTS));
+        if (!Array.isArray(this._recSlotLevels) || this._recSlotLevels.length !== SLOTS) {
+          this._recSlotLevels = new Array(SLOTS).fill(0);
         }
+        const prevSlot = this._recSlotLevels[activeIdx] || 0;
+        this._recSlotLevels[activeIdx] = Math.max(prevSlot, Math.min(1, Math.max(0.16, level)));
+        for (let k = 0; k < activeIdx; k++) {
+          if (!this._recSlotLevels[k]) this._recSlotLevels[k] = 0.16;
+        }
+        this._recSamples = this._recSlotLevels.slice(0, activeIdx + 1).map((v) => v || 0.16);
 
         const canvas = document.getElementById("wbWaveCanvas");
         if (canvas) {
@@ -7528,43 +7541,51 @@ Content-Type: application/json
               const h = rect.height;
               ctx.clearRect(0, 0, w, h);
 
-              const isDay = document.documentElement.getAttribute("data-theme") === "day";
-              const barColor = isDay ? "#070707" : "#FFB100";
-              const padX = 14;
-              const usableW = Math.max(10, w - padX * 2);
-              const step = 6;
-              const barW = 3;
-              const count = Math.max(8, Math.min(BAR_MAX, Math.floor(usableW / step)));
-              const startX = (w - (count - 1) * step - barW) / 2;
-              const maxBarH = Math.max(12, h - 14);
-              const minBarH = 4;
+              const isDay = document.documentElement.getAttribute("data-theme") !== "night";
+              const dotColor = isDay ? "rgba(7, 7, 7, 0.22)" : "rgba(239, 239, 239, 0.24)";
+              const padX = 4;
+              const usableW = Math.max(24, w - padX * 2);
+              const step = usableW / Math.max(1, SLOTS - 1);
+              const barW = Math.max(2, Math.min(3.5, step * 0.48));
+              const dotR = Math.max(1.5, Math.min(2.1, barW * 0.65));
+              const maxBarH = Math.max(12, h - 4);
+              const minBarH = 5;
               const cy = h / 2;
-              const buf = this._waveBuf || [];
-              const offset = Math.max(0, buf.length - count);
 
-              ctx.fillStyle = barColor;
-              if (!isDay) {
-                ctx.shadowColor = "rgba(255, 177, 0, 0.55)";
-                ctx.shadowBlur = 5;
-              } else {
-                ctx.shadowBlur = 0;
-              }
-
-              for (let i = 0; i < count; i++) {
-                const amp = buf[offset + i] !== undefined ? buf[offset + i] : 0.08;
-                const bh = minBarH + (maxBarH - minBarH) * amp;
-                const x = startX + i * step;
-                const y = cy - bh / 2;
-                const r = barW / 2;
-                if (typeof ctx.roundRect === "function") {
-                  ctx.beginPath();
-                  ctx.roundRect(x, y, barW, bh, r);
-                  ctx.fill();
+              for (let i = 0; i < SLOTS; i++) {
+                const cx = padX + i * step;
+                if (i <= activeIdx) {
+                  const amp = this._recSlotLevels[i] || 0.16;
+                  const bh = Math.max(minBarH, Math.min(maxBarH, Math.round(amp * maxBarH)));
+                  const x = cx - barW / 2;
+                  const y = cy - bh / 2;
+                  const r = barW / 2;
+                  ctx.fillStyle = "#FFB100";
+                  if (typeof ctx.roundRect === "function") {
+                    ctx.beginPath();
+                    ctx.roundRect(x, y, barW, bh, r);
+                    ctx.fill();
+                  } else {
+                    ctx.beginPath();
+                    ctx.moveTo(x + r, y);
+                    ctx.lineTo(x + barW - r, y);
+                    ctx.quadraticCurveTo(x + barW, y, x + barW, y + r);
+                    ctx.lineTo(x + barW, y + bh - r);
+                    ctx.quadraticCurveTo(x + barW, y + bh, x + barW - r, y + bh);
+                    ctx.lineTo(x + r, y + bh);
+                    ctx.quadraticCurveTo(x, y + bh, x, y + bh - r);
+                    ctx.lineTo(x, y + r);
+                    ctx.quadraticCurveTo(x, y, x + r, y);
+                    ctx.closePath();
+                    ctx.fill();
+                  }
                 } else {
-                  ctx.fillRect(x, y, barW, bh);
+                  ctx.fillStyle = dotColor;
+                  ctx.beginPath();
+                  ctx.arc(cx, cy, dotR, 0, Math.PI * 2);
+                  ctx.fill();
                 }
               }
-              ctx.shadowBlur = 0;
             }
           }
         }
@@ -7763,7 +7784,7 @@ Content-Type: application/json
           let sum = 0;
           for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sum += d * d; }
           const rms = Math.sqrt(sum / buf.length);
-          this._recSamples.push(Math.min(1.0, Math.max(0.15, rms * 3.8)));
+          /* bak122: _recSamples synced from 24-slot L->R canvas progress */
         }
       }, 180);
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
