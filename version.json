@@ -1,10 +1,10 @@
 {
-  "version": "132",
-  "build": "bak132",
+  "version": "133",
+  "build": "bak133",
   "apps": {
-    "desktop": "bak132",
-    "go": "bak132"
+    "desktop": "bak133",
+    "go": "bak133"
   },
-  "notes": "Desktop STUDIO bak132: added Audio (zero-stream Web Audio 3-channel mixer), Clip (clipboard + auto hex palette builder with rail pinning & Turn-into-Sticky), and Sticky (dockable composer) plus 2 paired slot synergies \u2014 Audio+Timer reveals Soft Chime on timer completion, and Sticky+Clip merge into one taller unified composer. Mobile STUDIO Go untouched.",
-  "updatedAt": "2027-01-02T08:23:00Z"
+  "notes": "Desktop STUDIO bak133: restored true AMOLED #000000 Night mode backdrop with recessed #000000 sockets and raised #070707 cards, and restored soft #2D7DD2-tinted #EFEFEF drafting-board Day mode with crisp floating #FFFFFF cards (zero flat white wall, zero off-palette hexes). All bak132 features preserved; Mobile STUDIO Go untouched.",
+  "updatedAt": "2027-01-02T08:27:00Z"
 }
