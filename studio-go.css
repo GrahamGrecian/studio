@@ -5249,3 +5249,50 @@ html[data-theme="night"] .go-ticker-bar {
 .studio-ptr-bar {
   background: linear-gradient(90deg, transparent 0%, rgba(45, 125, 210, 0.85) 28%, #2D7DD2 50%, rgba(45, 125, 210, 0.85) 72%, transparent 100%) !important;
 }
+
+/* ── bak109: Inline All Tasks panel inside home screen task tray ── */
+#panelAllTasks.go-all-tasks-inline-panel {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+}
+#panelAllTasks.go-all-tasks-inline-panel.active {
+  display: flex;
+}
+#panelAllTasks .go-inline-all-head {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+#panelAllTasks .go-inline-all-tabs {
+  flex: 0 0 auto;
+  height: 36px;
+  min-height: 36px;
+}
+#panelAllTasks .go-inline-all-tabs button {
+  font-size: 12px;
+  padding: 0 8px;
+}
+#panelAllTasks .go-inline-all-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+#panelAllTasks .studio-tasks-grid {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+#panelAllTasks .studio-tasks-composer {
+  flex: 0 0 auto;
+}
+#panelAllTasks .go-inline-all-add {
+  flex: 0 0 auto;
+  height: 38px;
+  min-height: 38px;
+  font-size: 13px;
+}
