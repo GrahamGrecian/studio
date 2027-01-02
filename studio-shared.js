@@ -1911,6 +1911,19 @@
       _feedModalState.activeTag = btn.dataset.feedFilterTag || "ALL";
       renderFeedModalList();
     });
+    backdrop.querySelector("#studioFeedList")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-feed-save-idx]");
+      if (!btn || btn.disabled) return;
+      const idx = Number(btn.dataset.feedSaveIdx);
+      const item = (_feedModalState.items || [])[idx];
+      if (!item || typeof _feedModalState.onSave !== "function") return;
+      const ok = _feedModalState.onSave(item);
+      if (ok !== false) {
+        btn.textContent = "Saved ✓";
+        btn.classList.add("is-saved");
+        btn.disabled = true;
+      }
+    });
     if (!_feedModalState.keyBound) {
       _feedModalState.keyBound = true;
       document.addEventListener("keydown", (e) => {
@@ -1986,6 +1999,11 @@
         ? `<a class="studio-feed-item-title is-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(text)}</a>`
         : `<div class="studio-feed-item-title">${escapeHtml(text)}</div>`;
 
+      const isSaved = (typeof _feedModalState.isSaved === "function") ? Boolean(_feedModalState.isSaved(h)) : false;
+      const saveBtnHtml = (typeof _feedModalState.onSave === "function")
+        ? `<button type="button" class="studio-feed-save-btn${isSaved ? " is-saved" : ""}" data-feed-save-idx="${allItems.indexOf(h)}" ${isSaved ? "disabled" : ""}>${isSaved ? "Saved ✓" : "Save to My Tasks"}</button>`
+        : "";
+
       return `<article class="studio-feed-item" role="listitem">
         <div class="studio-feed-item-top">
           <span class="studio-feed-tag ${escapeHtml(tagCls)}">${escapeHtml(tag)}</span>
@@ -1993,18 +2011,25 @@
         </div>
         ${headlineHtml}
         ${showDetail ? `<p class="studio-feed-item-detail">${escapeHtml(detail)}</p>` : ""}
+        ${saveBtnHtml ? `<div class="studio-feed-item-actions">${saveBtnHtml}</div>` : ""}
       </article>`;
     }).join("");
   }
 
-  function openFeedModal(headlines) {
+  function openFeedModal(headlines, opts) {
     const clean = (Array.isArray(headlines) ? headlines : [])
       .filter((h) => h && (h.text || h.title));
     _feedModalState.items = clean;
     _feedModalState.activeTag = "ALL";
+    _feedModalState.onSave = (opts && typeof opts.onSave === "function") ? opts.onSave : _feedModalState.defaultOnSave || null;
+    _feedModalState.isSaved = (opts && typeof opts.isSaved === "function") ? opts.isSaved : _feedModalState.defaultIsSaved || null;
     const backdrop = ensureFeedModalDom();
     renderFeedModalList();
     backdrop.classList.remove("hidden");
+  }
+  function setFeedSaveHandlers(handlers) {
+    _feedModalState.defaultOnSave = (handlers && typeof handlers.onSave === "function") ? handlers.onSave : null;
+    _feedModalState.defaultIsSaved = (handlers && typeof handlers.isSaved === "function") ? handlers.isSaved : null;
   }
 
   function closeFeedModal() {
@@ -2499,6 +2524,7 @@
     getLastThemeWaveOrigin,
     deriveFeedSource,
     openFeedModal,
+    setFeedSaveHandlers,
     closeFeedModal,
     isFeedModalOpen,
     pulseEl,
