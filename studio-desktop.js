@@ -836,9 +836,47 @@ const DesktopTicker = {
       const remStr = remMins >= 60 ? `${Math.floor(remMins / 60)}h ${remMins % 60}m left` : `${remMins}m left`;
       if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
       if (leftEl) leftEl.textContent = remStr;
+      // bak129: Drive 20-segment Machined LED block gauge
+      const ledGauge = document.getElementById("clockLedGauge");
+      if (ledGauge) {
+        const lit = Math.max(1, Math.min(20, Math.round((pct / 100) * 20)));
+        const segs = ledGauge.children;
+        for (let i = 0; i < segs.length; i++) {
+          const s = segs[i];
+          if (i < lit) {
+            s.className = i < 7 ? "led-seg is-blue" : (i < 13 ? "led-seg is-teal" : "led-seg is-amber");
+          } else {
+            s.className = "led-seg";
+          }
+        }
+      }
+      const fmtTick = (m) => {
+        const hr24 = Math.floor(m / 60) % 24;
+        const mn = Math.floor(m % 60);
+        const ap = hr24 >= 12 ? "PM" : "AM";
+        const hr12 = hr24 % 12 || 12;
+        return mn === 0 ? `${hr12} ${ap}` : `${hr12}:${String(mn).padStart(2, "0")} ${ap}`;
+      };
+      const ls = document.getElementById("clockLedStart");
+      const lc = document.getElementById("clockLedStatus");
+      const le = document.getElementById("clockLedEnd");
+      if (ls) ls.textContent = fmtTick(active.start);
+      if (lc) lc.textContent = `${Math.round(pct)}% · ${remStr}`;
+      if (le) le.textContent = fmtTick(active.end);
     } else {
       if (fillEl) fillEl.style.width = "0%";
       if (leftEl) leftEl.textContent = "";
+      const ledGauge = document.getElementById("clockLedGauge");
+      if (ledGauge) {
+        const segs = ledGauge.children;
+        for (let i = 0; i < segs.length; i++) segs[i].className = "led-seg";
+      }
+      const ls = document.getElementById("clockLedStart");
+      const lc = document.getElementById("clockLedStatus");
+      const le = document.getElementById("clockLedEnd");
+      if (ls) ls.textContent = "--";
+      if (lc) lc.textContent = "Open window";
+      if (le) le.textContent = "--";
     }
 
     const activeSprint = state.schedule.phaseOverride === "auto" ? getActiveCustomSprint(now) : null;
@@ -4680,6 +4718,7 @@ Content-Type: application/json
         pinnedStickies: (typeof PinnedStickies !== "undefined" && PinnedStickies.getPayload()) || [],
         privateFeedUrl: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrl === "function") ? NewsTicker.getPrivateFeedUrl() : "",
         privateFeedUrlUpdatedAt: (typeof NewsTicker !== "undefined" && typeof NewsTicker.getPrivateFeedUrlUpdatedAt === "function") ? NewsTicker.getPrivateFeedUrlUpdatedAt() : "",
+        deskLayout: (typeof DeskLayout !== "undefined" && typeof DeskLayout.getPayload === "function") ? DeskLayout.getPayload() : undefined,
         deletedIds: this.pruneDeletedIds(state.deletedIds)
       };
     },
@@ -4696,7 +4735,7 @@ Content-Type: application/json
       try {
         let fileId = "";
         let remoteParsed = null;
-        // bak128: Always discover the most recently modified prep.json dynamically
+        // bak129: Always discover the most recently modified prep.json dynamically
         // so duplicate STUDIO Sync folders never pin devices to different files.
         const qPrep = encodeURIComponent(`name='${STUDIO_CONFIG.driveFileName.replace(/'/g, "\'")}' and trashed=false`);
         const findRes = await this.driveFetch(`https://www.googleapis.com/drive/v3/files?q=${qPrep}&orderBy=modifiedTime%20desc&fields=files(id,name,modifiedTime,webViewLink,parents)&pageSize=10`);
@@ -4769,6 +4808,9 @@ Content-Type: application/json
           }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.pinnedStickies) && typeof PinnedStickies !== "undefined") {
             PinnedStickies.mergeRemote(remoteParsed.pinnedStickies, state.deletedIds);
+          }
+          if (!Array.isArray(remoteParsed) && remoteParsed.deskLayout && typeof DeskLayout !== "undefined" && typeof DeskLayout.mergeRemote === "function") {
+            DeskLayout.mergeRemote(remoteParsed.deskLayout);
           }
           if (typeof WhiteboardSheet !== "undefined") {
             WhiteboardSheet.renderButton();
@@ -7032,7 +7074,7 @@ Content-Type: application/json
       btn.classList.remove("is-filled", "is-warning");
       let isWarning = false;
       if (!active) {
-        btn.innerHTML = '<img src="./studio-sticky.svg?v=128" class="studio-sticky-img" width="20" height="20" alt="" aria-hidden="true">';
+        btn.innerHTML = '<img src="./studio-sticky.svg?v=129" class="studio-sticky-img" width="20" height="20" alt="" aria-hidden="true">';
         btn.setAttribute("aria-label", "Sticky empty. Click to add a note.");
       } else if (!this.data.keep && this.data.expiresAt > 0 && (this.data.expiresAt - Date.now()) > 0 && (this.data.expiresAt - Date.now()) <= this.WARN_MS) {
         isWarning = true;
@@ -7528,7 +7570,7 @@ Content-Type: application/json
           level = Math.min(1, Math.max(0.07, this._speechPulse * 0.78 + wave));
         }
 
-        // bak128: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
+        // bak129: Left-to-right 24-slot yellow (#FFB100) waveform written over grey dots (maps 0..7s)
         const SLOTS = (window.StudioCore && window.StudioCore.VOICE_WAVEFORM_BARS) || 24;
         const maxS = (window.StudioCore && window.StudioCore.MAX_VOICE_SECONDS) || 7;
         const startMs = this._recStartedAt || this._dictStartMs || Date.now();
@@ -7806,7 +7848,7 @@ Content-Type: application/json
           let sum = 0;
           for (let i = 0; i < buf.length; i++) { const d = (buf[i] - 128) / 128; sum += d * d; }
           const rms = Math.sqrt(sum / buf.length);
-          /* bak128: _recSamples synced from 24-slot L->R canvas progress */
+          /* bak129: _recSamples synced from 24-slot L->R canvas progress */
         }
       }, 180);
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -8666,4 +8708,81 @@ Content-Type: application/json
   });
 
   window.__deskPtrDebug = ptr;
+
+  // bak129: Lightweight rearrangeable Pegboard socket layout (localStorage + prep.json)
+  const DeskLayout = {
+    KEY: "studio_desk_layout_v1",
+    data: { swapCols: false, swapMiddle: false, updatedAt: 0 },
+    load() {
+      try {
+        const raw = localStorage.getItem(this.KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            this.data = {
+              swapCols: Boolean(p.swapCols),
+              swapMiddle: Boolean(p.swapMiddle),
+              updatedAt: Number(p.updatedAt) || 0,
+            };
+          }
+        }
+      } catch {}
+      this.apply();
+    },
+    save(scheduleSync = true) {
+      this.data.updatedAt = Date.now();
+      try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch {}
+      this.apply();
+      if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+    getPayload() {
+      return { swapCols: Boolean(this.data.swapCols), swapMiddle: Boolean(this.data.swapMiddle), updatedAt: Number(this.data.updatedAt) || 0 };
+    },
+    mergeRemote(rem) {
+      if (!rem || typeof rem !== "object") return;
+      const rTs = Number(rem.updatedAt) || 0;
+      if (rTs > (Number(this.data.updatedAt) || 0)) {
+        this.data = { swapCols: Boolean(rem.swapCols), swapMiddle: Boolean(rem.swapMiddle), updatedAt: rTs };
+        try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch {}
+        this.apply();
+      }
+    },
+    apply() {
+      const root = document.documentElement;
+      root.classList.toggle("desk-swap-cols", Boolean(this.data.swapCols));
+      root.classList.toggle("desk-swap-middle", Boolean(this.data.swapMiddle));
+    },
+    setArranging(on) {
+      const active = Boolean(on);
+      document.documentElement.classList.toggle("is-desk-arranging", active);
+      const bar = document.getElementById("deskArrangeBar");
+      const btn = document.getElementById("btnDeskArrange");
+      if (bar) bar.classList.toggle("hidden", !active);
+      if (btn) {
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        btn.classList.toggle("is-active", active);
+      }
+    },
+    init() {
+      this.load();
+      const btn = document.getElementById("btnDeskArrange");
+      const done = document.getElementById("btnDeskArrangeDone");
+      const swapCols = document.getElementById("btnDeskSwapCols");
+      const swapMid = document.getElementById("btnDeskSwapMiddle");
+      const reset = document.getElementById("btnDeskResetLayout");
+      if (btn) btn.addEventListener("click", () => this.setArranging(!document.documentElement.classList.contains("is-desk-arranging")));
+      if (done) done.addEventListener("click", () => this.setArranging(false));
+      if (swapCols) swapCols.addEventListener("click", () => { this.data.swapCols = !this.data.swapCols; this.save(true); });
+      if (swapMid) swapMid.addEventListener("click", () => { this.data.swapMiddle = !this.data.swapMiddle; this.save(true); });
+      if (reset) reset.addEventListener("click", () => { this.data.swapCols = false; this.data.swapMiddle = false; this.save(true); });
+    }
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => DeskLayout.init(), { once: true });
+  } else {
+    DeskLayout.init();
+  }
+
 })();
