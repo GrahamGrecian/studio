@@ -1243,6 +1243,24 @@ const DesktopTicker = {
     }).join("");
 
     document.getElementById("overallProgressLabel").textContent = `${totalDone} / ${totalTasks} tasks done`;
+    const topBanner = document.getElementById("topTaskBanner");
+    const topText = document.getElementById("topTaskText");
+    const topGoal = document.getElementById("topTaskGoal");
+    if (topBanner && topText && topGoal) {
+      let topEntry = null;
+      for (const g of (state.goals || [])) {
+        if (!Array.isArray(g.tasks)) continue;
+        const t = g.tasks.find(x => x.id === g.pinnedTaskId && !x.done) || g.tasks.find(x => !x.done);
+        if (t) { topEntry = { text: t.text, goal: g.title }; break; }
+      }
+      if (topEntry) {
+        topText.textContent = topEntry.text;
+        topGoal.textContent = topEntry.goal;
+        topBanner.classList.remove("hidden");
+      } else {
+        topBanner.classList.add("hidden");
+      }
+    }
   }
 
   /* ---------------- Two-Way Agent Prep Queue ---------------- */
@@ -3502,6 +3520,10 @@ const DesktopTicker = {
 
   function setActiveWidget(widgetId) {
     if (!WIDGET_META[widgetId]) return;
+    if (typeof MagneticRail !== "undefined" && typeof MagneticRail.setSlotApp === "function") {
+      MagneticRail.setSlotApp(1, widgetId, true);
+      return;
+    }
     state.activeWidget = widgetId;
     saveState();
     renderActiveWidgetSlot();
@@ -3511,16 +3533,30 @@ const DesktopTicker = {
   function renderActiveWidgetSlot() {
     const slot = document.getElementById("activeWidgetSlot");
     if (!slot) return;
-    const wid = WIDGET_META[state.activeWidget] ? state.activeWidget : "timer";
+    const isCleared = (typeof DeskLayout !== "undefined" && DeskLayout.data && DeskLayout.data.slot1AppId === "__empty__");
+    const wid = (!isCleared && WIDGET_META[state.activeWidget]) ? state.activeWidget : (isCleared ? "empty" : "timer");
     slot.dataset.activeWidget = wid;
-    const meta = WIDGET_META[wid];
-    document.getElementById("slotWidgetName").textContent = meta.label;
+    const clearBtn = document.getElementById("btnClearSlot1");
+    const nameEl = document.getElementById("slotWidgetName");
     const expandBtn = document.getElementById("slotExpandBtn");
-    if (meta.expandAction) {
-      expandBtn.textContent = meta.expandLabel;
-      expandBtn.classList.remove("hidden");
+    if (wid === "empty") {
+      if (nameEl) nameEl.textContent = "Open slot";
+      if (expandBtn) expandBtn.classList.add("hidden");
+      if (clearBtn) clearBtn.classList.add("hidden");
+      slot.classList.add("is-slot-empty");
     } else {
-      expandBtn.classList.add("hidden");
+      slot.classList.remove("is-slot-empty");
+      const meta = WIDGET_META[wid];
+      if (nameEl) nameEl.textContent = meta.label;
+      if (expandBtn) {
+        if (meta.expandAction) {
+          expandBtn.textContent = meta.expandLabel;
+          expandBtn.classList.remove("hidden");
+        } else {
+          expandBtn.classList.add("hidden");
+        }
+      }
+      if (clearBtn) clearBtn.classList.remove("hidden");
     }
     slot.querySelectorAll("[data-widget-panel]").forEach(panel => {
       panel.classList.toggle("hidden", panel.dataset.widgetPanel !== wid);
@@ -3673,12 +3709,17 @@ const DesktopTicker = {
         ? `<span class="dock-empty-cat">Drop app here</span>`
         : catTiles.map(t => {
             const isSelected = selectedAppIds.has(t.id);
-            const isInSlot = Boolean(t.widgetId && state.activeWidget === t.widgetId);
+            const _slot1Id = (typeof DeskLayout !== "undefined" && DeskLayout.data && DeskLayout.data.slot1AppId !== "__empty__") ? (DeskLayout.data.slot1AppId || state.activeWidget) : "";
+            const _slot2Id = (typeof DeskLayout !== "undefined" && DeskLayout.data) ? (DeskLayout.data.slot2AppId || "") : "";
+            const _appKey = t.widgetId || t.id;
+            const isInSlot = Boolean((_slot1Id && (_slot1Id === _appKey || _slot1Id === t.id)) || (_slot2Id && (_slot2Id === _appKey || _slot2Id === t.id)));
+            const isPinnedRail = Boolean(typeof DeskLayout !== "undefined" && DeskLayout.data && Array.isArray(DeskLayout.data.pinnedRailAppIds) && (DeskLayout.data.pinnedRailAppIds.includes(t.id) || (t.widgetId && DeskLayout.data.pinnedRailAppIds.includes(t.widgetId))));
             const domId = BUILTIN_TOOL_DOM_IDS[t.id] ? ` id="${BUILTIN_TOOL_DOM_IDS[t.id]}"` : "";
             const cls = [
               "tool-tile-wrap",
               t.prominent ? "is-primary-tile" : "is-util-tile",
               isInSlot ? "is-in-slot" : "",
+              isPinnedRail ? "is-pinned-rail" : "",
               t.requested ? "is-requested" : "",
               isSelected ? "is-selected" : ""
             ].filter(Boolean).join(" ");
@@ -3688,12 +3729,15 @@ const DesktopTicker = {
             const reqBadge = t.requested ? `<span class="tile-req-badge">Requested</span>` : "";
             const _dropCount = (t.id === "drop" && typeof DropSync !== "undefined") ? DropSync.visibleFiles().length : 0;
             const dropBadge = _dropCount > 0 ? `<span class="drop-wait-badge">${_dropCount}</span>` : "";
-            const swapBtn = (!appSelectMode && t.widgetId && WIDGET_META[t.widgetId])
-              ? `<button type="button" class="tool-swap-btn" data-swap-widget="${escapeHtml(t.widgetId)}" aria-label="Swap ${escapeHtml(t.name)} into active widget slot">⇄</button>`
+            const pinBtn = (!appSelectMode)
+              ? `<button type="button" class="tool-pin-rail-btn ${isPinnedRail ? "is-active" : ""}" data-pin-rail="${escapeHtml(t.id)}" aria-pressed="${isPinnedRail ? "true" : "false"}" aria-label="${isPinnedRail ? "Unpin" : "Pin"} ${escapeHtml(t.name)} on magnetic rail">${isPinnedRail ? "Pinned" : "Pin"}</button>`
+              : "";
+            const swapBtn = (!appSelectMode)
+              ? `<button type="button" class="tool-swap-btn" data-swap-app="${escapeHtml(t.id)}" aria-label="Swap ${escapeHtml(t.name)} into target active slot">Swap</button>`
               : "";
             const tileColor = t.color || (state.categoryColors && state.categoryColors[cat]) || "#2D7DD2";
             return `<div class="${cls}" style="--block-color:${escapeHtml(tileColor)};" draggable="${appSelectMode ? "false" : "true"}" data-app-id="${escapeHtml(t.id)}" data-widget-id="${escapeHtml(t.widgetId || "")}">
-              <button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${dropBadge}${reqBadge}</button>${swapBtn}
+              <button type="button" class="tool-tile"${domId} data-launch-app="${escapeHtml(t.id)}">${selectDot}${escapeHtml(t.name)}${dropBadge}${reqBadge}</button>${pinBtn}${swapBtn}
             </div>`;
           }).join("");
 
@@ -3774,10 +3818,30 @@ const DesktopTicker = {
 
     // Click delegation on dock tiles & swap buttons
     grid.addEventListener("click", (e) => {
+      const pinBtn = e.target.closest("[data-pin-rail]");
+      if (pinBtn) {
+        e.stopPropagation();
+        if (typeof MagneticRail !== "undefined") MagneticRail.togglePinApp(pinBtn.dataset.pinRail);
+        return;
+      }
+      const swapAppBtn = e.target.closest("[data-swap-app]");
+      if (swapAppBtn) {
+        e.stopPropagation();
+        if (typeof MagneticRail !== "undefined") {
+          MagneticRail.loadIntoTargetSlot(swapAppBtn.dataset.swapApp);
+          closeModal("appsDrawerModal");
+        }
+        return;
+      }
       const swapBtn = e.target.closest("[data-swap-widget]");
       if (swapBtn) {
         e.stopPropagation();
-        setActiveWidget(swapBtn.dataset.swapWidget);
+        if (typeof MagneticRail !== "undefined") {
+          MagneticRail.loadIntoTargetSlot(swapBtn.dataset.swapWidget);
+          closeModal("appsDrawerModal");
+        } else {
+          setActiveWidget(swapBtn.dataset.swapWidget);
+        }
         return;
       }
       const btn = e.target.closest("[data-launch-app]");
@@ -6604,6 +6668,9 @@ Content-Type: application/json
       host.classList.toggle("hidden", pinned.length === 0);
       if (!pinned.length) {
         host.innerHTML = "";
+        if (typeof MagneticRail !== "undefined" && typeof MagneticRail.render === "function") {
+          MagneticRail.render();
+        }
         return;
       }
       window.StudioCore.renderKeptStickiesRow(host, pinned, this.activeKeptId, (item, btnEl) => {
@@ -6647,6 +6714,9 @@ Content-Type: application/json
           this.renderBubbleStickies();
         }
       });
+      if (typeof MagneticRail !== "undefined" && typeof MagneticRail.render === "function") {
+        MagneticRail.render();
+      }
     },
     renderBubbleStickies() {
       const host = document.getElementById("bubbleStickyStack");
@@ -8357,7 +8427,539 @@ Content-Type: application/json
     setTimeout(syncAll, 60);
   }
 
+  // bak131: Command Horizon Hybrid — DeskLayout + MagneticRail (2 active slots, draggable rail, smart swap-back)
+  const DeskLayout = {
+    KEY: "studio_desk_layout_v1",
+    data: {
+      swapCols: false,
+      swapMiddle: false,
+      slot1AppId: "timer",
+      slot2AppId: "",
+      pinnedRailAppIds: ["drop", "pdf"],
+      railOrder: [],
+      updatedAt: 0
+    },
+    normalize(p) {
+      const base = p && typeof p === "object" ? p : {};
+      const pinned = Array.isArray(base.pinnedRailAppIds)
+        ? Array.from(new Set(base.pinnedRailAppIds.filter(x => typeof x === "string" && x.trim()).map(x => x.trim())))
+        : ["drop", "pdf"];
+      const order = Array.isArray(base.railOrder)
+        ? Array.from(new Set(base.railOrder.filter(x => typeof x === "string" && (x.startsWith("sticky:") || x.startsWith("app:")))))
+        : [];
+      return {
+        swapCols: Boolean(base.swapCols),
+        swapMiddle: Boolean(base.swapMiddle),
+        slot1AppId: typeof base.slot1AppId === "string" ? base.slot1AppId : (state.activeWidget || "timer"),
+        slot2AppId: typeof base.slot2AppId === "string" ? base.slot2AppId : "",
+        pinnedRailAppIds: pinned,
+        railOrder: order,
+        updatedAt: Number(base.updatedAt) || 0,
+      };
+    },
+    load() {
+      try {
+        const raw = localStorage.getItem(this.KEY);
+        if (raw) {
+          this.data = this.normalize(JSON.parse(raw));
+        } else {
+          this.data.slot1AppId = state.activeWidget || "timer";
+        }
+      } catch {}
+      this.apply();
+    },
+    save(scheduleSync = true) {
+      this.data.updatedAt = Date.now();
+      try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch {}
+      this.apply();
+      if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
+        DriveSync.schedulePush();
+      }
+    },
+    getPayload() {
+      return {
+        swapCols: Boolean(this.data.swapCols),
+        swapMiddle: Boolean(this.data.swapMiddle),
+        slot1AppId: String(this.data.slot1AppId || ""),
+        slot2AppId: String(this.data.slot2AppId || ""),
+        pinnedRailAppIds: Array.isArray(this.data.pinnedRailAppIds) ? this.data.pinnedRailAppIds.slice() : [],
+        railOrder: Array.isArray(this.data.railOrder) ? this.data.railOrder.slice() : [],
+        updatedAt: Number(this.data.updatedAt) || 0
+      };
+    },
+    mergeRemote(rem) {
+      if (!rem || typeof rem !== "object") return;
+      const rTs = Number(rem.updatedAt) || 0;
+      if (rTs > (Number(this.data.updatedAt) || 0)) {
+        this.data = this.normalize(rem);
+        try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch {}
+        this.apply();
+        if (typeof MagneticRail !== "undefined") MagneticRail.renderAll();
+      }
+    },
+    apply() {
+      const root = document.documentElement;
+      root.classList.toggle("desk-swap-cols", Boolean(this.data.swapCols));
+      root.classList.toggle("desk-swap-middle", Boolean(this.data.swapMiddle));
+    },
+    setArranging(on) {
+      const active = Boolean(on);
+      document.documentElement.classList.toggle("is-desk-arranging", active);
+      const bar = document.getElementById("deskArrangeBar");
+      const btn = document.getElementById("btnDeskArrange");
+      if (bar) bar.classList.toggle("hidden", !active);
+      if (btn) {
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+        btn.classList.toggle("is-active", active);
+      }
+    },
+    init() {
+      this.load();
+      const btn = document.getElementById("btnDeskArrange");
+      const done = document.getElementById("btnDeskArrangeDone");
+      const swapCols = document.getElementById("btnDeskSwapCols");
+      const swapMid = document.getElementById("btnDeskSwapMiddle");
+      const reset = document.getElementById("btnDeskResetLayout");
+      if (btn) btn.addEventListener("click", () => this.setArranging(!document.documentElement.classList.contains("is-desk-arranging")));
+      if (done) done.addEventListener("click", () => this.setArranging(false));
+      if (swapCols) swapCols.addEventListener("click", () => { this.data.swapCols = !this.data.swapCols; this.save(true); });
+      if (swapMid) swapMid.addEventListener("click", () => { this.data.swapMiddle = !this.data.swapMiddle; this.save(true); });
+      if (reset) reset.addEventListener("click", () => { this.data.swapCols = false; this.data.swapMiddle = false; this.save(true); });
+      const pinQuick = document.getElementById("btnDeskOpenStickyPin");
+      if (pinQuick) pinQuick.addEventListener("click", () => {
+        if (typeof WhiteboardSheet !== "undefined" && typeof WhiteboardSheet.open === "function") {
+          WhiteboardSheet.open();
+        }
+      });
+      MagneticRail.init();
+    }
+  };
+
+  const MagneticRail = {
+    targetSlot: 1,
+    _dragToken: null,
+    _eventsBound: false,
+
+    findTile(idOrWidget) {
+      if (!idOrWidget || idOrWidget === "__empty__") return null;
+      const tiles = Array.isArray(state.appTiles) ? state.appTiles : [];
+      return tiles.find(t => t.id === idOrWidget || t.widgetId === idOrWidget) || null;
+    },
+
+    canonicalAppId(idOrWidget) {
+      const tile = this.findTile(idOrWidget);
+      if (tile) return tile.widgetId || tile.id;
+      return WIDGET_META[idOrWidget] ? idOrWidget : String(idOrWidget || "");
+    },
+
+    isAppPinned(idOrWidget) {
+      if (!idOrWidget || idOrWidget === "__empty__") return false;
+      const tile = this.findTile(idOrWidget);
+      const pins = DeskLayout.data.pinnedRailAppIds || [];
+      return pins.includes(idOrWidget) || Boolean(tile && (pins.includes(tile.id) || (tile.widgetId && pins.includes(tile.widgetId))));
+    },
+
+    isAppActiveInAnySlot(idOrWidget) {
+      const key = this.canonicalAppId(idOrWidget);
+      const s1 = DeskLayout.data.slot1AppId === "__empty__" ? "" : this.canonicalAppId(DeskLayout.data.slot1AppId || state.activeWidget);
+      const s2 = this.canonicalAppId(DeskLayout.data.slot2AppId || "");
+      return Boolean(key && (key === s1 || key === s2));
+    },
+
+    setTargetSlot(slotNum) {
+      this.targetSlot = slotNum === 2 ? 2 : 1;
+      const pill = document.getElementById("appsDrawerTargetPill");
+      if (pill) pill.textContent = `Swap into Slot ${this.targetSlot}`;
+      const t1 = document.getElementById("drawerTargetSlot1");
+      const t2 = document.getElementById("drawerTargetSlot2");
+      if (t1) t1.classList.toggle("active", this.targetSlot === 1);
+      if (t2) t2.classList.toggle("active", this.targetSlot === 2);
+    },
+
+    openAppsDrawer(slotNum) {
+      this.setTargetSlot(slotNum || this.targetSlot || 1);
+      renderToolsDock();
+      openModal("appsDrawerModal");
+    },
+
+    loadIntoTargetSlot(appIdOrWidget) {
+      const tile = this.findTile(appIdOrWidget);
+      const key = this.canonicalAppId(appIdOrWidget);
+      const slotNum = this.targetSlot === 2 ? 2 : 1;
+      // Built-in widgets work natively in Slot 1; custom apps or secondary widgets can live in Slot 2
+      if (slotNum === 1 && !WIDGET_META[key]) {
+        // Put non-widget custom apps into Slot 2 automatically if Slot 1 was targeted
+        this.setSlotApp(2, key, true);
+      } else {
+        this.setSlotApp(slotNum, key, true);
+      }
+      if (tile && !WIDGET_META[key] && slotNum === 1) {
+        this.setTargetSlot(2);
+      }
+    },
+
+    setSlotApp(slotNum, appIdOrWidget, persist = true) {
+      const key = this.canonicalAppId(appIdOrWidget);
+      if (!key) return;
+      const s1Cur = DeskLayout.data.slot1AppId === "__empty__" ? "" : this.canonicalAppId(DeskLayout.data.slot1AppId || state.activeWidget);
+      const s2Cur = this.canonicalAppId(DeskLayout.data.slot2AppId || "");
+
+      if (slotNum === 1) {
+        if (!WIDGET_META[key]) {
+          // Slot 1 hosts built-in interactive widgets; fallback to Slot 2 for custom URL apps
+          this.setSlotApp(2, key, persist);
+          return;
+        }
+        if (s2Cur === key) {
+          // Swap Slot 1 & Slot 2 cleanly
+          DeskLayout.data.slot2AppId = s1Cur && s1Cur !== key ? s1Cur : "";
+        }
+        DeskLayout.data.slot1AppId = key;
+        state.activeWidget = key;
+        saveState();
+      } else {
+        if (s1Cur === key) {
+          // Swap Slot 2 & Slot 1 cleanly
+          if (WIDGET_META[s2Cur]) {
+            DeskLayout.data.slot1AppId = s2Cur;
+            state.activeWidget = s2Cur;
+            saveState();
+          } else {
+            DeskLayout.data.slot1AppId = "__empty__";
+          }
+        }
+        DeskLayout.data.slot2AppId = key;
+      }
+
+      // Smart swap-back rule: outgoing app stays in pinnedRailAppIds if pinned, so render() automatically returns it to the magnetic rail!
+      if (persist) DeskLayout.save(true);
+      this.renderAll();
+    },
+
+    clearSlot(slotNum) {
+      if (slotNum === 1) {
+        DeskLayout.data.slot1AppId = "__empty__";
+      } else {
+        DeskLayout.data.slot2AppId = "";
+      }
+      DeskLayout.save(true);
+      this.renderAll();
+    },
+
+    togglePinApp(appIdOrWidget) {
+      const key = this.canonicalAppId(appIdOrWidget);
+      if (!key) return;
+      const pins = Array.isArray(DeskLayout.data.pinnedRailAppIds) ? DeskLayout.data.pinnedRailAppIds.slice() : [];
+      const idx = pins.findIndex(x => this.canonicalAppId(x) === key);
+      if (idx >= 0) {
+        pins.splice(idx, 1);
+      } else {
+        pins.push(key);
+        const tok = `app:${key}`;
+        if (!DeskLayout.data.railOrder.includes(tok)) DeskLayout.data.railOrder.push(tok);
+      }
+      DeskLayout.data.pinnedRailAppIds = pins;
+      DeskLayout.save(true);
+      this.renderAll();
+    },
+
+    renderSlot2() {
+      const slot = document.getElementById("secondaryWidgetSlot");
+      const nameEl = document.getElementById("slot2WidgetName");
+      const bodyEl = document.getElementById("slot2Body");
+      const clearBtn = document.getElementById("btnClearSlot2");
+      if (!slot || !nameEl || !bodyEl) return;
+
+      const appId = DeskLayout.data.slot2AppId || "";
+      slot.dataset.slotApp = appId;
+      if (!appId) {
+        nameEl.textContent = "Open slot";
+        if (clearBtn) clearBtn.classList.add("hidden");
+        slot.classList.add("is-slot-empty");
+        bodyEl.innerHTML = `<div class="peg-slot-empty">
+          <span class="peg-slot-empty-label">Pin or drop a second app</span>
+          <button type="button" class="peg-slot-empty-btn" data-open-swap="2">+ Swap</button>
+        </div>`;
+        return;
+      }
+
+      slot.classList.remove("is-slot-empty");
+      if (clearBtn) clearBtn.classList.remove("hidden");
+      const tile = this.findTile(appId);
+      const wMeta = WIDGET_META[appId];
+      const displayName = (wMeta && wMeta.label) || (tile && tile.name) || appId;
+      const color = (tile && tile.color) || (wMeta ? "#2D7DD2" : "#34D1BF");
+      nameEl.textContent = displayName;
+
+      if (wMeta) {
+        let detail = "Quick module docked";
+        if (appId === "timer") {
+          const disp = document.getElementById("timerDisplay");
+          detail = `Focus timer · ${disp ? disp.textContent : "25:00"}`;
+        } else if (appId === "schedule") {
+          const now = new Date();
+          const minsNow = now.getHours() * 60 + now.getMinutes();
+          const next = (buildDayBlocks(now) || []).find(b => b.endMin > minsNow && !b.title.includes("Sleep"));
+          detail = next ? `${next.title} (${next.range})` : "No remaining blocks today";
+        } else if (appId === "pdf") {
+          const count = (typeof convState !== "undefined" && Array.isArray(convState.sheets)) ? convState.sheets.length : 0;
+          detail = `${count} page${count === 1 ? "" : "s"} queued · PDF / CBZ / ZIP`;
+        } else if (appId === "drop") {
+          const dc = (typeof DropSync !== "undefined") ? DropSync.visibleFiles().length : 0;
+          detail = `${dc} file${dc === 1 ? "" : "s"} in STUDIO Drop`;
+        } else if (appId === "backup") {
+          detail = state.lastBackupAt ? `Last backup: ${state.lastBackupAt}` : "Export or import prep.json";
+        } else if (appId === "boot") {
+          detail = state.startAsBubble ? "Launches as Bubble" : "Launches Full Dashboard";
+        }
+        bodyEl.innerHTML = `<div class="peg-slot2-active" style="--block-color:${escapeHtml(color)};">
+          <div class="peg-slot2-detail">${escapeHtml(detail)}</div>
+          <div class="peg-slot2-actions">
+            <button type="button" class="btn-accent btn-sm" data-slot2-promote="${escapeHtml(appId)}">Use in Slot 1</button>
+            <button type="button" class="btn-util btn-sm" data-slot2-launch="${escapeHtml(appId)}">Open ↗</button>
+          </div>
+        </div>`;
+      } else {
+        const desc = (tile && tile.desc) ? tile.desc : (tile && tile.url ? tile.url : "Custom app module");
+        bodyEl.innerHTML = `<div class="peg-slot2-active" style="--block-color:${escapeHtml(color)};">
+          <div class="peg-slot2-detail">${escapeHtml(desc)}</div>
+          <div class="peg-slot2-actions">
+            <button type="button" class="btn-accent btn-sm" data-slot2-launch="${escapeHtml(appId)}">Launch ↗</button>
+            <button type="button" class="btn-util btn-sm" data-open-swap="2">Swap</button>
+          </div>
+        </div>`;
+      }
+    },
+
+    render() {
+      const appsHost = document.getElementById("magneticRailItems");
+      const stickyHost = document.getElementById("desktopHeaderStickies");
+      const track = document.getElementById("magneticRailTrack");
+      if (!appsHost || !track) return;
+
+      // Render pinned apps NOT currently occupying Slot 1 or Slot 2
+      const pins = Array.isArray(DeskLayout.data.pinnedRailAppIds) ? DeskLayout.data.pinnedRailAppIds : [];
+      const restingPins = [];
+      const seenKeys = new Set();
+      pins.forEach(rawId => {
+        const key = this.canonicalAppId(rawId);
+        if (!key || seenKeys.has(key)) return;
+        seenKeys.add(key);
+        if (this.isAppActiveInAnySlot(key)) return; // Currently pulled off rail into Slot 1/2!
+        const tile = this.findTile(key);
+        const wMeta = WIDGET_META[key];
+        if (!tile && !wMeta) return;
+        restingPins.push({
+          key,
+          name: (tile && tile.name) || (wMeta && wMeta.label) || key,
+          color: (tile && tile.color) || (wMeta ? "#2D7DD2" : "#34D1BF"),
+          isWidget: Boolean(wMeta)
+        });
+      });
+
+      appsHost.innerHTML = restingPins.map(app => {
+        const tok = `app:${app.key}`;
+        return `<div class="peg-rail-app-chip" draggable="true" data-rail-token="${escapeHtml(tok)}" data-rail-app="${escapeHtml(app.key)}" style="--block-color:${escapeHtml(app.color)};" role="listitem">
+          <button type="button" class="peg-rail-app-load" data-load-rail-app="${escapeHtml(app.key)}" aria-label="Load ${escapeHtml(app.name)} into active slot">
+            <span class="peg-rail-app-dot" aria-hidden="true"></span>
+            <span class="peg-rail-app-name">${escapeHtml(app.name)}</span>
+          </button>
+          <button type="button" class="peg-rail-app-unpin" data-unpin-rail-app="${escapeHtml(app.key)}" aria-label="Unpin ${escapeHtml(app.name)} from magnetic rail">×</button>
+        </div>`;
+      }).join("");
+
+      // Assign stable data-rail-token to sticky/Polaroid nodes too
+      const stickyNodes = stickyHost ? Array.from(stickyHost.children) : [];
+      const stickyIds = (typeof WhiteboardSheet !== "undefined" && Array.isArray(WhiteboardSheet.headerPinnedIds))
+        ? WhiteboardSheet.headerPinnedIds
+        : [];
+      stickyNodes.forEach((el, idx) => {
+        const sid = el.dataset.stickyId || el.dataset.id || stickyIds[idx] || String(idx);
+        el.dataset.railToken = `sticky:${sid}`;
+        el.setAttribute("draggable", "true");
+      });
+
+      // Compute complete interleaved order via CSS flex order (keeps stickies, Polaroids, AND pinned apps on one draggable rail!)
+      const presentTokens = [];
+      stickyNodes.forEach(el => { if (el.dataset.railToken) presentTokens.push(el.dataset.railToken); });
+      Array.from(appsHost.children).forEach(el => { if (el.dataset.railToken) presentTokens.push(el.dataset.railToken); });
+
+      const savedOrder = Array.isArray(DeskLayout.data.railOrder) ? DeskLayout.data.railOrder : [];
+      const mergedOrder = savedOrder.filter(tok => presentTokens.includes(tok));
+      presentTokens.forEach(tok => { if (!mergedOrder.includes(tok)) mergedOrder.push(tok); });
+
+      const orderMap = new Map(mergedOrder.map((tok, i) => [tok, i]));
+      stickyNodes.forEach(el => { el.style.order = String(orderMap.get(el.dataset.railToken) ?? 999); });
+      Array.from(appsHost.children).forEach(el => { el.style.order = String(orderMap.get(el.dataset.railToken) ?? 999); });
+
+      // Open socket stays at the far right end
+      const openSock = document.getElementById("pegOpenSocket");
+      if (openSock) openSock.style.order = "9999";
+    },
+
+    renderAll() {
+      renderActiveWidgetSlot();
+      this.renderSlot2();
+      this.render();
+      renderToolsDock();
+    },
+
+    init() {
+      if (this._eventsBound) return;
+      this._eventsBound = true;
+
+      // Top-rail Apps drawer button & slot target tabs
+      const openBtn = document.getElementById("btnOpenAppsDrawer");
+      if (openBtn) openBtn.addEventListener("click", () => this.openAppsDrawer(this.targetSlot || 1));
+
+      const t1 = document.getElementById("drawerTargetSlot1");
+      const t2 = document.getElementById("drawerTargetSlot2");
+      if (t1) t1.addEventListener("click", () => this.setTargetSlot(1));
+      if (t2) t2.addEventListener("click", () => this.setTargetSlot(2));
+
+      // Slot swap / clear triggers (delegated)
+      document.addEventListener("click", (e) => {
+        const swapTrig = e.target.closest("[data-target-slot], [data-open-swap]");
+        if (swapTrig) {
+          const sn = Number(swapTrig.dataset.targetSlot || swapTrig.dataset.openSwap) === 2 ? 2 : 1;
+          this.openAppsDrawer(sn);
+          return;
+        }
+        if (e.target.closest("#btnClearSlot1")) {
+          this.clearSlot(1);
+          return;
+        }
+        if (e.target.closest("#btnClearSlot2")) {
+          this.clearSlot(2);
+          return;
+        }
+        const promote = e.target.closest("[data-slot2-promote]");
+        if (promote) {
+          const appId = promote.dataset.slot2Promote;
+          if (WIDGET_META[appId]) this.setSlotApp(1, appId, true);
+          return;
+        }
+        const launch = e.target.closest("[data-slot2-launch]");
+        if (launch) {
+          const tile = this.findTile(launch.dataset.slot2Launch);
+          if (tile) launchAppTile(tile);
+          return;
+        }
+        const loadRail = e.target.closest("[data-load-rail-app]");
+        if (loadRail) {
+          const appId = loadRail.dataset.loadRailApp;
+          // Smart placement: put in Slot 1 if empty & widget, else Slot 2 if empty, else swap into Slot 1 (if widget) or Slot 2
+          const s1Empty = DeskLayout.data.slot1AppId === "__empty__";
+          const s2Empty = !DeskLayout.data.slot2AppId;
+          if (s1Empty && WIDGET_META[appId]) this.setSlotApp(1, appId, true);
+          else if (s2Empty) this.setSlotApp(2, appId, true);
+          else if (WIDGET_META[appId]) this.setSlotApp(1, appId, true);
+          else this.setSlotApp(2, appId, true);
+          return;
+        }
+        const unpinRail = e.target.closest("[data-unpin-rail-app]");
+        if (unpinRail) {
+          e.stopPropagation();
+          this.togglePinApp(unpinRail.dataset.unpinRailApp);
+        }
+      });
+
+      // Drag-and-drop reorder across the ENTIRE magnetic rail (stickies + Polaroids + pinned apps)
+      const track = document.getElementById("magneticRailTrack");
+      if (track) {
+        track.addEventListener("dragstart", (e) => {
+          const item = e.target.closest("[data-rail-token]");
+          if (!item) return;
+          this._dragToken = item.dataset.railToken;
+          item.classList.add("is-rail-dragging");
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            try { e.dataTransfer.setData("text/plain", this._dragToken); } catch {}
+          }
+        });
+        track.addEventListener("dragover", (e) => {
+          if (!this._dragToken) return;
+          e.preventDefault();
+          const target = e.target.closest("[data-rail-token]");
+          track.querySelectorAll(".is-rail-drop-before, .is-rail-drop-after").forEach(n => {
+            n.classList.remove("is-rail-drop-before", "is-rail-drop-after");
+          });
+          if (target && target.dataset.railToken !== this._dragToken) {
+            const rect = target.getBoundingClientRect();
+            const after = e.clientX > rect.left + rect.width / 2;
+            target.classList.add(after ? "is-rail-drop-after" : "is-rail-drop-before");
+          }
+        });
+        track.addEventListener("drop", (e) => {
+          if (!this._dragToken) return;
+          e.preventDefault();
+          const target = e.target.closest("[data-rail-token]");
+          const dragTok = this._dragToken;
+          this._dragToken = null;
+          track.querySelectorAll(".is-rail-dragging, .is-rail-drop-before, .is-rail-drop-after").forEach(n => {
+            n.classList.remove("is-rail-dragging", "is-rail-drop-before", "is-rail-drop-after");
+          });
+          if (!target || target.dataset.railToken === dragTok) return;
+          const rect = target.getBoundingClientRect();
+          const after = e.clientX > rect.left + rect.width / 2;
+
+          // Build current visual order of all tokens on rail
+          const allEls = Array.from(track.querySelectorAll("[data-rail-token]"));
+          allEls.sort((a, b) => (Number(a.style.order) || 0) - (Number(b.style.order) || 0));
+          const ordered = allEls.map(el => el.dataset.railToken).filter(t => t !== dragTok);
+          const targetIdx = ordered.indexOf(target.dataset.railToken);
+          if (targetIdx >= 0) ordered.splice(after ? targetIdx + 1 : targetIdx, 0, dragTok);
+          else ordered.push(dragTok);
+
+          // Persist interleaved railOrder (keeping tokens that might be temporarily pulled into Slot 1/2)
+          const offRail = (DeskLayout.data.railOrder || []).filter(t => !ordered.includes(t));
+          DeskLayout.data.railOrder = [...ordered, ...offRail];
+          DeskLayout.save(true);
+          this.render();
+        });
+        track.addEventListener("dragend", () => {
+          this._dragToken = null;
+          track.querySelectorAll(".is-rail-dragging, .is-rail-drop-before, .is-rail-drop-after").forEach(n => {
+            n.classList.remove("is-rail-dragging", "is-rail-drop-before", "is-rail-drop-after");
+          });
+        });
+      }
+
+      // Drop a pinned rail app directly onto Slot 1 or Slot 2!
+      [1, 2].forEach(sn => {
+        const el = document.getElementById(sn === 1 ? "activeWidgetSlot" : "secondaryWidgetSlot");
+        if (!el) return;
+        el.addEventListener("dragover", (e) => {
+          if (this._dragToken && this._dragToken.startsWith("app:")) {
+            e.preventDefault();
+            el.classList.add("is-drag-over");
+          }
+        });
+        el.addEventListener("dragleave", () => el.classList.remove("is-drag-over"));
+        el.addEventListener("drop", (e) => {
+          if (!this._dragToken || !this._dragToken.startsWith("app:")) return;
+          e.preventDefault();
+          el.classList.remove("is-drag-over");
+          const appId = this._dragToken.slice(4);
+          this._dragToken = null;
+          this.setSlotApp(sn, appId, true);
+        });
+      });
+
+      this.renderAll();
+    }
+  };
+
+  window.DeskLayout = DeskLayout;
+  window.MagneticRail = MagneticRail;
+
+
+  window.DeskLayout = DeskLayout;
+  window.MagneticRail = MagneticRail;
+
   init();
+  DeskLayout.init();
+
   initSlidingSegmentedControls();
 })();
 
@@ -8708,91 +9310,5 @@ Content-Type: application/json
   });
 
   window.__deskPtrDebug = ptr;
-
-  // bak130: Lightweight rearrangeable Pegboard socket layout (localStorage + prep.json)
-  const DeskLayout = {
-    KEY: "studio_desk_layout_v1",
-    data: { swapCols: false, swapMiddle: false, updatedAt: 0 },
-    load() {
-      try {
-        const raw = localStorage.getItem(this.KEY);
-        if (raw) {
-          const p = JSON.parse(raw);
-          if (p && typeof p === "object") {
-            this.data = {
-              swapCols: Boolean(p.swapCols),
-              swapMiddle: Boolean(p.swapMiddle),
-              updatedAt: Number(p.updatedAt) || 0,
-            };
-          }
-        }
-      } catch {}
-      this.apply();
-    },
-    save(scheduleSync = true) {
-      this.data.updatedAt = Date.now();
-      try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch {}
-      this.apply();
-      if (scheduleSync && typeof DriveSync !== "undefined" && typeof DriveSync.schedulePush === "function") {
-        DriveSync.schedulePush();
-      }
-    },
-    getPayload() {
-      return { swapCols: Boolean(this.data.swapCols), swapMiddle: Boolean(this.data.swapMiddle), updatedAt: Number(this.data.updatedAt) || 0 };
-    },
-    mergeRemote(rem) {
-      if (!rem || typeof rem !== "object") return;
-      const rTs = Number(rem.updatedAt) || 0;
-      if (rTs > (Number(this.data.updatedAt) || 0)) {
-        this.data = { swapCols: Boolean(rem.swapCols), swapMiddle: Boolean(rem.swapMiddle), updatedAt: rTs };
-        try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch {}
-        this.apply();
-      }
-    },
-    apply() {
-      const root = document.documentElement;
-      root.classList.toggle("desk-swap-cols", Boolean(this.data.swapCols));
-      root.classList.toggle("desk-swap-middle", Boolean(this.data.swapMiddle));
-    },
-    setArranging(on) {
-      const active = Boolean(on);
-      document.documentElement.classList.toggle("is-desk-arranging", active);
-      const bar = document.getElementById("deskArrangeBar");
-      const btn = document.getElementById("btnDeskArrange");
-      if (bar) bar.classList.toggle("hidden", !active);
-      if (btn) {
-        btn.setAttribute("aria-pressed", active ? "true" : "false");
-        btn.classList.toggle("is-active", active);
-      }
-    },
-    init() {
-      this.load();
-      const btn = document.getElementById("btnDeskArrange");
-      const done = document.getElementById("btnDeskArrangeDone");
-      const swapCols = document.getElementById("btnDeskSwapCols");
-      const swapMid = document.getElementById("btnDeskSwapMiddle");
-      const reset = document.getElementById("btnDeskResetLayout");
-      if (btn) btn.addEventListener("click", () => this.setArranging(!document.documentElement.classList.contains("is-desk-arranging")));
-      if (done) done.addEventListener("click", () => this.setArranging(false));
-      if (swapCols) swapCols.addEventListener("click", () => { this.data.swapCols = !this.data.swapCols; this.save(true); });
-      if (swapMid) swapMid.addEventListener("click", () => { this.data.swapMiddle = !this.data.swapMiddle; this.save(true); });
-      if (reset) reset.addEventListener("click", () => { this.data.swapCols = false; this.data.swapMiddle = false; this.save(true); });
-      const pinQuick = document.getElementById("btnDeskOpenStickyPin");
-      if (pinQuick) pinQuick.addEventListener("click", () => {
-        const wb = document.getElementById("desktopWhiteboardBtn");
-        if (wb) wb.click();
-      });
-      const addSock = document.getElementById("btnDeskAddSocket");
-      if (addSock) addSock.addEventListener("click", () => {
-        const addBtn = document.getElementById("btnAddApp") || document.getElementById("btnRequestApp");
-        if (addBtn) addBtn.click();
-      });
-    }
-  };
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => DeskLayout.init(), { once: true });
-  } else {
-    DeskLayout.init();
-  }
 
 })();
