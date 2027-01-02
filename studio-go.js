@@ -342,11 +342,6 @@ const GoTicker = {
 
       const tabsWrap = document.getElementById("listTabsSwitch");
       if (tabsWrap) tabsWrap.dataset.activeTab = activeTab;
-      document.querySelectorAll(".tab-btn").forEach(btn => {
-        const isAct = btn.dataset.tab === activeTab;
-        btn.classList.toggle("active", isAct);
-        btn.setAttribute("aria-selected", String(isAct));
-      });
       document.getElementById("panelAssistant").classList.toggle("active", activeTab === "assistant");
       document.getElementById("panelMe").classList.toggle("active", activeTab === "me");
       if (typeof window.__syncGoSwitchBar === "function") window.__syncGoSwitchBar(activeTab);
@@ -1242,7 +1237,7 @@ Content-Type: application/json
 
   // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
   const OWNER_ICONS = {
-    assistant: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3.5"></rect><path d="M12 3v4"></path><circle cx="9.2" cy="13" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="14.8" cy="13" r="1.2" fill="currentColor" stroke="none"></circle><path d="M2 13h2M20 13h2"></path></svg>`,
+    assistant: `<img src="./studio-robot.svg?v=103" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
     me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
   };
 
@@ -4797,13 +4792,13 @@ Content-Type: application/json
   window.AllTasksModal = AllTasksModal;
   AllTasksModal.init();
 
-  // bak101: Dual-state unified sliding switch controller
-  // State 1 (assistant): [STUDIO (count) | My Tasks (count)]
-  // State 2 (me): [Bot Circle] + [Quick Tasks (count) | All Tasks (count)]
+  // bak103: Dual-state single continuous unified sliding switch controller
+  // State 1 (assistant): [[robot] STUDIO (count) | My Tasks (count)]
+  // State 2 (me): [[robot] | Quick Tasks (openCount) | All Tasks (totalCount)]
   (function initGoSwitchBar() {
     const row = document.getElementById("goSwitchRow");
     const track = document.getElementById("listTabsSwitch");
-    const botBtn = document.getElementById("btnStudioCircle");
+    const botBtn = document.getElementById("btnStudioInline");
     const leftBtn = document.getElementById("goSwitchLeftBtn");
     const rightBtn = document.getElementById("goSwitchRightBtn");
     const leftLabel = document.getElementById("goSwitchLeftLabel");
@@ -4835,6 +4830,11 @@ Content-Type: application/json
       const cM = (document.getElementById("tabCountMe") || {}).textContent || "0";
       const cAll = (document.getElementById("allTasksBtnCount") || {}).textContent || "0";
 
+      if (botBtn) {
+        botBtn.setAttribute("tabindex", mode === "me" ? "0" : "-1");
+        botBtn.setAttribute("aria-hidden", mode === "me" ? "false" : "true");
+      }
+
       if (mode === "assistant") {
         if (leftLabel) leftLabel.textContent = "STUDIO";
         if (rightLabel) rightLabel.textContent = "My Tasks";
@@ -4858,10 +4858,13 @@ Content-Type: application/json
     }
 
     if (botBtn) {
-      botBtn.addEventListener("click", () => {
+      botBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
         activeTab = "assistant";
         sliderPos = "left";
-        if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) AllTasksModal.close();
+        if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) {
+          AllTasksModal.close();
+        }
         UI.render();
       });
     }
@@ -4873,7 +4876,9 @@ Content-Type: application/json
         syncSwitchBar("assistant", "left");
       } else {
         sliderPos = "left";
-        if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) AllTasksModal.close();
+        if (typeof AllTasksModal !== "undefined" && AllTasksModal.isOpen()) {
+          AllTasksModal.close();
+        }
         syncSwitchBar("me", "left");
       }
     });
