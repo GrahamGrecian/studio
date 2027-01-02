@@ -1,16 +1,16 @@
 {
   "version": "2027-01-02T00:04:00Z",
-  "build": "bak99",
+  "build": "bak100",
   "apps": {
     "desktop": {
-      "build": "bak99",
-      "updatedAt": "2027-01-01T23:36:00Z"
+      "build": "bak100",
+      "updatedAt": "2027-01-02T04:46:30Z"
     },
     "go": {
-      "build": "bak99",
-      "updatedAt": "2027-01-01T23:36:00Z"
+      "build": "bak100",
+      "updatedAt": "2027-01-02T04:46:30Z"
     }
   },
-  "notes": "bak99: Stiff-elastic pull-to-refresh \u2014 wider 92% straight bar with zero fade-in lag, stretched Phase 1 (0 -> 0.68) with decelerating sine resistance into the dot, and firmer drag thresholds",
-  "updatedAt": "2027-01-01T23:36:00Z"
+  "notes": "bak100: Two-way goals/tasks CRUD sync with tombstones, Calendar-matched Tasks modal on Mobile & Desktop, and morphing STUDIO circle / Quick Tasks / All Tasks tab bar on Mobile",
+  "updatedAt": "2027-01-02T04:46:30Z"
 }
