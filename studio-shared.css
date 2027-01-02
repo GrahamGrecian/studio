@@ -4066,3 +4066,22 @@ html[data-theme="night"] #syncStatusPill {
   border-radius: 999px !important;
   display: block !important;
 }
+
+/* bak124: Standalone editable sticky note icon (studio-sticky.svg) */
+.studio-sticky-img {
+  display: block !important;
+  width: 20px !important;
+  height: 20px !important;
+  object-fit: contain !important;
+  pointer-events: none !important;
+}
+html[data-theme="night"] .go-whiteboard-btn .studio-sticky-img,
+html[data-theme="night"] .corner-wb-fab .studio-sticky-img,
+html:not([data-theme="day"]) .go-whiteboard-btn .studio-sticky-img,
+html:not([data-theme="day"]) .corner-wb-fab .studio-sticky-img {
+  filter: invert(1) !important;
+}
+html[data-theme="day"] .go-whiteboard-btn .studio-sticky-img,
+html[data-theme="day"] .corner-wb-fab .studio-sticky-img {
+  filter: none !important;
+}
