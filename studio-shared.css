@@ -2790,7 +2790,27 @@ html:not([data-theme="day"]) .studio-wb-photo-btn:hover {
   flex: 0 0 auto !important;
 }
 
-/* 2. Microphone: 42x42 circle */
+/* 2. Microphone: 42x42 circle idle, expands full-width while recording */
+.go-wb-trash-btn,
+.wb-trash-btn,
+.studio-wb-photo-btn,
+.go-wb-mic-btn,
+.wb-mic-btn {
+  transition:
+    flex-basis 0.22s ease,
+    width 0.22s ease,
+    min-width 0.22s ease,
+    max-width 0.22s ease,
+    opacity 0.18s ease,
+    padding 0.22s ease,
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.12s ease !important;
+}
+.studio-wb-right-tools {
+  transition: flex 0.22s ease, width 0.22s ease, gap 0.22s ease !important;
+}
 .go-wb-mic-btn,
 .wb-mic-btn {
   flex: 0 0 42px !important;
@@ -2801,15 +2821,124 @@ html:not([data-theme="day"]) .studio-wb-photo-btn:hover {
   padding: 0 !important;
   border-radius: 999px !important;
   box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.studio-wb-rec-dot,
+.studio-wb-rec-timer,
+.studio-wb-rec-stop {
+  display: none;
+  flex-shrink: 0;
+}
+.go-wb-trash-row.is-listening,
+.wb-trash-row.is-listening {
+  gap: 0 !important;
+}
+.go-wb-trash-row.is-listening .go-wb-trash-btn,
+.wb-trash-row.is-listening .wb-trash-btn,
+.go-wb-trash-row.is-listening .studio-wb-photo-btn,
+.wb-trash-row.is-listening .studio-wb-photo-btn {
+  flex: 0 0 0px !important;
+  width: 0px !important;
+  min-width: 0px !important;
+  max-width: 0px !important;
+  opacity: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+.go-wb-trash-row.is-listening .studio-wb-right-tools,
+.wb-trash-row.is-listening .studio-wb-right-tools {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  gap: 0 !important;
 }
 .go-wb-mic-btn.is-listening,
 .wb-mic-btn.is-listening,
 .go-wb-trash-row.is-listening .go-wb-mic-btn,
 .wb-trash-row.is-listening .wb-mic-btn {
-  width: 42px !important;
-  min-width: 42px !important;
-  max-width: 42px !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: 42px !important;
+  padding: 0 14px !important;
   border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  background: #070707 !important;
+  border: 1px solid #070707 !important;
+  color: #FFB100 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22) !important;
+}
+:root[data-theme="dark"] .go-wb-mic-btn.is-listening,
+:root[data-theme="dark"] .wb-mic-btn.is-listening,
+body.theme-dark .go-wb-mic-btn.is-listening,
+body.theme-dark .wb-mic-btn.is-listening {
+  background: #000000 !important;
+  border: 1px solid rgba(255, 177, 0, 0.55) !important;
+  color: #FFB100 !important;
+}
+.go-wb-mic-btn.is-listening .go-wb-mic-icon,
+.wb-mic-btn.is-listening .wb-mic-icon {
+  display: none !important;
+}
+.go-wb-mic-btn.is-listening .studio-wb-rec-dot,
+.wb-mic-btn.is-listening .studio-wb-rec-dot {
+  display: inline-block !important;
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 999px !important;
+  background: #FFB100 !important;
+  animation: studioWbRecPulse 1s ease-in-out infinite !important;
+}
+.go-wb-mic-btn.is-listening .go-wb-wave-canvas,
+.wb-mic-btn.is-listening .wb-wave-canvas {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-width: 48px !important;
+  height: 24px !important;
+  position: static !important;
+  inset: auto !important;
+  opacity: 1 !important;
+}
+.go-wb-mic-btn.is-listening .studio-wb-rec-timer,
+.wb-mic-btn.is-listening .studio-wb-rec-timer {
+  display: inline-block !important;
+  font-family: var(--font-sans, "Afacad", sans-serif) !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  color: #EFEFEF !important;
+  white-space: nowrap !important;
+}
+.go-wb-mic-btn.is-listening .studio-wb-rec-stop,
+.wb-mic-btn.is-listening .studio-wb-rec-stop {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 177, 0, 0.2) !important;
+  color: #FFB100 !important;
+}
+.go-wb-mic-btn.is-listening .studio-wb-rec-stop svg,
+.wb-mic-btn.is-listening .studio-wb-rec-stop svg {
+  width: 9px !important;
+  height: 9px !important;
+  display: block !important;
+}
+@keyframes studioWbRecPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
 }
 
 /* 3. Camera / Photo: 42x42 circle all the way on the right, exact same size as Mic */
@@ -3311,28 +3440,35 @@ html[data-theme="day"] #wbTextarea.is-photo-caption::placeholder {
   display: none !important;
 }
 
-/* bak117: Force IBM Plex Serif on all ticker feed items, buttons, spans, and links (Mobile & Desktop) */
+/* bak117/bak119: Keep ONLY ticker headlines in IBM Plex Serif; category/source tags use Afacad */
 #goFeedTicker .go-feed-track,
 #goFeedTicker .go-feed-item,
-#goFeedTicker .go-feed-item *,
 #goFeedTicker .go-feed-viewport,
 #goFeedTicker .go-feed-viewport a,
-#goFeedTicker .go-feed-viewport span,
 #goFeedTicker .go-feed-viewport button,
 #newsTickerBar .ticker-track,
 #newsTickerBar .ticker-item,
-#newsTickerBar .ticker-item *,
 #newsTickerBar .ticker-viewport,
 #newsTickerBar .ticker-viewport a,
-#newsTickerBar .ticker-viewport span,
 #newsTickerBar .ticker-viewport button,
 .go-feed-item,
-.go-feed-item *,
 .ticker-item,
-.ticker-item *,
-.go-news-detail-headline,
-.go-news-detail-body {
+.studio-feed-title,
+.go-news-detail-headline {
   font-family: var(--font-serif, "IBM Plex Serif", Georgia, "Times New Roman", serif) !important;
+}
+#goFeedTicker .go-feed-item .go-feed-tag,
+#goFeedTicker .go-feed-tag,
+#newsTickerBar .ticker-item .ticker-tag,
+#newsTickerBar .ticker-tag,
+.go-feed-tag,
+.ticker-tag,
+.studio-feed-tag,
+.studio-feed-source,
+.go-feed-cat,
+.ticker-cat,
+.feed-badge {
+  font-family: var(--font-sans, "Afacad", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif) !important;
 }
 
 /* bak118: Task count badges in Afacad + STUDIO count next to inline robot icon (no vertical divider) */
@@ -3377,4 +3513,133 @@ html[data-theme="day"] #wbTextarea.is-photo-caption::placeholder {
   align-items: center !important;
   justify-content: center !important;
   border-radius: 999px !important;
+}
+
+/* bak119: Sync status pill/icon colors — blue (good), yellow (updating), grey (disconnected) */
+#syncStatusPill,
+.sync-status-pill,
+.go-sync-dot-btn,
+.drive-status-dot {
+  color: rgba(239, 239, 239, 0.42) !important;
+  border-color: rgba(239, 239, 239, 0.22) !important;
+}
+#syncStatusPill .sync-dot,
+.sync-status-pill .sync-dot,
+.go-sync-dot-btn .sync-dot,
+.drive-status-dot {
+  background: rgba(239, 239, 239, 0.42) !important;
+  box-shadow: none !important;
+}
+html[data-theme="day"] #syncStatusPill,
+html[data-theme="day"] .sync-status-pill,
+html[data-theme="day"] .go-sync-dot-btn,
+html[data-theme="day"] .drive-status-dot {
+  color: rgba(7, 7, 7, 0.40) !important;
+  border-color: rgba(7, 7, 7, 0.22) !important;
+}
+html[data-theme="day"] #syncStatusPill .sync-dot,
+html[data-theme="day"] .sync-status-pill .sync-dot,
+html[data-theme="day"] .go-sync-dot-btn .sync-dot,
+html[data-theme="day"] .drive-status-dot {
+  background: rgba(7, 7, 7, 0.40) !important;
+  box-shadow: none !important;
+}
+
+/* Good / synced / connected -> Blue #2D7DD2 */
+#syncStatusPill.is-synced,
+#syncStatusPill.is-ok,
+#syncStatusPill.is-connected,
+.sync-status-pill.is-synced,
+.sync-status-pill.is-ok,
+.sync-status-pill.is-connected,
+html[data-theme="day"] #syncStatusPill.is-synced,
+html[data-theme="day"] #syncStatusPill.is-ok,
+html[data-theme="day"] #syncStatusPill.is-connected,
+html[data-theme="night"] #syncStatusPill.is-synced,
+html[data-theme="night"] #syncStatusPill.is-ok,
+html[data-theme="night"] #syncStatusPill.is-connected {
+  color: #2D7DD2 !important;
+  border-color: rgba(45, 125, 210, 0.45) !important;
+}
+#syncStatusPill.is-synced .sync-dot,
+#syncStatusPill.is-ok .sync-dot,
+#syncStatusPill.is-connected .sync-dot,
+.sync-status-pill.is-synced .sync-dot,
+.sync-status-pill.is-ok .sync-dot,
+.sync-status-pill.is-connected .sync-dot,
+.go-sync-dot-btn.is-synced .sync-dot,
+.go-sync-dot-btn.is-connected .sync-dot,
+.drive-status-dot.is-synced,
+html[data-theme="day"] #syncStatusPill.is-synced .sync-dot,
+html[data-theme="day"] #syncStatusPill.is-connected .sync-dot,
+html[data-theme="night"] #syncStatusPill.is-synced .sync-dot,
+html[data-theme="night"] #syncStatusPill.is-connected .sync-dot {
+  background: #2D7DD2 !important;
+  box-shadow: 0 0 6px rgba(45, 125, 210, 0.55) !important;
+}
+
+/* Updating / syncing / pending -> Yellow #FFB100 */
+#syncStatusPill.is-syncing,
+#syncStatusPill.is-pending,
+#syncStatusPill.is-orbiting,
+#syncStatusPill.is-traveling,
+.sync-status-pill.is-syncing,
+.sync-status-pill.is-pending,
+html[data-theme="day"] #syncStatusPill.is-syncing,
+html[data-theme="day"] #syncStatusPill.is-pending,
+html[data-theme="night"] #syncStatusPill.is-syncing,
+html[data-theme="night"] #syncStatusPill.is-pending {
+  color: #FFB100 !important;
+  border-color: rgba(255, 177, 0, 0.50) !important;
+}
+#syncStatusPill.is-syncing .sync-dot,
+#syncStatusPill.is-pending .sync-dot,
+#syncStatusPill.is-orbiting .sync-dot,
+#syncStatusPill.is-traveling .sync-dot,
+.sync-status-pill.is-syncing .sync-dot,
+.sync-status-pill.is-pending .sync-dot,
+.go-sync-dot-btn.is-syncing .sync-dot,
+.drive-status-dot.is-syncing,
+html[data-theme="day"] #syncStatusPill.is-syncing .sync-dot,
+html[data-theme="night"] #syncStatusPill.is-syncing .sync-dot {
+  background: #FFB100 !important;
+  box-shadow: 0 0 6px rgba(255, 177, 0, 0.55) !important;
+}
+
+/* Disconnected / offline / error -> Palette-derived grey */
+#syncStatusPill.is-offline,
+#syncStatusPill.is-error,
+#syncStatusPill.is-disconnected,
+.sync-status-pill.is-offline,
+.sync-status-pill.is-error,
+.sync-status-pill.is-disconnected,
+html[data-theme="night"] #syncStatusPill.is-offline,
+html[data-theme="night"] #syncStatusPill.is-error,
+html[data-theme="night"] #syncStatusPill.is-disconnected {
+  color: rgba(239, 239, 239, 0.42) !important;
+  border-color: rgba(239, 239, 239, 0.22) !important;
+}
+#syncStatusPill.is-offline .sync-dot,
+#syncStatusPill.is-error .sync-dot,
+#syncStatusPill.is-disconnected .sync-dot,
+.sync-status-pill.is-offline .sync-dot,
+.sync-status-pill.is-error .sync-dot,
+.sync-status-pill.is-disconnected .sync-dot,
+html[data-theme="night"] #syncStatusPill.is-offline .sync-dot,
+html[data-theme="night"] #syncStatusPill.is-error .sync-dot,
+html[data-theme="night"] #syncStatusPill.is-disconnected .sync-dot {
+  background: rgba(239, 239, 239, 0.42) !important;
+  box-shadow: none !important;
+}
+html[data-theme="day"] #syncStatusPill.is-offline,
+html[data-theme="day"] #syncStatusPill.is-error,
+html[data-theme="day"] #syncStatusPill.is-disconnected {
+  color: rgba(7, 7, 7, 0.40) !important;
+  border-color: rgba(7, 7, 7, 0.22) !important;
+}
+html[data-theme="day"] #syncStatusPill.is-offline .sync-dot,
+html[data-theme="day"] #syncStatusPill.is-error .sync-dot,
+html[data-theme="day"] #syncStatusPill.is-disconnected .sync-dot {
+  background: rgba(7, 7, 7, 0.40) !important;
+  box-shadow: none !important;
 }
