@@ -1,9 +1,9 @@
 {
   "version": "126",
-  "build": "bak128",
+  "build": "bak129",
   "apps": {
-    "desktop": "bak128",
-    "go": "bak128"
+    "desktop": "bak129",
+    "go": "bak129"
   },
   "notes": "Forced crisp #FFFFFF Polaroid photo tiles with distinct 0.82:1 portrait aspect ratio and taller white bottom chin, moved countdown badge to top-right corner of photo area, and fixed Night-mode rounded corner bleed (12px outer frame / 8px inner photo with overflow hidden).",
   "updatedAt": "2027-01-02T07:21:00Z"
