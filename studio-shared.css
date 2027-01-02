@@ -2760,16 +2760,16 @@ html:not([data-theme="day"]) .studio-wb-photo-btn:hover {
   flex-wrap: nowrap !important;
 }
 
-/* 1. Trash: 2x1 horizontal rectangle (84x42), exact same height as Mic & Camera */
+/* 1. Trash: 42x42 circle matching Mic & Camera */
 .go-wb-trash-btn,
 .wb-trash-btn {
-  flex: 0 0 84px !important;
-  width: 84px !important;
+  flex: 0 0 42px !important;
+  width: 42px !important;
   height: 42px !important;
-  min-width: 84px !important;
-  max-width: 84px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
   padding: 0 !important;
-  border-radius: 12px !important;
+  border-radius: 50% !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -3253,8 +3253,8 @@ code, pre, kbd, samp {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
 }
 
-/* 3. Swap Day-mode Sticky yellow shades (strictly palette #FFB100 + #FFFFFF + #070707) */
-/* Outer Day-mode Sticky card & all Day-mode sticky tiles -> softer light pastel yellow */
+/* 3. bak116: Revert Day-mode Sticky yellow shades back to bak114 look (strictly palette #FFB100 + #FFFFFF + #070707) */
+/* Outer Day-mode Sticky card & all Day-mode sticky tiles -> deeper #FFB100 */
 html[data-theme="day"] .go-wb-modal,
 html[data-theme="day"] .wb-modal-card,
 html[data-theme="day"] #wbKeptRow .studio-wb-kept-card:not(.has-photo),
@@ -3262,12 +3262,13 @@ html[data-theme="day"] #goHomeStickyWall .studio-wb-kept-card:not(.has-photo),
 html[data-theme="day"] #desktopHeaderStickies .studio-wb-kept-card:not(.has-photo),
 html[data-theme="day"] #bubbleStickyStack .studio-wb-kept-card:not(.has-photo),
 html[data-theme="day"] .studio-wb-kept-card:not(.has-photo) {
-  background: linear-gradient(rgba(255, 177, 0, 0.38), rgba(255, 177, 0, 0.38)), #FFFFFF !important;
+  background: #FFB100 !important;
+  background-color: #FFB100 !important;
   color: #070707 !important;
   border-color: rgba(7, 7, 7, 0.16) !important;
 }
 
-/* Inner Day-mode caption bar, textarea well, & Trash button -> deeper #FFB100 */
+/* Inner Day-mode caption bar, textarea well, & Trash button -> softer light pastel yellow */
 html[data-theme="day"] .go-wb-modal .go-wb-textarea,
 html[data-theme="day"] .wb-modal-card .wb-textarea,
 html[data-theme="day"] .go-wb-modal.has-photo .go-wb-textarea,
@@ -3275,8 +3276,7 @@ html[data-theme="day"] .wb-modal-card.has-photo .wb-textarea,
 html[data-theme="day"] #wbTextarea.is-photo-caption,
 html[data-theme="day"] .go-wb-trash-btn,
 html[data-theme="day"] .wb-trash-btn {
-  background: #FFB100 !important;
-  background-color: #FFB100 !important;
+  background: linear-gradient(rgba(255, 177, 0, 0.38), rgba(255, 177, 0, 0.38)), #FFFFFF !important;
   border: 1px solid rgba(7, 7, 7, 0.22) !important;
   color: #070707 !important;
 }
@@ -3309,4 +3309,28 @@ html[data-theme="day"] #wbTextarea.is-photo-caption::placeholder {
 }
 .studio-wb-timestamps.hidden {
   display: none !important;
+}
+
+/* bak117: Force IBM Plex Serif on all ticker feed items, buttons, spans, and links (Mobile & Desktop) */
+#goFeedTicker .go-feed-track,
+#goFeedTicker .go-feed-item,
+#goFeedTicker .go-feed-item *,
+#goFeedTicker .go-feed-viewport,
+#goFeedTicker .go-feed-viewport a,
+#goFeedTicker .go-feed-viewport span,
+#goFeedTicker .go-feed-viewport button,
+#newsTickerBar .ticker-track,
+#newsTickerBar .ticker-item,
+#newsTickerBar .ticker-item *,
+#newsTickerBar .ticker-viewport,
+#newsTickerBar .ticker-viewport a,
+#newsTickerBar .ticker-viewport span,
+#newsTickerBar .ticker-viewport button,
+.go-feed-item,
+.go-feed-item *,
+.ticker-item,
+.ticker-item *,
+.go-news-detail-headline,
+.go-news-detail-body {
+  font-family: var(--font-serif, "IBM Plex Serif", Georgia, "Times New Roman", serif) !important;
 }
