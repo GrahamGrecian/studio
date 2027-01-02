@@ -1,10 +1,10 @@
 {
-  "version": "111",
-  "build": "bak111",
+  "version": "112",
+  "build": "bak112",
   "apps": {
-    "desktop": "bak111",
-    "go": "bak111"
+    "desktop": "bak112",
+    "go": "bak112"
   },
-  "notes": "bak111: Floating circular Pin below Sticky card, 3-control bottom bar (2x1 Trash, Mic, Camera), 7s voice recording saved to stickies with compact waveform player.",
-  "updatedAt": "2027-01-02T06:02:00Z"
+  "notes": "bak112: Always-square 1:1 photo preview, slim 42px caption field, unclipped top timestamp, and fixed outside-click interaction zone.",
+  "updatedAt": "2027-01-02T06:14:00Z"
 }
