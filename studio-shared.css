@@ -4173,3 +4173,116 @@ html[data-theme="night"] #listTabsSwitch[data-active-tab="assistant"] .go-switch
   background: rgba(45, 125, 210, 0.24) !important;
   border-color: rgba(45, 125, 210, 0.45) !important;
 }
+
+/* bak126: Polaroid tile fixes — crisp #FFFFFF frame, distinct portrait ratio, top-right timer, Night corner clipping */
+.studio-wb-kept-card.has-photo,
+#goHomeStickyWall .studio-wb-kept-card.has-photo,
+#wbKeptRow .studio-wb-kept-card.has-photo,
+#desktopHeaderStickies .studio-wb-kept-card.has-photo,
+#bubbleStickyStack .studio-wb-kept-card.has-photo,
+html[data-theme="day"] .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #goHomeStickyWall .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #wbKeptRow .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #desktopHeaderStickies .studio-wb-kept-card.has-photo,
+html[data-theme="day"] #bubbleStickyStack .studio-wb-kept-card.has-photo {
+  background: #FFFFFF !important;
+  color: #070707 !important;
+  aspect-ratio: 0.82 / 1 !important;
+  width: auto !important;
+  height: 100% !important;
+  min-width: 74px !important;
+  padding: 5px 5px 20px 5px !important;
+  border-radius: 0px !important;
+  border: 1px solid rgba(7, 7, 7, 0.14) !important;
+  box-shadow: 0 3px 10px rgba(7, 7, 7, 0.16) !important;
+  overflow: hidden !important;
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+}
+
+/* Night mode: matching 12px outer border-radius with overflow hidden — zero white corner bleed! */
+html[data-theme="night"] .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #goHomeStickyWall .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #wbKeptRow .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #desktopHeaderStickies .studio-wb-kept-card.has-photo,
+html[data-theme="night"] #bubbleStickyStack .studio-wb-kept-card.has-photo,
+html:not([data-theme="day"]) .studio-wb-kept-card.has-photo,
+html:not([data-theme="day"]) #goHomeStickyWall .studio-wb-kept-card.has-photo {
+  background: #FFFFFF !important;
+  color: #070707 !important;
+  border-radius: 12px !important;
+  border: 2px solid #FFB100 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden !important;
+}
+
+.studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-imgwrap {
+  width: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: block !important;
+  background: #070707 !important;
+  border-radius: 0px !important;
+}
+html[data-theme="night"] .studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-imgwrap,
+html:not([data-theme="day"]) .studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-imgwrap {
+  border-radius: 8px !important;
+}
+
+.studio-wb-kept-card.has-photo .studio-wb-kept-polaroid-cap {
+  left: 4px !important;
+  right: 4px !important;
+  bottom: 3px !important;
+  height: 14px !important;
+  line-height: 14px !important;
+  font-family: var(--font-serif, "IBM Plex Serif", Georgia, "Times New Roman", serif) !important;
+  font-size: 8.5px !important;
+  font-weight: 500 !important;
+  color: #070707 !important;
+  text-align: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Move countdown timer badge UP to top-right corner of the photo area */
+.studio-wb-kept-card.has-photo .studio-wb-kept-timer {
+  top: 8px !important;
+  right: 8px !important;
+  bottom: auto !important;
+  left: auto !important;
+  padding: 2px 6px !important;
+  border-radius: 999px !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  background: rgba(7, 7, 7, 0.72) !important;
+  color: #EFEFEF !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+  z-index: 3 !important;
+}
+html[data-theme="night"] .studio-wb-kept-card.has-photo .studio-wb-kept-timer,
+html:not([data-theme="day"]) .studio-wb-kept-card.has-photo .studio-wb-kept-timer {
+  background: rgba(0, 0, 0, 0.78) !important;
+  color: #FFB100 !important;
+  border-color: rgba(255, 177, 0, 0.45) !important;
+}
+
+/* Ensure bottom-left studio-sticky.svg renders crisp & bright in Night mode */
+html[data-theme="night"] #goWhiteboardBtn .studio-sticky-img,
+html[data-theme="night"] #desktopWhiteboardBtn .studio-sticky-img,
+html:not([data-theme="day"]) #goWhiteboardBtn .studio-sticky-img,
+html:not([data-theme="day"]) #desktopWhiteboardBtn .studio-sticky-img {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: brightness(0) invert(1) !important;
+}
