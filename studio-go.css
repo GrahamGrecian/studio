@@ -27,8 +27,10 @@
     --amber-soft: rgba(255, 177, 0, 0.15);
     --amber-border: rgba(255, 177, 0, 0.4);
     --cyan: #2D7DD2;
-    --mono: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+    --font-display: "Afacad", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-slab: var(--font-display);
+    --sans: "IBM Plex Serif", Georgia, "Times New Roman", serif;
   }
 
   * {
