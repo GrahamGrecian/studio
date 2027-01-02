@@ -1,10 +1,10 @@
 {
-  "version": "2027-01-02T00:04:00Z",
-  "build": "bak110",
+  "version": "111",
+  "build": "bak111",
   "apps": {
-    "desktop": "bak110",
-    "go": "bak110"
+    "desktop": "bak111",
+    "go": "bak111"
   },
-  "notes": "bak102: Fixed DriveSync.recordDelete -> DriveSync.recordDeleted typo in All Tasks delete on both Mobile and Desktop; verified sticky export/merge pipeline",
-  "updatedAt": "2027-01-02T05:52:00Z"
+  "notes": "bak111: Floating circular Pin below Sticky card, 3-control bottom bar (2x1 Trash, Mic, Camera), 7s voice recording saved to stickies with compact waveform player.",
+  "updatedAt": "2027-01-02T06:02:00Z"
 }
