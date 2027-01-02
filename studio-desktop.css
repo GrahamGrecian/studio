@@ -7008,9 +7008,8 @@ html:not([data-theme="day"]) .task-check:not(:checked) {
 /* Full-bleed matte pegboard dot grid (Night) */
 html:not([data-theme="day"]) body,
 html[data-theme="night"] body {
-  background-color: #070707 !important;
-  background-image: radial-gradient(rgba(239, 239, 239, 0.085) 1.05px, transparent 1.05px) !important;
-  background-size: 18px 18px !important;
+  background-color: #000000 !important;
+  background-image: none !important;
 }
 
 /* Warm light drafting-board dot grid (Day) */
@@ -8962,20 +8961,22 @@ html[data-theme="day"] .app-shell.peg-workbench-shell #phaseBadgeText {
 }
 
 /* ============================================================================
-   bak133 — True AMOLED Night (#000000) & Soft Sky-Blue Drafting-Board Day
+   bak134 — Two-Tier Dark Desktop Split (Night = Flat AMOLED, Day = Gradient + Greys)
+   Mobile STUDIO Go stays completely untouched.
    Strict 7-color palette: #FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF
    ============================================================================ */
 
-/* --- NIGHT MODE: True AMOLED Pure Black (#000000) Philosophy --- */
+/* --- NIGHT MODE: True Flat AMOLED (#000000 — NO gradient, NO dots!) --- */
 html[data-theme="night"],
 html[data-theme="night"] body {
+  background: #000000 !important;
   background-color: #000000 !important;
-  background-image: radial-gradient(rgba(239, 239, 239, 0.068) 1px, transparent 1px) !important;
-  background-size: 22px 22px !important;
+  background-image: none !important;
   color: #EFEFEF !important;
+  color-scheme: dark;
 }
 
-/* Raised cards/panels sit at crisp #070707 with subtle bevel borders */
+/* Flat raised cards/top rail/modals on Night AMOLED */
 html[data-theme="night"] .topbar.peg-row-1,
 html[data-theme="night"] .app-shell.peg-workbench-shell #focusHeroClock,
 html[data-theme="night"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot,
@@ -8983,49 +8984,82 @@ html[data-theme="night"] .app-shell.peg-workbench-shell .peg-unified-sticky-clip
 html[data-theme="night"] .app-shell.peg-workbench-shell .peg-magnetic-rail,
 html[data-theme="night"] .app-shell.peg-workbench-shell #prepSection,
 html[data-theme="night"] .app-shell.peg-workbench-shell #goalsSection,
-html[data-theme="night"] .modal {
+html[data-theme="night"] .news-ticker-bar,
+html[data-theme="night"] .modal,
+html[data-theme="night"] .modal-card,
+html[data-theme="night"] .wb-modal-card,
+html[data-theme="night"] .sync-modal-card,
+html[data-theme="night"] .color-popover,
+html[data-theme="night"] .ticker-popover,
+html[data-theme="night"] .bubble-speech,
+html[data-theme="night"] .tasks-fs-card,
+html[data-theme="night"] .studio-tasks-card {
+  background: #070707 !important;
   background-color: #070707 !important;
+  background-image: none !important;
+  color: #EFEFEF !important;
+  border-color: rgba(239, 239, 239, 0.12) !important;
+  box-shadow: none !important;
+}
+html[data-theme="night"] .app-shell.peg-workbench-shell #focusHeroClock {
+  border-color: rgba(255, 177, 0, 0.30) !important;
+}
+html[data-theme="night"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot {
+  border-color: rgba(45, 125, 210, 0.32) !important;
+}
+html[data-theme="night"] .app-shell.peg-workbench-shell #prepSection {
+  border-top: 1px solid rgba(45, 125, 210, 0.38) !important;
+}
+html[data-theme="night"] .app-shell.peg-workbench-shell #goalsSection {
+  border-top: 1px solid rgba(255, 177, 0, 0.34) !important;
 }
 
-/* Recessed sockets, wells, trays, timer box, inputs & chips drop to true #000000 */
+/* Flat #000000 recessed wells, sockets, trays, timer box, inputs & chips (Night) */
 html[data-theme="night"] .timer-display-wrap,
+html[data-theme="night"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap .timer-display,
+html[data-theme="night"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail,
 html[data-theme="night"] .peg-now-status-box,
 html[data-theme="night"] .peg-rail-app-chip,
 html[data-theme="night"] .peg-rail-pal-chip,
 html[data-theme="night"] .peg-open-socket,
-html[data-theme="night"] .peg-gauge-track,
 html[data-theme="night"] .peg-clip-input,
 html[data-theme="night"] .peg-sticky-ta,
 html[data-theme="night"] .peg-unified-ta,
 html[data-theme="night"] .peg-pal-name-input,
 html[data-theme="night"] .peg-hex-chip,
+html[data-theme="night"] .peg-clip-row,
+html[data-theme="night"] .peg-saved-pal-row,
 html[data-theme="night"] .segmented,
 html[data-theme="night"] .goal-card,
 html[data-theme="night"] .prep-card,
-html[data-theme="night"] #heroAppSlotsCol .active-widget-slot.is-slot-empty {
+html[data-theme="night"] .d-tl-well,
+html[data-theme="night"] .d-tl-scroll,
+html[data-theme="night"] #heroAppSlotsCol .active-widget-slot.is-slot-empty,
+html[data-theme="night"] .peg-top-task-banner,
+html[data-theme="night"] .peg-dur-pill,
+html[data-theme="night"] .peg-slot-empty-btn {
+  background: #000000 !important;
   background-color: #000000 !important;
+  background-image: none !important;
+  border-color: rgba(239, 239, 239, 0.11) !important;
+  box-shadow: none !important;
 }
 
-/* Keep Night cards subtly separated from pure AMOLED #000000 canvas */
-html[data-theme="night"] .app-shell.peg-workbench-shell .peg-magnetic-rail,
-html[data-theme="night"] .app-shell.peg-workbench-shell #prepSection,
-html[data-theme="night"] .app-shell.peg-workbench-shell #goalsSection,
-html[data-theme="night"] .topbar.peg-row-1 {
-  border-color: rgba(239, 239, 239, 0.12) !important;
-}
-
-/* --- DAY MODE: Soft Sky-Blue Drafting Board (NO flat blinding white wall!) --- */
+/* --- DAY MODE: Dark, Moody, Palette-Derived Gradients & Greys + Pegboard Dots --- */
 html[data-theme="day"],
 html[data-theme="day"] body {
-  background-color: #EFEFEF !important;
+  background-color: #070707 !important;
   background-image:
-    radial-gradient(rgba(45, 125, 210, 0.17) 1.05px, transparent 1.05px),
-    linear-gradient(180deg, rgba(45, 125, 210, 0.18) 0%, rgba(45, 125, 210, 0.09) 48%, rgba(45, 125, 210, 0.15) 100%) !important;
-  background-size: 22px 22px, 100% 100% !important;
-  color: #070707 !important;
+    radial-gradient(rgba(239, 239, 239, 0.08) 1px, transparent 1px),
+    radial-gradient(ellipse at 18% 0%, rgba(45, 125, 210, 0.10) 0%, transparent 48%),
+    radial-gradient(ellipse at 86% 6%, rgba(255, 177, 0, 0.08) 0%, transparent 44%),
+    linear-gradient(180deg, rgba(239, 239, 239, 0.08) 0%, rgba(239, 239, 239, 0.03) 45%, rgba(0, 0, 0, 0.45) 100%) !important;
+  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100% !important;
+  color: #EFEFEF !important;
+  color-scheme: dark;
 }
 
-/* Crisp floating #FFFFFF modules above the tinted drafting board */
+/* Lifted palette-grey gradient cards, top rail, modals (Day) */
 html[data-theme="day"] .topbar.peg-row-1,
 html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock,
 html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot,
@@ -9033,58 +9067,260 @@ html[data-theme="day"] .app-shell.peg-workbench-shell .peg-unified-sticky-clip,
 html[data-theme="day"] .app-shell.peg-workbench-shell .peg-magnetic-rail,
 html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection,
 html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection,
-html[data-theme="day"] .modal {
-  background-color: #FFFFFF !important;
-  box-shadow: 0 2px 10px rgba(7, 7, 7, 0.06) !important;
+html[data-theme="day"] .news-ticker-bar,
+html[data-theme="day"] .modal,
+html[data-theme="day"] .modal-card,
+html[data-theme="day"] .wb-modal-card,
+html[data-theme="day"] .sync-modal-card,
+html[data-theme="day"] .color-popover,
+html[data-theme="day"] .ticker-popover,
+html[data-theme="day"] .bubble-speech,
+html[data-theme="day"] .tasks-fs-card,
+html[data-theme="day"] .studio-tasks-card {
+  background-color: #070707 !important;
+  background-image: linear-gradient(180deg, rgba(239, 239, 239, 0.075) 0%, rgba(239, 239, 239, 0.03) 100%) !important;
+  color: #EFEFEF !important;
+  border-color: rgba(239, 239, 239, 0.14) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock {
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 177, 0, 0.07) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(239, 239, 239, 0.08) 0%, rgba(239, 239, 239, 0.03) 100%) !important;
+  border-color: rgba(255, 177, 0, 0.34) !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot {
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(45, 125, 210, 0.07) 0%, transparent 60%),
+    linear-gradient(180deg, rgba(239, 239, 239, 0.075) 0%, rgba(239, 239, 239, 0.03) 100%) !important;
+  border-color: rgba(45, 125, 210, 0.36) !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection {
+  border-top: 1px solid rgba(45, 125, 210, 0.46) !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection {
+  border-top: 1px solid rgba(255, 177, 0, 0.42) !important;
 }
 
-/* Recessed inner wells inside Day cards use soft #EFEFEF + sky-blue border tint */
+/* Soft tonal grey recessed sockets, wells, trays, timer box, inputs & chips (Day) */
+html[data-theme="day"] .timer-display-wrap,
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap,
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap .timer-display,
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap .timer-display-input,
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail,
 html[data-theme="day"] .peg-now-status-box,
 html[data-theme="day"] .peg-rail-app-chip,
 html[data-theme="day"] .peg-rail-pal-chip,
 html[data-theme="day"] .peg-open-socket,
 html[data-theme="day"] .peg-clip-input,
 html[data-theme="day"] .peg-sticky-ta,
-html[data-theme="day"] .peg-unified-ta {
-  background-color: #EFEFEF !important;
-}
+html[data-theme="day"] .peg-unified-ta,
+html[data-theme="day"] .peg-pal-name-input,
+html[data-theme="day"] .peg-hex-chip,
+html[data-theme="day"] .peg-clip-row,
+html[data-theme="day"] .peg-saved-pal-row,
+html[data-theme="day"] .segmented,
 html[data-theme="day"] .goal-card,
-html[data-theme="day"] .prep-card {
-  background-color: #EFEFEF !important;
-  border-color: rgba(45, 125, 210, 0.22) !important;
-  color: #070707 !important;
+html[data-theme="day"] .prep-card,
+html[data-theme="day"] .d-tl-well,
+html[data-theme="day"] .d-tl-scroll,
+html[data-theme="day"] #heroAppSlotsCol .active-widget-slot.is-slot-empty,
+html[data-theme="day"] .peg-top-task-banner,
+html[data-theme="day"] .peg-dur-pill,
+html[data-theme="day"] .peg-slot-empty-btn {
+  background-color: #070707 !important;
+  background-image: linear-gradient(180deg, rgba(0, 0, 0, 0.38) 0%, rgba(239, 239, 239, 0.04) 100%) !important;
+  border-color: rgba(239, 239, 239, 0.14) !important;
+  color: #EFEFEF !important;
 }
-html[data-theme="day"] .goal-card .goal-name,
-html[data-theme="day"] .goal-card .task-label,
-html[data-theme="day"] .prep-card .prep-title,
-html[data-theme="day"] .prep-card .prep-desc {
-  color: #070707 !important;
+
+/* Fullscreen Tasks overlay (Day) */
+html[data-theme="day"] .tasks-fs-overlay {
+  background: rgba(7, 7, 7, 0.88) !important;
+  color: #EFEFEF !important;
 }
-html[data-theme="day"] .goal-card .goal-sub {
-  color: rgba(7, 7, 7, 0.68) !important;
+html[data-theme="day"] .tasks-fs-pill,
+html[data-theme="day"] .tasks-fs-close,
+html[data-theme="day"] .tasks-fs-add-input,
+html[data-theme="day"] .tasks-fs-item {
+  background-color: #070707 !important;
+  background-image: linear-gradient(180deg, rgba(239, 239, 239, 0.05) 0%, rgba(0, 0, 0, 0.25) 100%) !important;
+  border-color: rgba(239, 239, 239, 0.14) !important;
+  color: #EFEFEF !important;
 }
-html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap,
-html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap .timer-display,
-html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap .timer-display-input {
-  background-color: #EFEFEF !important;
-  background-image: none !important;
-  border-color: rgba(45, 125, 210, 0.28) !important;
-  box-shadow: inset 0 1px 4px rgba(7, 7, 7, 0.06) !important;
+html[data-theme="day"] .tasks-fs-card-count {
+  color: rgba(239, 239, 239, 0.65) !important;
 }
-html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail {
-  background-color: #EFEFEF !important;
-  background-image: none !important;
-  border-color: rgba(45, 125, 210, 0.22) !important;
-  box-shadow: inset 0 1px 3px rgba(7, 7, 7, 0.06) !important;
+
+/* Gauge track & divider line (Day) */
+html[data-theme="day"] body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-gauge-track {
+  background: rgba(239, 239, 239, 0.14) !important;
+}
+html[data-theme="day"] body .app-shell.peg-workbench-shell #studioMainGrid.studio-main-grid > #focusHeroClock .peg-next-row {
+  border-top-color: rgba(239, 239, 239, 0.10) !important;
+}
+
+/* Timer LED display + preset buttons (Day) */
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap .timer-display {
+  color: #2D7DD2 !important;
 }
 html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail button:not(.active) {
-  color: #070707 !important;
+  color: #EFEFEF !important;
   background: transparent !important;
 }
 html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail button.active {
-  background-color: #FFFFFF !important;
-  border-color: rgba(45, 125, 210, 0.48) !important;
+  background-color: #070707 !important;
+  background-image: linear-gradient(180deg, rgba(45, 125, 210, 0.18) 0%, rgba(45, 125, 210, 0.08) 100%) !important;
+  border-color: rgba(45, 125, 210, 0.52) !important;
   color: #2D7DD2 !important;
-  text-shadow: none !important;
-  box-shadow: 0 1px 3px rgba(7, 7, 7, 0.08) !important;
+}
+
+/* Crisp light typography across ALL Desktop Day labels & controls (0 dark-on-dark!) */
+html[data-theme="day"] .peg-brand-name,
+html[data-theme="day"] .app-shell.peg-workbench-shell .brand,
+html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock .live-clock.peg-live-clock,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-block-name,
+html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection .section-title,
+html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection .section-title,
+html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock .peg-next-row,
+html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock .next-up-strip,
+html[data-theme="day"] .app-shell.peg-workbench-shell #phaseBadgeText,
+html[data-theme="day"] .peg-slot-num,
+html[data-theme="day"] .slot-swap-trigger,
+html[data-theme="day"] .peg-sched-link,
+html[data-theme="day"] .peg-open-socket-pin,
+html[data-theme="day"] .active-widget-slot .slot-header button,
+html[data-theme="day"] .peg-rail-app-load,
+html[data-theme="day"] .peg-rail-pal-load,
+html[data-theme="day"] .peg-top-task-text,
+html[data-theme="day"] .peg-fader,
+html[data-theme="day"] .peg-chime-toggle,
+html[data-theme="day"] .goal-card .goal-name,
+html[data-theme="day"] .goal-card .task-label,
+html[data-theme="day"] .prep-card .prep-title,
+html[data-theme="day"] .prep-card .prep-desc,
+html[data-theme="day"] .apps-drawer-target-pill,
+html[data-theme="day"] .peg-pair-synergy-bar,
+html[data-theme="day"] .peg-unified-badge {
+  color: #EFEFEF !important;
+}
+html[data-theme="day"] .slot-swap-trigger,
+html[data-theme="day"] .peg-sched-link,
+html[data-theme="day"] .active-widget-slot .slot-header button {
+  background-color: rgba(239, 239, 239, 0.06) !important;
+  border-color: rgba(239, 239, 239, 0.16) !important;
+}
+html[data-theme="day"] .peg-open-socket-label,
+html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection .section-count,
+html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection .section-count,
+html[data-theme="day"] .peg-block-range,
+html[data-theme="day"] .peg-focus-nudge,
+html[data-theme="day"] .peg-gauge-ticks,
+html[data-theme="day"] .peg-block-left,
+html[data-theme="day"] .peg-top-task-goal,
+html[data-theme="day"] .peg-audio-status,
+html[data-theme="day"] .peg-fader-val,
+html[data-theme="day"] .peg-char-count,
+html[data-theme="day"] .peg-slot-empty-label,
+html[data-theme="day"] .peg-slot2-detail,
+html[data-theme="day"] .peg-rail-app-unpin,
+html[data-theme="day"] .apps-drawer-hint,
+html[data-theme="day"] .goal-card .goal-sub {
+  color: rgba(239, 239, 239, 0.65) !important;
+}
+html[data-theme="day"] .peg-dur-pill.is-active,
+html[data-theme="day"] .tool-pin-rail-btn.is-active {
+  background-color: rgba(255, 177, 0, 0.16) !important;
+  border-color: rgba(255, 177, 0, 0.56) !important;
+  color: #FFB100 !important;
+}
+html[data-theme="day"] .tool-pin-rail-btn {
+  background-color: #070707 !important;
+  border-color: rgba(239, 239, 239, 0.16) !important;
+  color: #EFEFEF !important;
+}
+html[data-theme="day"] .phase-pill,
+html[data-theme="day"] #phaseBadge.phase-pill {
+  background-color: rgba(45, 125, 210, 0.16) !important;
+  border-color: rgba(45, 125, 210, 0.44) !important;
+  color: #EFEFEF !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .btn-util,
+html[data-theme="day"] .app-shell.peg-workbench-shell .btn-util,
+html[data-theme="day"] .desk-cal-close-btn {
+  background-color: #070707 !important;
+  background-image: linear-gradient(180deg, rgba(239, 239, 239, 0.08) 0%, rgba(239, 239, 239, 0.02) 100%) !important;
+  border-color: rgba(239, 239, 239, 0.16) !important;
+  color: #EFEFEF !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell .seg-slider,
+html[data-theme="day"] .app-shell.peg-workbench-shell .segmented button.active {
+  background-color: #070707 !important;
+  border-color: rgba(255, 177, 0, 0.46) !important;
+  color: #FFB100 !important;
+}
+html[data-theme="day"] .app-shell.peg-workbench-shell .segmented button:not(.active) {
+  color: rgba(239, 239, 239, 0.68) !important;
+}
+
+/* Bright inverted studio-sticky.svg & crisp studio-robot.svg on dark Desktop Day */
+html[data-theme="day"] .col-owner-agent .studio-robot-img {
+  filter: brightness(0) invert(0.64) sepia(0.6) hue-rotate(192deg) saturate(3.6) !important;
+}
+html[data-theme="day"] .corner-wb-fab {
+  background-color: #070707 !important;
+  background-image: linear-gradient(180deg, rgba(239, 239, 239, 0.08) 0%, rgba(0, 0, 0, 0.25) 100%) !important;
+  border-color: rgba(255, 177, 0, 0.48) !important;
+}
+html[data-theme="day"] .studio-sticky-img {
+  filter: brightness(0) invert(0.84) sepia(0.65) saturate(3.2) hue-rotate(356deg) !important;
+}
+
+/* Pure #000000 unchecked checkboxes (#34D1BF checked) in Desktop Day too */
+html[data-theme="day"] .studio-task-check:not(:checked),
+html[data-theme="day"] .task-check:not(:checked),
+html[data-theme="day"] .tasks-fs-check:not(:checked) {
+  background-color: #000000 !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+}
+html[data-theme="day"] .studio-task-check:checked,
+html[data-theme="day"] .task-check:checked,
+html[data-theme="day"] .tasks-fs-check:checked {
+  background-color: #34D1BF !important;
+  border-color: #34D1BF !important;
+  color: #000000 !important;
+}
+
+/* KEEP white #FFFFFF Polaroid photo tiles & yellow #FFB100 stickies unmistakable! */
+html[data-theme="day"] .studio-pinned-note.is-polaroid,
+html[data-theme="night"] .studio-pinned-note.is-polaroid,
+html[data-theme="day"] .studio-wb-kept-card.is-polaroid,
+html[data-theme="night"] .studio-wb-kept-card.is-polaroid {
+  background: #FFFFFF !important;
+  border: 2px solid #FFB100 !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  color: #070707 !important;
+}
+html[data-theme="day"] .studio-pinned-note.is-polaroid .studio-wb-chin,
+html[data-theme="night"] .studio-pinned-note.is-polaroid .studio-wb-chin,
+html[data-theme="day"] .studio-wb-kept-card.is-polaroid .studio-wb-chin,
+html[data-theme="night"] .studio-wb-kept-card.is-polaroid .studio-wb-chin {
+  color: #070707 !important;
+  font-family: var(--font-serif, "IBM Plex Serif", serif) !important;
+}
+html[data-theme="day"] .studio-pinned-note:not(.is-polaroid),
+html[data-theme="day"] .studio-wb-kept-card:not(.is-polaroid) {
+  background: #FFB100 !important;
+  color: #070707 !important;
+}
+
+/* bak134: hard lock flat #000000 AMOLED on Night (zero gradient, zero dots) */
+html[data-theme="night"],
+html[data-theme="night"] > body,
+html[data-theme="night"] body.peg-workbench-body,
+html:not([data-theme="day"]) > body {
+  background: #000000 !important;
+  background-color: #000000 !important;
+  background-image: none !important;
 }
