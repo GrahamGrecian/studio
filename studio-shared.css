@@ -3260,12 +3260,12 @@ html[data-theme="day"] .studio-wb-photo-wrap {
 #wbTextarea.is-photo-caption {
   flex: 0 0 auto !important;
   min-height: 42px !important;
-  height: 42px !important;
-  max-height: 48px !important;
+  height: auto !important;
+  max-height: 84px !important;
   padding: 10px 12px !important;
   line-height: 20px !important;
   resize: none !important;
-  overflow: hidden !important;
+  overflow-y: auto !important;
   border-radius: 10px !important;
   box-sizing: border-box !important;
   text-align: center;
@@ -3727,4 +3727,86 @@ html[data-theme="day"] .wb-keep-opt.is-active {
 .go-wb-mic-btn.is-listening .studio-wb-rec-timer,
 .wb-mic-btn.is-listening .studio-wb-rec-timer {
   order: 2 !important;
+}
+
+/* bak122: Pin inside bottom-row left slot (42x42 circle), Trash floating below card (48x48 circle) */
+.studio-wb-pin-slot {
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px !important;
+  max-width: 42px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  transition:
+    flex-basis 0.22s ease,
+    width 0.22s ease,
+    min-width 0.22s ease,
+    max-width 0.22s ease,
+    opacity 0.18s ease,
+    padding 0.22s ease,
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.12s ease !important;
+}
+html[data-theme="day"] .studio-wb-pin-slot {
+  background: linear-gradient(rgba(255, 177, 0, 0.38), rgba(255, 177, 0, 0.38)), #FFFFFF !important;
+  border: 1px solid rgba(7, 7, 7, 0.16) !important;
+  color: #070707 !important;
+}
+html[data-theme="night"] .studio-wb-pin-slot,
+html:not([data-theme="day"]) .studio-wb-pin-slot {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: #EFEFEF !important;
+}
+.studio-wb-pin-slot.is-pinned {
+  background: #2D7DD2 !important;
+  border-color: #2D7DD2 !important;
+  color: #FFFFFF !important;
+}
+.go-wb-trash-row.is-listening .studio-wb-pin-slot,
+.wb-trash-row.is-listening .studio-wb-pin-slot {
+  flex: 0 0 0px !important;
+  width: 0px !important;
+  min-width: 0px !important;
+  max-width: 0px !important;
+  opacity: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+
+.studio-wb-trash-floating {
+  pointer-events: auto !important;
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  max-width: 48px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22) !important;
+}
+html[data-theme="day"] .studio-wb-trash-floating {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(7, 7, 7, 0.14) !important;
+  color: #070707 !important;
+}
+html[data-theme="night"] .studio-wb-trash-floating,
+html:not([data-theme="day"]) .studio-wb-trash-floating {
+  background: #070707 !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  color: #EFEFEF !important;
 }
