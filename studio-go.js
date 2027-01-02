@@ -337,6 +337,8 @@ const GoTicker = {
       const openM = state.userTasks.filter(t => !t.done).length;
 
       document.getElementById("tabCountAssistant").textContent = openA;
+      const _inlineBotCnt = document.getElementById("tabCountStudioInline");
+      if (_inlineBotCnt) _inlineBotCnt.textContent = openA;
       document.getElementById("headCountAssistant").textContent = openA;
       document.getElementById("tabCountMe").textContent = openM;
       document.getElementById("headCountMe").textContent = openM;
@@ -1240,7 +1242,7 @@ Content-Type: application/json
 
   // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
   const OWNER_ICONS = {
-    assistant: `<img src="./studio-robot.svg?v=117" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
+    assistant: `<img src="./studio-robot.svg?v=118" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
     me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
   };
 
@@ -5115,6 +5117,8 @@ Content-Type: application/json
       const cM = (document.getElementById("tabCountMe") || {}).textContent || "0";
       const cAll = (document.getElementById("allTasksBtnCount") || {}).textContent || "0";
 
+      const inlineCntEl = document.getElementById("tabCountStudioInline");
+      if (inlineCntEl) inlineCntEl.textContent = cA;
       if (botBtn) {
         botBtn.setAttribute("tabindex", mode === "me" ? "0" : "-1");
         botBtn.setAttribute("aria-hidden", mode === "me" ? "false" : "true");
