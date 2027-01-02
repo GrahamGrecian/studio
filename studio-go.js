@@ -1240,7 +1240,7 @@ Content-Type: application/json
 
   // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
   const OWNER_ICONS = {
-    assistant: `<img src="./studio-robot.svg?v=113" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
+    assistant: `<img src="./studio-robot.svg?v=114" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
     me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
   };
 
@@ -1812,7 +1812,7 @@ Content-Type: application/json
     const isDay = mode === "day";
     document.documentElement.dataset.theme = mode;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute("content", isDay ? "#EEF2F8" : "#000000");
+    if (themeMeta) themeMeta.setAttribute("content", isDay ? "#EFEFEF" : "#000000");
 
     const mark = document.getElementById("brandDayNightMark");
     if (!mark) return;
@@ -3902,7 +3902,7 @@ Content-Type: application/json
               ctx.clearRect(0, 0, w, h);
 
               const isDay = document.documentElement.getAttribute("data-theme") !== "night";
-              const barColor = isDay ? "#1d1a10" : "#FFE066";
+              const barColor = isDay ? "#070707" : "#FFB100";
               const padX = 14;
               const usableW = Math.max(10, w - padX * 2);
               const step = 6;
@@ -3917,7 +3917,7 @@ Content-Type: application/json
 
               ctx.fillStyle = barColor;
               if (!isDay) {
-                ctx.shadowColor = "rgba(255, 224, 102, 0.55)";
+                ctx.shadowColor = "rgba(255, 177, 0, 0.55)";
                 ctx.shadowBlur = 5;
               } else {
                 ctx.shadowBlur = 0;
@@ -4688,7 +4688,7 @@ Content-Type: application/json
           id: "goal-quick-inbox",
           title: "My Tasks",
           subtitle: "Quick capture · synced",
-          accent: "#06b6d4",
+          accent: "#34D1BF",
           pinnedTaskId: null,
           updatedAt: new Date().toISOString(),
           tasks: []
@@ -4816,7 +4816,7 @@ Content-Type: application/json
           id: "goal-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 5),
           title: gTitle,
           subtitle: "",
-          accent: "#2563eb",
+          accent: "#2D7DD2",
           pinnedTaskId: null,
           updatedAt: nowIso,
           tasks: [{ id: tid, text: cleanText, done: false, updatedAt: nowIso }]
