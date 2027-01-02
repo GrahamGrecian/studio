@@ -1240,7 +1240,7 @@ Content-Type: application/json
 
   // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
   const OWNER_ICONS = {
-    assistant: `<img src="./studio-robot.svg?v=109" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
+    assistant: `<img src="./studio-robot.svg?v=110" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
     me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
   };
 
@@ -2707,14 +2707,20 @@ Content-Type: application/json
       const p = (obj && typeof obj === "object") ? obj : {};
       const createdAt = this.parseTs(p.createdAt);
       const expiresAt = this.parseTs(p.expiresAt);
-      return {
-        text: typeof p.text === "string" ? p.text.slice(0, 168) : "",
+      const photo = (window.StudioCore && typeof window.StudioCore.sanitizeStickyPhoto === "function")
+        ? window.StudioCore.sanitizeStickyPhoto(p.photo || p.imageData)
+        : (typeof p.photo === "string" && p.photo.startsWith("data:image/") ? p.photo : "");
+      const maxChars = photo ? 28 : 168;
+      const out = {
+        text: typeof p.text === "string" ? p.text.slice(0, maxChars) : "",
         createdAt,
         expiresAt,
         keep: Boolean(p.keep),
         durationHours: this.inferDurationHours(p, createdAt, expiresAt),
         updatedAt: this.parseTs(p.updatedAt)
       };
+      if (photo) out.photo = photo;
+      return out;
     },
     genKeptId() {
       return "ks_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
@@ -2943,14 +2949,14 @@ Content-Type: application/json
     },
     togglePinDashboard() {
       const ta = document.getElementById("wbTextarea");
-      const rawText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "");
+      const rawText = ta ? String(ta.value || "").slice(0, this.getMaxChars()) : String(this.data.text || "");
       const matchedId = this._resolveMatchingKeptId(rawText);
       if (matchedId) this.activeKeptId = matchedId;
-      if (!rawText.trim() && !this.activeKeptId) {
+      if (!rawText.trim() && !this.hasPhoto() && !this.activeKeptId) {
         this.toastMsg("Write a sticky first to pin it.");
         return;
       }
-      if (!this.activeKeptId && rawText.trim()) {
+      if (!this.activeKeptId && (rawText.trim() || this.hasPhoto())) {
         this.saveNote(rawText, this.data.keep);
       }
       const id = this.activeKeptId;
@@ -3056,8 +3062,8 @@ Content-Type: application/json
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
       const ta = document.getElementById("wbTextarea");
       if (ta && this._isDirty) {
-        const curText = String(ta.value || "").slice(0, 168);
-        if (this.activeKeptId || curText.trim().length > 0) {
+        const curText = String(ta.value || "").slice(0, this.getMaxChars());
+        if (this.activeKeptId || curText.trim().length > 0 || this.hasPhoto()) {
           this.saveNote(curText, this.data.keep);
         }
       }
@@ -3066,7 +3072,7 @@ Content-Type: application/json
       this._isDirty = false;
       this._lastInputMs = 0;
       this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: dur, updatedAt: Date.now() };
-      if (ta) ta.value = "";
+      if (ta) { ta.maxLength = 168; ta.value = ""; }
       this.renderKeptRow();
       this.renderButton();
       this.syncModalUI(true);
@@ -3089,15 +3095,22 @@ Content-Type: application/json
       const itemExp = this.parseTs(latest.expiresAt);
       const itemKeep = latest.keep === undefined ? !(itemExp > 0) : Boolean(latest.keep);
       const dur = [2, 12, 24].includes(Number(latest.durationHours)) ? Number(latest.durationHours) : 24;
+      const latestPhoto = (window.StudioCore && typeof window.StudioCore.sanitizeStickyPhoto === "function")
+        ? window.StudioCore.sanitizeStickyPhoto(latest.photo)
+        : (typeof latest.photo === "string" && latest.photo.startsWith("data:image/") ? latest.photo : "");
       this.data = {
-        text: latest.text,
+        text: String(latest.text || "").slice(0, latestPhoto ? 28 : 168),
         createdAt: latest.createdAt || latest.updatedAt || Date.now(),
         expiresAt: itemKeep ? 0 : itemExp,
         keep: itemKeep,
         durationHours: dur,
         updatedAt: latest.updatedAt || Date.now()
       };
-      if (ta) ta.value = latest.text;
+      if (latestPhoto) this.data.photo = latestPhoto;
+      if (ta) {
+        ta.maxLength = latestPhoto ? 28 : 168;
+        ta.value = this.data.text;
+      }
       this.renderKeptRow();
       this.renderButton();
       this.syncModalUI(true);
@@ -3125,6 +3138,71 @@ Content-Type: application/json
     hasText() {
       return Boolean(this.data && typeof this.data.text === "string" && this.data.text.trim().length > 0);
     },
+    getPhoto() {
+      const raw = (this.data && this.data.photo) || "";
+      if (!raw) return "";
+      if (window.StudioCore && typeof window.StudioCore.sanitizeStickyPhoto === "function") {
+        return window.StudioCore.sanitizeStickyPhoto(raw);
+      }
+      return (typeof raw === "string" && raw.startsWith("data:image/")) ? raw : "";
+    },
+    hasPhoto() {
+      return Boolean(this.getPhoto());
+    },
+    getMaxChars() {
+      return this.hasPhoto() ? 28 : 168;
+    },
+    hasContent() {
+      return Boolean(this.hasText() || this.hasPhoto());
+    },
+    attachPhoto(dataUrl) {
+      const clean = (window.StudioCore && typeof window.StudioCore.sanitizeStickyPhoto === "function")
+        ? window.StudioCore.sanitizeStickyPhoto(dataUrl)
+        : (typeof dataUrl === "string" && dataUrl.startsWith("data:image/") ? dataUrl : "");
+      if (!clean) return;
+      const ta = document.getElementById("wbTextarea");
+      const raw = ta ? String(ta.value || "") : String((this.data && this.data.text) || "");
+      const truncated = raw.slice(0, 28);
+      if (!this.data || typeof this.data !== "object") {
+        this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, durationHours: 24, updatedAt: Date.now() };
+      }
+      this.data.photo = clean;
+      this.data.text = truncated;
+      this.data.updatedAt = Date.now();
+      if (ta) {
+        ta.maxLength = 28;
+        ta.value = truncated;
+      }
+      this._isDirty = true;
+      this.saveNote(truncated, this.data.keep, clean);
+      this.syncModalUI(true);
+    },
+    removePhoto() {
+      if (!this.data || typeof this.data !== "object") return;
+      delete this.data.photo;
+      this.data.updatedAt = Date.now();
+      const ta = document.getElementById("wbTextarea");
+      const curText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "").slice(0, 168);
+      if (ta) ta.maxLength = 168;
+      if (this.activeKeptId) {
+        const existing = this.keptStickies.find(k => k.id === this.activeKeptId);
+        if (existing) {
+          delete existing.photo;
+          existing.text = curText;
+          existing.updatedAt = this.data.updatedAt;
+          if (!curText.trim()) {
+            this.keptStickies = this.keptStickies.filter(k => k.id !== this.activeKeptId);
+            this.recordTombstone(this.activeKeptId);
+            this.activeKeptId = null;
+          }
+        }
+      }
+      this._isDirty = false;
+      this.persist(true);
+      this.renderKeptRow();
+      this.renderButton();
+      this.syncModalUI(true);
+    },
     pruneExpiredStickies(doPersist = true) {
       if (!Array.isArray(this.keptStickies) || !this.keptStickies.length) return false;
       if (!window.StudioCore || typeof window.StudioCore.pruneExpiredStickies !== "function") return false;
@@ -3150,7 +3228,7 @@ Content-Type: application/json
         return prunedAny;
       }
       const exp = this.parseTs(this.data.expiresAt);
-      if (this.hasText() && !this.data.keep && exp > 0 && Date.now() >= exp) {
+      if (this.hasContent() && !this.data.keep && exp > 0 && Date.now() >= exp) {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: false, updatedAt: Date.now() };
         if (doPersist) this.persist(true);
         return true;
@@ -3169,7 +3247,7 @@ Content-Type: application/json
       this.checkExpiry(true);
       const btn = document.getElementById("goWhiteboardBtn");
       if (!btn) return;
-      const active = this.hasText();
+      const active = this.hasContent();
       btn.classList.remove("is-filled", "is-warning");
       if (!active) {
         btn.textContent = "+";
@@ -3200,11 +3278,25 @@ Content-Type: application/json
       const b12 = document.getElementById("wbMode12h");
       const b24 = document.getElementById("wbMode24h");
       const bKeep = document.getElementById("wbModeKeep");
+      const curPhoto = this.getPhoto();
+      const maxChars = curPhoto ? 28 : 168;
+      if (ta && ta.maxLength !== maxChars) ta.maxLength = maxChars;
       const canWriteTa = Boolean(ta && (allowOverwriteTextarea || !this.isActivelyEditing()));
       if (canWriteTa && ta.value !== this.data.text) ta.value = this.data.text;
-      const len = (ta ? ta.value : this.data.text).length;
-      const nextCnt = `${len}/168`;
+      if (ta && ta.value.length > maxChars) ta.value = ta.value.slice(0, maxChars);
+      const len = (ta ? ta.value : String(this.data.text || "").slice(0, maxChars)).length;
+      const nextCnt = `${len}/${maxChars}`;
       if (cnt && cnt.textContent !== nextCnt) cnt.textContent = nextCnt;
+      const pWrap = document.getElementById("wbPhotoWrap");
+      const pImg = document.getElementById("wbPhotoImg");
+      if (pWrap) pWrap.classList.toggle("hidden", !curPhoto);
+      if (pImg) {
+        if (curPhoto) {
+          if (pImg.getAttribute("src") !== curPhoto) pImg.src = curPhoto;
+        } else {
+          pImg.removeAttribute("src");
+        }
+      }
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       if (b2) b2.classList.toggle("is-active", !this.data.keep && dur === 2);
       if (b12) b12.classList.toggle("is-active", !this.data.keep && dur === 12);
@@ -3223,18 +3315,18 @@ Content-Type: application/json
       if (cd) {
         const nextCd = this.data.keep
           ? "Kept"
-          : (this.hasText() && this.data.expiresAt > 0 ? this.formatRemaining(this.data.expiresAt - Date.now()) : `Auto-clears in ${dur}h`);
+          : (this.hasContent() && this.data.expiresAt > 0 ? this.formatRemaining(this.data.expiresAt - Date.now()) : `Auto-clears in ${dur}h`);
         if (cd.textContent !== nextCd) cd.textContent = nextCd;
       }
       const tsEl = document.getElementById("wbTimestamps");
       if (tsEl && window.StudioCore && typeof window.StudioCore.formatStickyTimestamps === "function") {
-        const showTs = Boolean(this.hasText() && (this.data.createdAt > 0 || this.data.updatedAt > 0));
+        const showTs = Boolean(this.hasContent() && (this.data.createdAt > 0 || this.data.updatedAt > 0));
         const tsText = showTs ? window.StudioCore.formatStickyTimestamps(this.data.createdAt, this.data.updatedAt) : "";
         tsEl.classList.toggle("hidden", !tsText);
         if (tsEl.textContent !== tsText) tsEl.textContent = tsText;
       }
       const clrBtn = document.getElementById("wbClearBtn");
-      if (clrBtn) clrBtn.classList.toggle("is-empty-hidden", !this.hasText() && !this.activeKeptId);
+      if (clrBtn) clrBtn.classList.toggle("is-empty-hidden", !this.hasContent() && !this.activeKeptId);
       const pinBtn = document.getElementById("wbPinDashBtn");
       if (pinBtn) {
         const isPinned = Boolean(this.activeKeptId && Array.isArray(this.dashboardPinnedIds) && this.dashboardPinnedIds.includes(this.activeKeptId));
@@ -3244,9 +3336,10 @@ Content-Type: application/json
     },
     setTimeframe(mode) {
       const ta = document.getElementById("wbTextarea");
-      const rawText = ta ? String(ta.value || "").slice(0, 168) : String(this.data.text || "");
+      const curPhoto = this.getPhoto();
+      const rawText = ta ? String(ta.value || "").slice(0, curPhoto ? 28 : 168) : String(this.data.text || "").slice(0, curPhoto ? 28 : 168);
       const now = Date.now();
-      const hasContent = rawText.trim().length > 0;
+      const hasContent = rawText.trim().length > 0 || Boolean(curPhoto);
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
       if (mode === "keep") {
@@ -3262,13 +3355,14 @@ Content-Type: application/json
             existing.expiresAt = 0;
             existing.durationHours = dur;
             existing.updatedAt = now;
+            if (curPhoto) existing.photo = curPhoto; else delete existing.photo;
           } else {
-            this.keptStickies.unshift({ id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
+            this.keptStickies.unshift(curPhoto ? { id: this.activeKeptId, text: rawText, photo: curPhoto, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 } : { id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
           }
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
-          this.data = { text: rawText, createdAt, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
+          this.data = curPhoto ? { text: rawText, photo: curPhoto, createdAt, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now } : { text: rawText, createdAt, expiresAt: 0, keep: true, durationHours: dur, updatedAt: now };
         } else {
           if (this.getVisibleKept().length >= maxKept) {
             this.toastMsg(`${maxKept} stickies max — tap one to edit or delete.`);
@@ -3277,7 +3371,7 @@ Content-Type: application/json
           }
           const newId = this.genKeptId();
           const createdAt = this.data.createdAt || now;
-          this.keptStickies.unshift({ id: newId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
+          this.keptStickies.unshift(curPhoto ? { id: newId, text: rawText, photo: curPhoto, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 } : { id: newId, text: rawText, createdAt, updatedAt: now, keep: true, durationHours: dur, expiresAt: 0 });
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
@@ -3307,18 +3401,19 @@ Content-Type: application/json
             existing.durationHours = hours;
             existing.expiresAt = expiresAt;
             existing.updatedAt = now;
+            if (curPhoto) existing.photo = curPhoto; else delete existing.photo;
           } else {
-            this.keptStickies.unshift({ id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
+            this.keptStickies.unshift(curPhoto ? { id: this.activeKeptId, text: rawText, photo: curPhoto, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt } : { id: this.activeKeptId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
           }
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
-          this.data = { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
+          this.data = curPhoto ? { text: rawText, photo: curPhoto, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now } : { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
         } else {
           const createdAt = this.data.createdAt || now;
           if (this.getVisibleKept().length < maxKept) {
             const newId = this.genKeptId();
-            this.keptStickies.unshift({ id: newId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
+            this.keptStickies.unshift(curPhoto ? { id: newId, text: rawText, photo: curPhoto, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt } : { id: newId, text: rawText, createdAt, updatedAt: now, keep: false, durationHours: hours, expiresAt });
             if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
               this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
             }
@@ -3326,7 +3421,7 @@ Content-Type: application/json
           } else {
             this.toastMsg(`${maxKept} stickies max — tap one to edit or delete.`);
           }
-          this.data = { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
+          this.data = curPhoto ? { text: rawText, photo: curPhoto, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now } : { text: rawText, createdAt, expiresAt, keep: false, durationHours: hours, updatedAt: now };
         }
       }
       this.persist(true);
@@ -3336,10 +3431,14 @@ Content-Type: application/json
       this.syncModalUI(false);
       if (this.activeKeptId && hasContent) this.requestSummary(this.activeKeptId, text);
     },
-    saveNote(rawText, keepFlag) {
-      const text = String(rawText || "").slice(0, 168);
+    saveNote(rawText, keepFlag, photoArg) {
+      const curPhoto = photoArg !== undefined
+        ? ((window.StudioCore && typeof window.StudioCore.sanitizeStickyPhoto === "function") ? window.StudioCore.sanitizeStickyPhoto(photoArg) : String(photoArg || ""))
+        : this.getPhoto();
+      const maxChars = curPhoto ? 28 : 168;
+      const text = String(rawText || "").slice(0, maxChars);
       const now = Date.now();
-      const hasContent = text.trim().length > 0;
+      const hasContent = text.trim().length > 0 || Boolean(curPhoto);
       const nextKeep = typeof keepFlag === "boolean" ? keepFlag : this.data.keep;
       const dur = [2, 12, 24].includes(Number(this.data.durationHours)) ? Number(this.data.durationHours) : 24;
       const maxKept = (window.StudioCore && window.StudioCore.MAX_KEPT_STICKIES) || 7;
@@ -3362,14 +3461,15 @@ Content-Type: application/json
             existing.keep = itemKeep;
             existing.durationHours = itemDur;
             existing.expiresAt = itemExp;
+            if (curPhoto) existing.photo = curPhoto; else delete existing.photo;
           } else {
-            this.keptStickies.unshift({ id: this.activeKeptId, text, createdAt, updatedAt: now, keep: itemKeep, durationHours: itemDur, expiresAt: itemExp });
+            this.keptStickies.unshift(curPhoto ? { id: this.activeKeptId, text, photo: curPhoto, createdAt, updatedAt: now, keep: itemKeep, durationHours: itemDur, expiresAt: itemExp } : { id: this.activeKeptId, text, createdAt, updatedAt: now, keep: itemKeep, durationHours: itemDur, expiresAt: itemExp });
           }
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
         }
-        this.data = { text, createdAt, expiresAt: itemExp, keep: itemKeep, durationHours: itemDur, updatedAt: now };
+        this.data = curPhoto ? { text, photo: curPhoto, createdAt, expiresAt: itemExp, keep: itemKeep, durationHours: itemDur, updatedAt: now } : { text, createdAt, expiresAt: itemExp, keep: itemKeep, durationHours: itemDur, updatedAt: now };
       } else if (!hasContent) {
         this.data = { text: "", createdAt: 0, expiresAt: 0, keep: nextKeep, durationHours: dur, updatedAt: now };
       } else {
@@ -3378,17 +3478,17 @@ Content-Type: application/json
         const expiresAt = nextKeep ? 0 : ((isFresh || !this.data.expiresAt || this.data.expiresAt <= now) ? now + dur * 3600000 : this.data.expiresAt);
         if (this.getVisibleKept().length < maxKept) {
           const newId = this.genKeptId();
-          this.keptStickies.unshift({ id: newId, text, createdAt, updatedAt: now, keep: nextKeep, durationHours: dur, expiresAt });
+          this.keptStickies.unshift(curPhoto ? { id: newId, text, photo: curPhoto, createdAt, updatedAt: now, keep: nextKeep, durationHours: dur, expiresAt } : { id: newId, text, createdAt, updatedAt: now, keep: nextKeep, durationHours: dur, expiresAt });
           if (window.StudioCore && typeof window.StudioCore.normalizeKeptStickies === "function") {
             this.keptStickies = window.StudioCore.normalizeKeptStickies(this.keptStickies);
           }
           this.activeKeptId = newId;
         }
-        this.data = { text, createdAt, expiresAt, keep: nextKeep, durationHours: dur, updatedAt: now };
+        this.data = curPhoto ? { text, photo: curPhoto, createdAt, expiresAt, keep: nextKeep, durationHours: dur, updatedAt: now } : { text, createdAt, expiresAt, keep: nextKeep, durationHours: dur, updatedAt: now };
       }
       this.persist(true);
       const taNow = document.getElementById("wbTextarea");
-      if (!taNow || String(taNow.value || "").slice(0, 168) === this.data.text) {
+      if (!taNow || String(taNow.value || "").slice(0, this.getMaxChars()) === this.data.text) {
         this._isDirty = false;
       }
       this.renderKeptRow();
@@ -3839,7 +3939,7 @@ Content-Type: application/json
       if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; }
       const ta = document.getElementById("wbTextarea");
       if (ta) {
-        const cur = String(ta.value || "").slice(0, 168);
+        const cur = String(ta.value || "").slice(0, this.getMaxChars());
         if (this._isDirty || cur !== String(this.data.text || "")) {
           this.saveNote(cur, this.data.keep);
         }
@@ -3875,7 +3975,9 @@ Content-Type: application/json
             this.data.updatedAt = this._lastInputMs;
           }
           const cnt = document.getElementById("wbCharCount");
-          if (cnt) cnt.textContent = `${ta.value.length}/168`;
+          const _maxC = this.getMaxChars();
+          if (ta.value.length > _maxC) ta.value = ta.value.slice(0, _maxC);
+          if (cnt) cnt.textContent = `${ta.value.length}/${_maxC}`;
           if (this._saveTimer) clearTimeout(this._saveTimer);
           this._saveTimer = setTimeout(() => { this.saveNote(ta.value); }, 350);
         });
@@ -3888,6 +3990,27 @@ Content-Type: application/json
       document.getElementById("wbPinDashBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.togglePinDashboard(); });
       document.getElementById("goSwapCancelBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.cancelSwapMode(); });
       document.getElementById("wbMicBtn")?.addEventListener("click", (e) => { e.stopPropagation(); this.toggleDictation(); });
+      document.getElementById("wbPhotoBtn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const inp = document.getElementById("wbPhotoInput");
+        if (inp) { inp.value = ""; inp.click(); }
+      });
+      document.getElementById("wbPhotoInput")?.addEventListener("change", async (e) => {
+        const file = e.target && e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          if (window.StudioCore && typeof window.StudioCore.compressStickyPhoto === "function") {
+            const dataUrl = await window.StudioCore.compressStickyPhoto(file, 640, 0.72);
+            if (dataUrl) this.attachPhoto(dataUrl);
+          }
+        } catch (err) {
+          this.toastMsg("Could not attach photo.");
+        }
+      });
+      document.getElementById("wbPhotoRemoveBtn")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.removePhoto();
+      });
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) {
           this.renderButton();
