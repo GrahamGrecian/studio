@@ -6987,5 +6987,5 @@ html[data-theme="night"] .sync-modal-card {
   background-color: rgba(52, 209, 191, 0.16) !important;
 }
 .studio-ptr-bar {
-  background: linear-gradient(90deg, var(--pal-blue) 0%, var(--pal-yellow) 50%, var(--pal-blue) 100%) !important;
+  background: linear-gradient(90deg, transparent 0%, rgba(45, 125, 210, 0.85) 28%, #2D7DD2 50%, rgba(45, 125, 210, 0.85) 72%, transparent 100%) !important;
 }
