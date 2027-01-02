@@ -1131,7 +1131,15 @@ const DesktopTicker = {
 
   /* ---------------- Goal Cards ---------------- */
   window.__studioGetGoals = function () { return state.goals; };
-  window.__studioRecordDeletedId = function (id) { if (Array.isArray(state.deletedIds) && !state.deletedIds.includes(id)) state.deletedIds.push(id); };
+  window.__studioRecordDeletedId = function (id) {
+    if (!id) return;
+    if (typeof DriveSync !== "undefined" && DriveSync && typeof DriveSync.recordDelete === "function") {
+      DriveSync.recordDelete(id);
+      return;
+    }
+    if (!state.deletedIds || typeof state.deletedIds !== "object" || Array.isArray(state.deletedIds)) state.deletedIds = {};
+    state.deletedIds[String(id)] = new Date().toISOString();
+  };
   window.__studioSaveAndRenderGoals = function () { saveState(); renderGoals(); };
   function renderGoals() {
     const _fsOv = document.getElementById("tasksFullscreenOverlay");
@@ -1692,6 +1700,8 @@ const DesktopTicker = {
       const task = goal.tasks.find(t => t.id === li.dataset.taskId);
       if (!task) return;
       task.done = e.target.checked;
+      task.updatedAt = new Date().toISOString();
+      goal.updatedAt = task.updatedAt;
       saveState();
       renderGoals();
     });
@@ -4580,22 +4590,27 @@ Content-Type: application/json
         if (this.isTombstoned({ id: tid, updatedAt: rt.updatedAt }, state.deletedIds)) return;
         const title = String(rt.title).trim();
         if (!title) return;
+        const rtTs = Date.parse(rt.updatedAt || 0) || 0;
         if (allKnownIds.has(tid)) {
-          // Update done status if remote task exists
           for (const g of state.goals) {
             const match = (g.tasks || []).find(t => t.id === tid);
-            if (match && typeof rt.done === "boolean") {
-              match.done = rt.done;
+            if (match) {
+              const ltTs = Date.parse(match.updatedAt || 0) || 0;
+              if (rtTs >= ltTs) {
+                match.text = title.slice(0, 200);
+                if (typeof rt.done === "boolean") match.done = rt.done;
+                if (rt.updatedAt) match.updatedAt = String(rt.updatedAt);
+              }
               break;
             }
           }
           return;
         }
         if (!inbox) {
-          inbox = { id: "goal-quick-inbox", title: "Quick Inbox (Mobile)", subtitle: "Synced from STUDIO Go", accent: "#06b6d4", pinnedTaskId: null, tasks: [] };
+          inbox = { id: "goal-quick-inbox", title: "My Tasks", subtitle: "Quick capture · synced", accent: "#06b6d4", pinnedTaskId: null, updatedAt: new Date().toISOString(), tasks: [] };
           state.goals.push(inbox);
         }
-        inbox.tasks.unshift({ id: tid, text: title, done: Boolean(rt.done) });
+        inbox.tasks.unshift({ id: tid, text: title.slice(0, 200), done: Boolean(rt.done), updatedAt: String(rt.updatedAt || new Date().toISOString()) });
         allKnownIds.add(tid);
       });
     },
@@ -4627,14 +4642,35 @@ Content-Type: application/json
     buildCanonicalPayload() {
       const inbox = state.goals.find(g => g.id === "goal-quick-inbox");
       const userTasks = inbox
-        ? (inbox.tasks || []).map(t => ({ id: t.id, title: t.text, done: Boolean(t.done), updatedAt: new Date().toISOString() }))
+        ? (inbox.tasks || []).filter(t => t && !this.isTombstoned(t, state.deletedIds)).map(t => ({ id: t.id, title: t.text, done: Boolean(t.done), updatedAt: String(t.updatedAt || inbox.updatedAt || new Date().toISOString()) }))
         : [];
       return {
         schemaVersion: STUDIO_CONFIG.schemaVersion,
         updatedAt: new Date().toISOString(),
         assistantQueue: (state.prepQueue || []).map(normalizePrepRecord).filter(Boolean),
         userTasks,
-        goals: (state.goals || []).map(g => ({ id: g.id, title: g.title, subtitle: g.subtitle || "", doneCount: (g.tasks || []).filter(t => t.done).length, totalCount: (g.tasks || []).length })),
+        goals: (state.goals || []).map(g => {
+          const tsNow = String(g.updatedAt || new Date().toISOString());
+          const normTasks = (Array.isArray(g.tasks) ? g.tasks : [])
+            .filter(t => t && t.id && !this.isTombstoned(t, state.deletedIds))
+            .map(t => ({
+              id: String(t.id),
+              text: String(t.text || "").slice(0, 200),
+              done: Boolean(t.done),
+              updatedAt: String(t.updatedAt || tsNow)
+            }));
+          return {
+            id: String(g.id),
+            title: String(g.title || "Untitled Module"),
+            subtitle: String(g.subtitle || ""),
+            accent: g.accent ? String(g.accent) : "#2563eb",
+            pinnedTaskId: g.pinnedTaskId || null,
+            updatedAt: tsNow,
+            doneCount: normTasks.filter(t => t.done).length,
+            totalCount: normTasks.length,
+            tasks: normTasks
+          };
+        }),
         notes: "",
         scheduleOverrides: (state.dayOverrides && typeof state.dayOverrides === "object") ? state.dayOverrides : {},
         customSprints: Array.isArray(state.customSprints) ? state.customSprints : [],
@@ -4703,6 +4739,9 @@ Content-Type: application/json
             ? remoteParsed
             : (Array.isArray(remoteParsed.assistantQueue) ? remoteParsed.assistantQueue : (Array.isArray(remoteParsed.prepQueue) ? remoteParsed.prepQueue : []));
           state.prepQueue = this.mergePrepQueue(state.prepQueue, remoteQueue, state.deletedIds);
+          if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.goals) && typeof StudioCore !== "undefined" && typeof StudioCore.mergeGoals === "function") {
+            state.goals = StudioCore.mergeGoals(state.goals, remoteParsed.goals, state.deletedIds);
+          }
           if (!Array.isArray(remoteParsed) && Array.isArray(remoteParsed.userTasks)) {
             this.mergeUserTasksIntoGoals(remoteParsed.userTasks);
           }
@@ -7819,6 +7858,72 @@ Content-Type: application/json
     render();
   }
 
+  const tabsWrap = document.getElementById("tasksFsTabs");
+  const addBarBtn = document.getElementById("btnTasksFsAddBar");
+  const composer = document.getElementById("tasksFsComposer");
+  const newInput = document.getElementById("tasksFsNewInput");
+  const groupSelect = document.getElementById("tasksFsGroupSelect");
+  const newGroupRow = document.getElementById("tasksFsNewGroupRow");
+  const newGroupInput = document.getElementById("tasksFsNewGroupInput");
+  let activeTab = "all"; // all | inbox | projects
+
+  function getInboxGoal(goals) {
+    return goals.find(g => g.id === "goal-quick-inbox") || null;
+  }
+
+  function ensureInboxGoal(goals) {
+    let inbox = getInboxGoal(goals);
+    if (!inbox) {
+      inbox = {
+        id: "goal-quick-inbox",
+        title: "My Tasks",
+        subtitle: "Quick capture · synced",
+        accent: "#06b6d4",
+        pinnedTaskId: null,
+        updatedAt: new Date().toISOString(),
+        tasks: []
+      };
+      goals.unshift(inbox);
+    }
+    return inbox;
+  }
+
+  function syncGroupSelect(goals) {
+    if (!groupSelect) return;
+    const prevVal = groupSelect.value;
+    const opts = [];
+    const inbox = getInboxGoal(goals);
+    opts.push(`<option value="goal-quick-inbox">${esc(inbox ? (inbox.title || "My Tasks") : "My Tasks")}</option>`);
+    goals.forEach(g => {
+      if (g.id === "goal-quick-inbox") return;
+      opts.push(`<option value="${esc(g.id)}">${esc(g.title || "Untitled Project")}</option>`);
+    });
+    opts.push(`<option value="__new__">+ New list…</option>`);
+    groupSelect.innerHTML = opts.join("");
+    if (prevVal && Array.from(groupSelect.options).some(o => o.value === prevVal)) {
+      groupSelect.value = prevVal;
+    } else if (activeTab === "projects") {
+      const firstProj = goals.find(g => g.id !== "goal-quick-inbox");
+      if (firstProj) groupSelect.value = firstProj.id;
+    } else {
+      groupSelect.value = "goal-quick-inbox";
+    }
+    if (newGroupRow) newGroupRow.classList.toggle("hidden", groupSelect.value !== "__new__");
+  }
+
+  function setTab(tab) {
+    activeTab = (tab === "inbox" || tab === "projects") ? tab : "all";
+    if (tabsWrap) {
+      tabsWrap.dataset.activeTab = activeTab;
+      tabsWrap.querySelectorAll("button[data-tasks-tab]").forEach(btn => {
+        const isOn = btn.dataset.tasksTab === activeTab;
+        btn.classList.toggle("active", isOn);
+        btn.setAttribute("aria-selected", isOn ? "true" : "false");
+      });
+    }
+    render();
+  }
+
   function render() {
     const goals = getLiveGoals();
     let total = 0, done = 0;
@@ -7829,112 +7934,176 @@ Content-Type: application/json
     });
     if (pill) pill.textContent = `${done} / ${total} done`;
 
-    const slotsHtml = [];
-    for (let i = 0; i < MAX_SLOTS; i++) {
-      const goal = goals[i];
-      if (!goal) {
-        slotsHtml.push(`
-          <div class="tasks-fs-card is-empty" data-fs-slot="${i}">
-            <button type="button" class="tasks-fs-empty-btn" data-fs-add-module="1">+ Add Module</button>
-          </div>`);
-        continue;
-      }
-      const tasks = Array.isArray(goal.tasks) ? goal.tasks : [];
-      const gDone = tasks.filter(t => t && t.done).length;
-      const itemsHtml = tasks.map(t => `
-        <div class="tasks-fs-item ${t.done ? "is-done" : ""}" data-fs-goal="${esc(goal.id)}" data-fs-task="${esc(t.id)}">
-          <input type="checkbox" class="tasks-fs-check" ${t.done ? "checked" : ""} aria-label="Toggle ${esc(t.text)}">
-          <span class="tasks-fs-item-text" title="Double-click to edit">${esc(t.text)}</span>
-          <button type="button" class="tasks-fs-item-del" aria-label="Delete task" title="Delete task">&times;</button>
-        </div>`).join("");
+    const visibleGoals = goals.filter(g => {
+      if (activeTab === "inbox") return g.id === "goal-quick-inbox";
+      if (activeTab === "projects") return g.id !== "goal-quick-inbox";
+      return true;
+    });
 
-      slotsHtml.push(`
-        <div class="tasks-fs-card" data-fs-goal="${esc(goal.id)}">
-          <div class="tasks-fs-card-head">
-            <h3 class="tasks-fs-card-title">${esc(goal.title || "Untitled Module")}</h3>
-            <span class="tasks-fs-card-count">${gDone}/${tasks.length}</span>
-          </div>
-          <div class="tasks-fs-list">${itemsHtml || '<div style="font-size:12px; opacity:0.55; padding:6px 2px;">All done!</div>'}</div>
-          <form class="tasks-fs-add-form" data-fs-add-form="${esc(goal.id)}">
-            <input type="text" class="tasks-fs-add-input" placeholder="Add task..." maxlength="120" aria-label="New task in ${esc(goal.title || "module")}">
-            <button type="submit" class="tasks-fs-add-btn" aria-label="Add task">+</button>
-          </form>
-        </div>`);
+    if (visibleGoals.length === 0) {
+      grid.innerHTML = `
+        <div class="studio-tasks-group-card" style="grid-column: 1 / -1;">
+          <div class="studio-tasks-empty">All done!</div>
+        </div>`;
+    } else {
+      grid.innerHTML = visibleGoals.map(goal => {
+        const tasks = Array.isArray(goal.tasks) ? goal.tasks : [];
+        const gDone = tasks.filter(t => t && t.done).length;
+        const itemsHtml = tasks.map(t => `
+          <div class="studio-task-row ${t.done ? "is-done" : ""}" data-fs-goal="${esc(goal.id)}" data-fs-task="${esc(t.id)}">
+            <input type="checkbox" class="studio-task-check" ${t.done ? "checked" : ""} aria-label="Toggle ${esc(t.text)}">
+            <span class="studio-task-text" title="Click to edit">${esc(t.text)}</span>
+            <button type="button" class="studio-task-del" aria-label="Delete task" title="Delete">&times;</button>
+          </div>`).join("");
+        return `
+          <div class="studio-tasks-group-card" data-fs-goal="${esc(goal.id)}">
+            <div class="studio-tasks-group-head">
+              <h3 class="studio-tasks-group-title">${esc(goal.title || "Untitled List")}</h3>
+              <span class="studio-tasks-group-count">${gDone}/${tasks.length}</span>
+            </div>
+            <div class="studio-tasks-list">${itemsHtml || '<div class="studio-tasks-empty">All done!</div>'}</div>
+          </div>`;
+      }).join("");
     }
-    grid.innerHTML = slotsHtml.join("");
+    syncGroupSelect(goals);
   }
 
   function openFs() {
+    if (composer) composer.classList.add("hidden");
     render();
     overlay.classList.remove("hidden");
   }
   function closeFs() {
     overlay.classList.add("hidden");
+    if (composer) composer.classList.add("hidden");
   }
 
   openBtn.addEventListener("click", openFs);
   closeBtn.addEventListener("click", closeFs);
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeFs();
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !overlay.classList.contains("hidden")) {
-      closeFs();
+      if (composer && !composer.classList.contains("hidden")) {
+        composer.classList.add("hidden");
+      } else {
+        closeFs();
+      }
     }
   });
 
+  if (tabsWrap) {
+    tabsWrap.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tasks-tab]");
+      if (btn) setTab(btn.dataset.tasksTab);
+    });
+  }
+
+  if (addBarBtn && composer) {
+    addBarBtn.addEventListener("click", () => {
+      const opening = composer.classList.contains("hidden");
+      composer.classList.toggle("hidden", !opening);
+      if (opening) {
+        syncGroupSelect(getLiveGoals());
+        if (newInput) newInput.focus();
+      }
+    });
+  }
+
+  if (groupSelect && newGroupRow) {
+    groupSelect.addEventListener("change", () => {
+      const isNew = groupSelect.value === "__new__";
+      newGroupRow.classList.toggle("hidden", !isNew);
+      if (isNew && newGroupInput) newGroupInput.focus();
+    });
+  }
+
+  if (composer) {
+    composer.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = newInput ? newInput.value.trim() : "";
+      if (!text) return;
+      const goals = getLiveGoals();
+      const nowIso = new Date().toISOString();
+      let target = null;
+      const selVal = groupSelect ? groupSelect.value : "goal-quick-inbox";
+      if (selVal === "__new__") {
+        const gTitle = newGroupInput ? newGroupInput.value.trim() : "";
+        if (!gTitle) { if (newGroupInput) newGroupInput.focus(); return; }
+        target = {
+          id: "goal-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 5),
+          title: gTitle.slice(0, 48),
+          subtitle: "",
+          accent: "#2563eb",
+          pinnedTaskId: null,
+          updatedAt: nowIso,
+          tasks: []
+        };
+        goals.push(target);
+        if (newGroupInput) newGroupInput.value = "";
+      } else if (selVal === "goal-quick-inbox") {
+        target = ensureInboxGoal(goals);
+      } else {
+        target = goals.find(g => g.id === selVal) || ensureInboxGoal(goals);
+      }
+      if (!Array.isArray(target.tasks)) target.tasks = [];
+      target.tasks.unshift({
+        id: "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+        text: text.slice(0, 200),
+        done: false,
+        updatedAt: nowIso
+      });
+      target.updatedAt = nowIso;
+      if (newInput) newInput.value = "";
+      if (newGroupRow) newGroupRow.classList.add("hidden");
+      composer.classList.add("hidden");
+      persistAndRefresh();
+    });
+  }
+
   grid.addEventListener("change", (e) => {
-    const chk = e.target.closest(".tasks-fs-check");
+    const chk = e.target.closest(".studio-task-check");
     if (!chk) return;
-    const item = chk.closest(".tasks-fs-item");
+    const item = chk.closest(".studio-task-row");
     if (!item) return;
     const goal = getLiveGoals().find(g => g.id === item.dataset.fsGoal);
     const task = goal && (goal.tasks || []).find(t => t.id === item.dataset.fsTask);
     if (!task) return;
+    const nowIso = new Date().toISOString();
     task.done = Boolean(chk.checked);
+    task.updatedAt = nowIso;
+    goal.updatedAt = nowIso;
     persistAndRefresh();
   });
 
   grid.addEventListener("click", (e) => {
-    const delBtn = e.target.closest(".tasks-fs-item-del");
+    const delBtn = e.target.closest(".studio-task-del");
     if (delBtn) {
-      const item = delBtn.closest(".tasks-fs-item");
+      const item = delBtn.closest(".studio-task-row");
       const goal = item && getLiveGoals().find(g => g.id === item.dataset.fsGoal);
       if (!goal) return;
       const tid = item.dataset.fsTask;
       goal.tasks = (goal.tasks || []).filter(t => t.id !== tid);
+      goal.updatedAt = new Date().toISOString();
       if (typeof window.__studioRecordDeletedId === "function") {
         window.__studioRecordDeletedId(tid);
-      } else if (typeof state !== "undefined" && state && Array.isArray(state.deletedIds) && !state.deletedIds.includes(tid)) {
-        state.deletedIds.push(tid);
       }
       persistAndRefresh();
       return;
     }
-    const addModBtn = e.target.closest("[data-fs-add-module]");
-    if (addModBtn) {
-      const card = addModBtn.closest(".tasks-fs-card");
-      if (!card) return;
-      card.innerHTML = `
-        <form class="tasks-fs-add-form" data-fs-new-module-form="1" style="width:100%; max-width:240px;">
-          <input type="text" class="tasks-fs-add-input" placeholder="Module name..." maxlength="48" aria-label="New module name">
-          <button type="submit" class="tasks-fs-add-btn" aria-label="Create module">+</button>
-        </form>`;
-      const inp = card.querySelector("input");
-      if (inp) inp.focus();
-    }
-  });
 
-  grid.addEventListener("dblclick", (e) => {
-    const txt = e.target.closest(".tasks-fs-item-text");
+    const txt = e.target.closest(".studio-task-text");
     if (!txt) return;
-    const item = txt.closest(".tasks-fs-item");
+    const item = txt.closest(".studio-task-row");
     const goal = item && getLiveGoals().find(g => g.id === item.dataset.fsGoal);
     const task = goal && (goal.tasks || []).find(t => t.id === item.dataset.fsTask);
     if (!task) return;
     const inp = document.createElement("input");
     inp.type = "text";
-    inp.className = "tasks-fs-add-input";
-    inp.style.height = "26px";
+    inp.className = "studio-task-edit-input";
     inp.value = task.text || "";
-    inp.maxLength = 120;
+    inp.maxLength = 200;
     txt.replaceWith(inp);
     inp.focus();
     inp.select();
@@ -7943,7 +8112,10 @@ Content-Type: application/json
       if (saved) return;
       saved = true;
       if (commit && inp.value.trim()) {
-        task.text = inp.value.trim().slice(0, 120);
+        const nowIso = new Date().toISOString();
+        task.text = inp.value.trim().slice(0, 200);
+        task.updatedAt = nowIso;
+        goal.updatedAt = nowIso;
         persistAndRefresh();
       } else {
         render();
@@ -7956,32 +8128,7 @@ Content-Type: application/json
     inp.addEventListener("blur", () => finish(true));
   });
 
-  grid.addEventListener("submit", (e) => {
-    const addForm = e.target.closest("[data-fs-add-form]");
-    if (addForm) {
-      e.preventDefault();
-      const inp = addForm.querySelector(".tasks-fs-add-input");
-      const text = inp ? inp.value.trim() : "";
-      if (!text) return;
-      const goal = getLiveGoals().find(g => g.id === addForm.dataset.fsAddForm);
-      if (!goal) return;
-      if (!Array.isArray(goal.tasks)) goal.tasks = [];
-      goal.tasks.push({ id: "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6), text: text.slice(0, 120), done: false });
-      persistAndRefresh();
-      return;
-    }
-    const modForm = e.target.closest("[data-fs-new-module-form]");
-    if (modForm) {
-      e.preventDefault();
-      const inp = modForm.querySelector(".tasks-fs-add-input");
-      const title = inp ? inp.value.trim() : "";
-      if (!title) { render(); return; }
-      const goals = getLiveGoals();
-      goals.push({ id: "goal-" + Date.now().toString(36), title: title.slice(0, 48), color: "#60A5FA", tasks: [] });
-      persistAndRefresh();
-    }
-  });
-
+  window.renderTasksFullscreen = render;
   window.openTasksFullscreen = openFs;
   window.closeTasksFullscreen = closeFs;
   window.renderTasksFullscreen = render;
