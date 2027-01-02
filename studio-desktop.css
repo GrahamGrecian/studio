@@ -9045,16 +9045,15 @@ html[data-theme="night"] .peg-slot-empty-btn {
   box-shadow: none !important;
 }
 
-/* --- DAY MODE: Dark, Moody, Palette-Derived Gradients & Greys + Pegboard Dots --- */
+/* --- DAY MODE: Exact Mobile Night-mode gradient & 22px dot texture VERBATIM --- */
 html[data-theme="day"],
 html[data-theme="day"] body {
-  background-color: #070707 !important;
+  background-color: #000000 !important;
   background-image:
-    radial-gradient(rgba(239, 239, 239, 0.08) 1px, transparent 1px),
-    radial-gradient(ellipse at 18% 0%, rgba(45, 125, 210, 0.10) 0%, transparent 48%),
-    radial-gradient(ellipse at 86% 6%, rgba(255, 177, 0, 0.08) 0%, transparent 44%),
-    linear-gradient(180deg, rgba(239, 239, 239, 0.08) 0%, rgba(239, 239, 239, 0.03) 45%, rgba(0, 0, 0, 0.45) 100%) !important;
-  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100% !important;
+    radial-gradient(rgba(239, 239, 239, 0.075) 1px, transparent 1px),
+    linear-gradient(180deg, #070707 0%, #000000 100%) !important;
+  background-size: 22px 22px, 100% 100% !important;
+  background-repeat: repeat, no-repeat !important;
   color: #EFEFEF !important;
   color-scheme: dark;
 }
@@ -9084,15 +9083,11 @@ html[data-theme="day"] .studio-tasks-card {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
 html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock {
-  background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(255, 177, 0, 0.07) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(239, 239, 239, 0.08) 0%, rgba(239, 239, 239, 0.03) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(239, 239, 239, 0.06) 0%, rgba(239, 239, 239, 0.02) 100%) !important;
   border-color: rgba(255, 177, 0, 0.34) !important;
 }
 html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot {
-  background-image:
-    radial-gradient(ellipse at 0% 0%, rgba(45, 125, 210, 0.07) 0%, transparent 60%),
-    linear-gradient(180deg, rgba(239, 239, 239, 0.075) 0%, rgba(239, 239, 239, 0.03) 100%) !important;
+  background-image: linear-gradient(180deg, rgba(239, 239, 239, 0.06) 0%, rgba(239, 239, 239, 0.02) 100%) !important;
   border-color: rgba(45, 125, 210, 0.36) !important;
 }
 html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection {
@@ -9323,4 +9318,81 @@ html:not([data-theme="day"]) > body {
   background: #000000 !important;
   background-color: #000000 !important;
   background-image: none !important;
+}
+
+/* ============================================================================
+   bak135 — Crisp Feed Ticker Pill Geometry (zero corner bleed / × overlap)
+   ============================================================================ */
+html .topbar.peg-row-1 .peg-rail-ticker {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  overflow: hidden !important;
+  border-radius: 999px !important;
+}
+html .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar,
+html[data-theme="day"] .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar,
+html[data-theme="night"] .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 5px 0 6px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+  background: #000000 !important;
+  background-image: none !important;
+  border: 1px solid rgba(239, 239, 239, 0.14) !important;
+  box-shadow: none !important;
+}
+html .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar .ticker-lead {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+html .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar .ticker-viewport {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  overflow: hidden !important;
+  padding: 0 8px 0 2px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000000 14px, #000000 calc(100% - 22px), transparent 100%) !important;
+  mask-image: linear-gradient(90deg, transparent 0%, #000000 14px, #000000 calc(100% - 22px), transparent 100%) !important;
+}
+html .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar .ticker-dismiss-btn,
+html .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar #btnDismissTicker {
+  flex: 0 0 22px !important;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  color: rgba(239, 239, 239, 0.72) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  position: relative !important;
+  z-index: 3 !important;
+  cursor: pointer !important;
+}
+html .topbar.peg-row-1 .peg-rail-ticker .news-ticker-bar #btnDismissTicker:hover {
+  color: #EFEFEF !important;
+  background: rgba(239, 239, 239, 0.12) !important;
 }
