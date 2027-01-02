@@ -2048,18 +2048,18 @@ body.theme-night .studio-copy-flash {
   border-radius: 999px;
   opacity: var(--ptr-bar-opacity, 1);
   transform: translate3d(-50%, -50%, 0);
-  background: linear-gradient(90deg, #2D7DD2 0%, #2D7DD2 18%, #FFB100 50%, #2D7DD2 82%, #2D7DD2 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(45, 125, 210, 0.85) 28%, #2D7DD2 50%, rgba(45, 125, 210, 0.85) 72%, transparent 100%);
   box-shadow:
     0 2px 6px rgba(45, 125, 210, 0.35),
-    0 0 10px rgba(255, 177, 0, 0.30);
+    0 0 0 transparent;
   will-change: width, height, opacity;
 }
 html[data-theme="night"] .studio-ptr-bar,
 body.theme-night .studio-ptr-bar {
-  background: linear-gradient(90deg, #2D7DD2 0%, #2D7DD2 18%, #FFB100 50%, #2D7DD2 82%, #2D7DD2 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(45, 125, 210, 0.85) 28%, #2D7DD2 50%, rgba(45, 125, 210, 0.85) 72%, transparent 100%);
   box-shadow:
     0 2px 8px rgba(45, 125, 210, 0.45),
-    0 0 12px rgba(253, 224, 71, 0.35);
+    0 0 0 transparent;
 }
 .studio-ptr-overlay.is-launching .studio-ptr-bar {
   opacity: 0;
@@ -2611,7 +2611,7 @@ body.theme-night .go-all-tasks-count {
 
 /* ── bak104: Pull-to-refresh & Copy Flash Palette Wiring ── */
 .studio-ptr-bar {
-  background: linear-gradient(90deg, var(--pal-blue) 0%, var(--pal-yellow) 50%, var(--pal-blue) 100%) !important;
+  background: linear-gradient(90deg, transparent 0%, rgba(45, 125, 210, 0.85) 28%, #2D7DD2 50%, rgba(45, 125, 210, 0.85) 72%, transparent 100%) !important;
 }
 .studio-copy-flash {
   color: var(--pal-teal) !important;
