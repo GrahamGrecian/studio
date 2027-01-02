@@ -1,10 +1,10 @@
 {
-  "version": "133",
-  "build": "bak133",
+  "version": "134",
+  "build": "bak134",
   "apps": {
-    "desktop": "bak133",
-    "go": "bak133"
+    "desktop": "bak134",
+    "go": "bak134"
   },
-  "notes": "Desktop STUDIO bak133: restored true AMOLED #000000 Night mode backdrop with recessed #000000 sockets and raised #070707 cards, and restored soft #2D7DD2-tinted #EFEFEF drafting-board Day mode with crisp floating #FFFFFF cards (zero flat white wall, zero off-palette hexes). All bak132 features preserved; Mobile STUDIO Go untouched.",
-  "updatedAt": "2027-01-02T08:27:00Z"
+  "notes": "bak134: Desktop two-tier dark split (Night = pure flat #000000 AMOLED with zero gradient/dots; Day = dark moody palette-derived greys & gradients + 22px pegboard dots, zero dark-on-dark labels). Mobile STUDIO Go: fixed photo Polaroid yellow/clipping bug (killed ::before yellow fill, restored crisp #FFFFFF 0.82:1 frame + 20px chin) and enabled smooth horizontal scrolling on the sticky editor thumbnail strip.",
+  "updatedAt": "2027-01-02T16:15:30Z"
 }
