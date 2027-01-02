@@ -6999,3 +6999,217 @@ html:not([data-theme="day"]) .task-check:not(:checked) {
   background-color: #000000 !important;
   border-color: rgba(255, 255, 255, 0.30) !important;
 }
+
+/* ==========================================================================
+   bak129 — Direction A: Industrial Coffeehouse / Black Pegboard Workbench
+   Strict 7-color palette (#FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF)
+   ========================================================================== */
+
+/* Full-bleed matte pegboard dot grid (Night) */
+html:not([data-theme="day"]) body,
+html[data-theme="night"] body {
+  background-color: #070707 !important;
+  background-image: radial-gradient(rgba(239, 239, 239, 0.085) 1.05px, transparent 1.05px) !important;
+  background-size: 18px 18px !important;
+}
+
+/* Warm light drafting-board dot grid (Day) */
+html[data-theme="day"] body {
+  background-color: #EFEFEF !important;
+  background-image: radial-gradient(rgba(7, 7, 7, 0.09) 1.05px, transparent 1.05px) !important;
+  background-size: 18px 18px !important;
+}
+
+/* Architectural top rail */
+html:not([data-theme="day"]) .topbar.topbar-logo-centered {
+  background: #000000 !important;
+  border: 1px solid rgba(239, 239, 239, 0.14) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+html[data-theme="day"] .topbar.topbar-logo-centered {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(7, 7, 7, 0.12) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 2px 8px rgba(7, 7, 7, 0.06) !important;
+}
+
+/* Recessed physical sockets for modular cards (separate Left Sign Offs & Right Tasks preserved!) */
+html:not([data-theme="day"]) .active-widget-slot,
+html:not([data-theme="day"]) .tools-dock-shell,
+html:not([data-theme="day"]) .workspace-col,
+html:not([data-theme="day"]) .focus-hero-clock {
+  background-color: #000000 !important;
+  border: 1px solid rgba(239, 239, 239, 0.14) !important;
+  border-radius: 20px !important;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.055) !important;
+}
+
+/* Distinct quiet top hairlines to separate Left (STUDIO Sign Offs) & Right (My Tasks) sockets */
+html:not([data-theme="day"]) #prepSection {
+  border-top: 2px solid rgba(45, 125, 210, 0.72) !important;
+}
+html:not([data-theme="day"]) #goalsSection {
+  border-top: 2px solid rgba(255, 177, 0, 0.78) !important;
+}
+html[data-theme="day"] #prepSection {
+  border-top: 2px solid rgba(45, 125, 210, 0.78) !important;
+}
+html[data-theme="day"] #goalsSection {
+  border-top: 2px solid rgba(255, 177, 0, 0.85) !important;
+}
+
+/* Revived Machined LED Block Progress Gauge (Day & Night, front & center!) */
+.focus-hero-clock {
+  padding: 16px 20px !important;
+}
+.focus-hero-clock .clock-cutout-fill {
+  opacity: 0.22 !important;
+}
+.focus-hero-clock .clock-inner-card {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 4px 8px !important;
+  gap: 8px !important;
+}
+html[data-theme="day"] .focus-hero-clock {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(7, 7, 7, 0.14) !important;
+  box-shadow: 0 3px 10px rgba(7, 7, 7, 0.07) !important;
+}
+html[data-theme="day"] .focus-hero-clock .clock-inner-card {
+  background: transparent !important;
+  color: #070707 !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="day"] .focus-hero-clock .live-clock {
+  color: #070707 !important;
+}
+
+.clock-led-wrap {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+.clock-led-track {
+  width: 100%;
+  height: 14px;
+  padding: 2px 3px;
+  border-radius: 999px;
+  background: rgba(239, 239, 239, 0.09);
+  border: 1px solid rgba(239, 239, 239, 0.18);
+  display: grid;
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 3px;
+  box-sizing: border-box;
+}
+html[data-theme="day"] .clock-led-track {
+  background: rgba(7, 7, 7, 0.08);
+  border-color: rgba(7, 7, 7, 0.16);
+}
+.clock-led-track .led-seg {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: rgba(239, 239, 239, 0.08);
+  transition: background-color 0.28s ease;
+}
+html[data-theme="day"] .clock-led-track .led-seg {
+  background: rgba(7, 7, 7, 0.1);
+}
+.clock-led-track .led-seg.is-blue { background: #2D7DD2; }
+.clock-led-track .led-seg.is-teal { background: #34D1BF; }
+.clock-led-track .led-seg.is-amber { background: #FFB100; }
+
+.clock-led-ticks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: "IBM Plex Serif", Georgia, serif;
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: rgba(239, 239, 239, 0.66);
+  font-variant-numeric: tabular-nums;
+}
+.clock-led-ticks #clockLedStatus {
+  color: #FFB100;
+  font-weight: 600;
+}
+html[data-theme="day"] .clock-led-ticks {
+  color: rgba(7, 7, 7, 0.66);
+}
+html[data-theme="day"] .clock-led-ticks #clockLedStatus {
+  color: #070707;
+}
+
+/* Arrange toggle & socket reorder bar */
+.desk-arrange-btn {
+  padding: 6px 11px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 999px !important;
+}
+.desk-arrange-btn.is-active {
+  background: #FFB100 !important;
+  color: #070707 !important;
+  border-color: #FFB100 !important;
+}
+.desk-arrange-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: #000000;
+  border: 1px dashed rgba(255, 177, 0, 0.55);
+}
+html[data-theme="day"] .desk-arrange-bar {
+  background: #FFFFFF;
+  border-color: rgba(255, 177, 0, 0.72);
+}
+.desk-arrange-bar.hidden { display: none !important; }
+.desk-arrange-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #FFB100;
+  letter-spacing: 0.02em;
+}
+html[data-theme="day"] .desk-arrange-label { color: #070707; }
+.desk-arrange-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Dashed amber socket outline while rearranging */
+html.is-desk-arranging #activeWidgetSlot,
+html.is-desk-arranging .tools-dock-shell,
+html.is-desk-arranging #prepSection,
+html.is-desk-arranging #goalsSection {
+  outline: 1.5px dashed rgba(255, 177, 0, 0.62) !important;
+  outline-offset: -3px !important;
+}
+
+/* Live CSS order swaps (separate Left & Right Task menus preserved!) */
+html.desk-swap-cols #prepSection { order: 4 !important; }
+html.desk-swap-cols #goalsSection { order: 3 !important; }
+html.desk-swap-middle #activeWidgetSlot { order: 2 !important; }
+html.desk-swap-middle .tools-dock-shell { order: 1 !important; }
+
+/* Keyboard focus visibility */
+#btnDeskArrange:focus-visible,
+.desk-arrange-bar button:focus-visible {
+  outline: 2px solid #FFB100 !important;
+  outline-offset: 2px !important;
+}
