@@ -1133,8 +1133,8 @@ const DesktopTicker = {
   window.__studioGetGoals = function () { return state.goals; };
   window.__studioRecordDeletedId = function (id) {
     if (!id) return;
-    if (typeof DriveSync !== "undefined" && DriveSync && typeof DriveSync.recordDelete === "function") {
-      DriveSync.recordDelete(id);
+    if (typeof DriveSync !== "undefined" && DriveSync && typeof DriveSync.recordDeleted === "function") {
+      DriveSync.recordDeleted(id);
       return;
     }
     if (!state.deletedIds || typeof state.deletedIds !== "object" || Array.isArray(state.deletedIds)) state.deletedIds = {};
