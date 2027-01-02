@@ -8960,3 +8960,131 @@ html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection .section-cou
 html[data-theme="day"] .app-shell.peg-workbench-shell #phaseBadgeText {
   color: #070707 !important;
 }
+
+/* ============================================================================
+   bak133 — True AMOLED Night (#000000) & Soft Sky-Blue Drafting-Board Day
+   Strict 7-color palette: #FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF
+   ============================================================================ */
+
+/* --- NIGHT MODE: True AMOLED Pure Black (#000000) Philosophy --- */
+html[data-theme="night"],
+html[data-theme="night"] body {
+  background-color: #000000 !important;
+  background-image: radial-gradient(rgba(239, 239, 239, 0.068) 1px, transparent 1px) !important;
+  background-size: 22px 22px !important;
+  color: #EFEFEF !important;
+}
+
+/* Raised cards/panels sit at crisp #070707 with subtle bevel borders */
+html[data-theme="night"] .topbar.peg-row-1,
+html[data-theme="night"] .app-shell.peg-workbench-shell #focusHeroClock,
+html[data-theme="night"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot,
+html[data-theme="night"] .app-shell.peg-workbench-shell .peg-unified-sticky-clip,
+html[data-theme="night"] .app-shell.peg-workbench-shell .peg-magnetic-rail,
+html[data-theme="night"] .app-shell.peg-workbench-shell #prepSection,
+html[data-theme="night"] .app-shell.peg-workbench-shell #goalsSection,
+html[data-theme="night"] .modal {
+  background-color: #070707 !important;
+}
+
+/* Recessed sockets, wells, trays, timer box, inputs & chips drop to true #000000 */
+html[data-theme="night"] .timer-display-wrap,
+html[data-theme="night"] .peg-now-status-box,
+html[data-theme="night"] .peg-rail-app-chip,
+html[data-theme="night"] .peg-rail-pal-chip,
+html[data-theme="night"] .peg-open-socket,
+html[data-theme="night"] .peg-gauge-track,
+html[data-theme="night"] .peg-clip-input,
+html[data-theme="night"] .peg-sticky-ta,
+html[data-theme="night"] .peg-unified-ta,
+html[data-theme="night"] .peg-pal-name-input,
+html[data-theme="night"] .peg-hex-chip,
+html[data-theme="night"] .segmented,
+html[data-theme="night"] .goal-card,
+html[data-theme="night"] .prep-card,
+html[data-theme="night"] #heroAppSlotsCol .active-widget-slot.is-slot-empty {
+  background-color: #000000 !important;
+}
+
+/* Keep Night cards subtly separated from pure AMOLED #000000 canvas */
+html[data-theme="night"] .app-shell.peg-workbench-shell .peg-magnetic-rail,
+html[data-theme="night"] .app-shell.peg-workbench-shell #prepSection,
+html[data-theme="night"] .app-shell.peg-workbench-shell #goalsSection,
+html[data-theme="night"] .topbar.peg-row-1 {
+  border-color: rgba(239, 239, 239, 0.12) !important;
+}
+
+/* --- DAY MODE: Soft Sky-Blue Drafting Board (NO flat blinding white wall!) --- */
+html[data-theme="day"],
+html[data-theme="day"] body {
+  background-color: #EFEFEF !important;
+  background-image:
+    radial-gradient(rgba(45, 125, 210, 0.17) 1.05px, transparent 1.05px),
+    linear-gradient(180deg, rgba(45, 125, 210, 0.18) 0%, rgba(45, 125, 210, 0.09) 48%, rgba(45, 125, 210, 0.15) 100%) !important;
+  background-size: 22px 22px, 100% 100% !important;
+  color: #070707 !important;
+}
+
+/* Crisp floating #FFFFFF modules above the tinted drafting board */
+html[data-theme="day"] .topbar.peg-row-1,
+html[data-theme="day"] .app-shell.peg-workbench-shell #focusHeroClock,
+html[data-theme="day"] .app-shell.peg-workbench-shell #heroAppSlotsCol .active-widget-slot,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-unified-sticky-clip,
+html[data-theme="day"] .app-shell.peg-workbench-shell .peg-magnetic-rail,
+html[data-theme="day"] .app-shell.peg-workbench-shell #prepSection,
+html[data-theme="day"] .app-shell.peg-workbench-shell #goalsSection,
+html[data-theme="day"] .modal {
+  background-color: #FFFFFF !important;
+  box-shadow: 0 2px 10px rgba(7, 7, 7, 0.06) !important;
+}
+
+/* Recessed inner wells inside Day cards use soft #EFEFEF + sky-blue border tint */
+html[data-theme="day"] .peg-now-status-box,
+html[data-theme="day"] .peg-rail-app-chip,
+html[data-theme="day"] .peg-rail-pal-chip,
+html[data-theme="day"] .peg-open-socket,
+html[data-theme="day"] .peg-clip-input,
+html[data-theme="day"] .peg-sticky-ta,
+html[data-theme="day"] .peg-unified-ta {
+  background-color: #EFEFEF !important;
+}
+html[data-theme="day"] .goal-card,
+html[data-theme="day"] .prep-card {
+  background-color: #EFEFEF !important;
+  border-color: rgba(45, 125, 210, 0.22) !important;
+  color: #070707 !important;
+}
+html[data-theme="day"] .goal-card .goal-name,
+html[data-theme="day"] .goal-card .task-label,
+html[data-theme="day"] .prep-card .prep-title,
+html[data-theme="day"] .prep-card .prep-desc {
+  color: #070707 !important;
+}
+html[data-theme="day"] .goal-card .goal-sub {
+  color: rgba(7, 7, 7, 0.68) !important;
+}
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap,
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap .timer-display,
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-display-wrap .timer-display-input {
+  background-color: #EFEFEF !important;
+  background-image: none !important;
+  border-color: rgba(45, 125, 210, 0.28) !important;
+  box-shadow: inset 0 1px 4px rgba(7, 7, 7, 0.06) !important;
+}
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail {
+  background-color: #EFEFEF !important;
+  background-image: none !important;
+  border-color: rgba(45, 125, 210, 0.22) !important;
+  box-shadow: inset 0 1px 3px rgba(7, 7, 7, 0.06) !important;
+}
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail button:not(.active) {
+  color: #070707 !important;
+  background: transparent !important;
+}
+html[data-theme="day"] body .app-shell.peg-workbench-shell #heroAppSlotsCol .timer-presets.timer-presets-rail button.active {
+  background-color: #FFFFFF !important;
+  border-color: rgba(45, 125, 210, 0.48) !important;
+  color: #2D7DD2 !important;
+  text-shadow: none !important;
+  box-shadow: 0 1px 3px rgba(7, 7, 7, 0.08) !important;
+}
