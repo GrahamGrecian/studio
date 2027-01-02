@@ -1423,7 +1423,6 @@
       addBtn.setAttribute("role", "listitem");
       addBtn.setAttribute("data-kept-new", "true");
       addBtn.setAttribute("aria-label", "Start a new sticky");
-      addBtn.title = "New sticky";
       addBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
       addBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1451,7 +1450,6 @@
       const labelText = (item.text && item.text.trim()) ? item.text.trim() : (hasPhoto ? "Photo sticky" : (hasAudio ? `Voice sticky (${formatVoiceDuration(item.audioDuration)})` : ""));
       const ariaBase = timerLabel ? `Sticky (${timerLabel} left): ${labelText}` : `Kept sticky: ${labelText}`;
       btn.setAttribute("aria-label", isDesktopOnly ? `Kept sticky (Desktop only): ${labelText}` : ariaBase);
-      btn.title = timerLabel ? `${labelText} (${timerLabel} left)` : labelText;
 
       if (hasPhoto) {
         const frame = document.createElement("span");
@@ -1510,7 +1508,6 @@
         pinBtn.setAttribute("role", "button");
         pinBtn.setAttribute("tabindex", "0");
         pinBtn.setAttribute("aria-label", "Pull duplicate onto desktop");
-        pinBtn.title = "Pull duplicate onto desktop";
         pinBtn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 0-2H8a1 1 0 0 0 0 2 1 1 0 0 1 1 1z"/></svg>';
         pinBtn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -1896,7 +1893,7 @@
             <h2 class="studio-feed-title" id="studioFeedModalTitle">Feed</h2>
             <span class="studio-feed-count" id="studioFeedCount">0</span>
           </div>
-          <button type="button" class="studio-feed-close" id="btnCloseStudioFeedModal" aria-label="Close feed headlines" title="Close">×</button>
+          <button type="button" class="studio-feed-close" id="btnCloseStudioFeedModal" aria-label="Close feed headlines">×</button>
         </div>
         <div class="studio-feed-filters hidden" id="studioFeedFilters" role="tablist" aria-label="Filter feed by tag"></div>
         <div class="studio-feed-list" id="studioFeedList" role="list"></div>
@@ -2341,7 +2338,17 @@
     const id = String(raw.id || "").trim();
     const text = String(raw.text != null ? raw.text : (raw.title != null ? raw.title : "")).trim();
     if (!id || !text) return null;
-    return {
+  
+  // bak127: Toggle html.is-tab-hidden so CSS animations pause in background tabs
+  if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+    const _syncTabHidden = () => {
+      try { document.documentElement.classList.toggle("is-tab-hidden", Boolean(document.hidden)); } catch {}
+    };
+    _syncTabHidden();
+    document.addEventListener("visibilitychange", _syncTabHidden, { passive: true });
+  }
+
+  return {
       id,
       text: text.slice(0, 200),
       done: Boolean(raw.done),
