@@ -3520,7 +3520,7 @@ html[data-theme="day"] #wbTextarea.is-photo-caption::placeholder {
   font-variant-numeric: tabular-nums !important;
 }
 
-.go-studio-inline {
+#listTabsSwitch[data-active-tab="me"] .go-studio-inline {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -3529,6 +3529,16 @@ html[data-theme="day"] #wbTextarea.is-photo-caption::placeholder {
   width: auto !important;
   min-width: 48px !important;
   border-right: none !important;
+}
+#listTabsSwitch[data-active-tab="assistant"] .go-studio-inline,
+#listTabsSwitch:not([data-active-tab="me"]) .go-studio-inline {
+  display: none !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
 }
 .go-studio-inline-count {
   font-size: 11px !important;
@@ -4084,4 +4094,82 @@ html:not([data-theme="day"]) .corner-wb-fab .studio-sticky-img {
 html[data-theme="day"] .go-whiteboard-btn .studio-sticky-img,
 html[data-theme="day"] .corner-wb-fab .studio-sticky-img {
   filter: none !important;
+}
+
+/* bak125: Mobile #listTabsSwitch State 1 (STUDIO active) flush-left pill & centered labels */
+#listTabsSwitch[data-active-tab="assistant"].go-switch-track,
+#listTabsSwitch:not([data-active-tab="me"]).go-switch-track {
+  padding: 3px !important;
+}
+#listTabsSwitch[data-active-tab="assistant"] .go-switch-main,
+#listTabsSwitch:not([data-active-tab="me"]) .go-switch-main {
+  width: 100% !important;
+  flex: 1 1 100% !important;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+#listTabsSwitch[data-active-tab="assistant"] .go-switch-thumb,
+#listTabsSwitch:not([data-active-tab="me"]) .go-switch-thumb {
+  left: 0 !important;
+  width: 50% !important;
+  transform: translateX(0) !important;
+}
+#listTabsSwitch[data-active-tab="assistant"] .go-switch-slot,
+#listTabsSwitch:not([data-active-tab="me"]) .go-switch-slot {
+  flex: 1 1 50% !important;
+  width: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* bak125: Explicit Night-mode contrast polish (both Mobile & Desktop) */
+html[data-theme="night"] #goWhiteboardBtn .studio-sticky-img,
+html[data-theme="night"] #desktopWhiteboardBtn .studio-sticky-img,
+html[data-theme="night"] .go-whiteboard-btn .studio-sticky-img,
+html[data-theme="night"] .corner-wb-fab .studio-sticky-img,
+html:not([data-theme="day"]) #goWhiteboardBtn .studio-sticky-img,
+html:not([data-theme="day"]) #desktopWhiteboardBtn .studio-sticky-img {
+  filter: brightness(0) invert(1) !important;
+  opacity: 0.94 !important;
+}
+html[data-theme="night"] .capture-input::placeholder,
+html[data-theme="night"] input::placeholder,
+html[data-theme="night"] textarea::placeholder {
+  color: rgba(239, 239, 239, 0.52) !important;
+}
+html[data-theme="night"] .tl-hour-label,
+html[data-theme="night"] .d-tl-hour-label {
+  color: rgba(239, 239, 239, 0.62) !important;
+}
+html[data-theme="night"] .sched-item-meta,
+html[data-theme="night"] .sched-sub,
+html[data-theme="night"] .sched-time,
+html[data-theme="night"] .sched-meta,
+html[data-theme="night"] .sched-row-sub,
+html[data-theme="night"] .recur-sub,
+html[data-theme="night"] .recur-meta {
+  color: rgba(239, 239, 239, 0.68) !important;
+}
+html[data-theme="night"] .sched-act-btn,
+html[data-theme="night"] #schedModalCard .sched-act-btn {
+  color: rgba(239, 239, 239, 0.78) !important;
+}
+html[data-theme="night"] .sched-act-btn svg,
+html[data-theme="night"] #schedModalCard .sched-act-btn svg {
+  stroke: currentColor !important;
+}
+html[data-theme="night"] .sched-act-btn:hover,
+html[data-theme="night"] .sched-act-btn:active {
+  color: #EFEFEF !important;
+}
+html[data-theme="night"] .sched-act-btn.danger:hover,
+html[data-theme="night"] .sched-act-btn.danger:active {
+  color: #FFB100 !important;
+}
+html[data-theme="night"] #listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active .count-pill {
+  color: #EFEFEF !important;
+  background: rgba(45, 125, 210, 0.24) !important;
+  border-color: rgba(45, 125, 210, 0.45) !important;
 }
