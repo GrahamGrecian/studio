@@ -1,10 +1,10 @@
 {
-  "version": "114",
-  "build": "bak114",
+  "version": "115",
+  "build": "bak115",
   "apps": {
-    "desktop": "bak114",
-    "go": "bak114"
+    "desktop": "bak115",
+    "go": "bak115"
   },
-  "notes": "bak114: Full 7-color palette alignment across Day, Night, shared rules, JS/HTML, and studio-robot.svg (#FFB100, #2D7DD2, #EFEFEF, #34D1BF, #070707, #000000, #FFFFFF).",
-  "updatedAt": "2027-01-02T06:24:00Z"
+  "notes": "bak115: Restored Night #070707->#000000 gradient + dot grid, flipped font roles (Afacad majority, IBM Plex Serif ticker & timestamps), swapped Day Sticky yellow shades, unclipped top timestamp.",
+  "updatedAt": "2027-01-02T06:32:00Z"
 }
