@@ -1237,7 +1237,7 @@ Content-Type: application/json
 
   // Inline owner icon toggle (Robot = Assistant, Smiley = Me)
   const OWNER_ICONS = {
-    assistant: `<img src="./studio-robot.svg?v=106" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
+    assistant: `<img src="./studio-robot.svg?v=107" class="studio-robot-img" width="19" height="19" alt="" aria-hidden="true">`,
     me: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5c1 1.6 2.2 2.2 3.5 2.2s2.5-.6 3.5-2.2"></path><circle cx="9" cy="10" r="1.15" fill="currentColor" stroke="none"></circle><circle cx="15" cy="10" r="1.15" fill="currentColor" stroke="none"></circle></svg>`
   };
 
@@ -4213,170 +4213,6 @@ Content-Type: application/json
   };
   FeedTicker.init();
 
-  ScheduleSheet.init();
-  DriveSync.initUI();
-})();
-
-// === Keyboard Lift ===
-(function () {
-  const backdrop = document.getElementById("whiteboardModalBackdrop");
-  const shell = backdrop && backdrop.querySelector(".go-wb-modal-shell");
-  const textarea = document.getElementById("wbTextarea");
-  if (!backdrop || !shell) return;
-
-  let baseFullHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
-  let lastOrientation = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
-  let rafId = 0;
-  let debounceTimer = 0;
-
-  function applyBaseHeight() {
-    if (baseFullHeight > 0) {
-      backdrop.style.setProperty("--wb-base-h", Math.round(baseFullHeight) + "px");
-    }
-  }
-  applyBaseHeight();
-
-  function syncKeyboardLift() {
-    rafId = 0;
-    const ori = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
-    if (ori !== lastOrientation) {
-      lastOrientation = ori;
-      baseFullHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
-      applyBaseHeight();
-    }
-
-    const vv = window.visualViewport;
-    const vvH = vv ? vv.height : window.innerHeight;
-    const vvTop = vv ? vv.offsetTop : 0;
-
-    if (vvH > baseFullHeight) {
-      baseFullHeight = vvH;
-      applyBaseHeight();
-    }
-    const isOpen = !backdrop.classList.contains("hidden");
-    const kbHeightDelta = baseFullHeight - vvH;
-    const isKbOpen = isOpen && (kbHeightDelta > 80 || (document.activeElement === textarea && vvH < Math.min(baseFullHeight - 40, 660)));
-
-    if (!isOpen) {
-      backdrop.classList.remove("is-kb-open");
-      backdrop.style.setProperty("--wb-lift-y", "0px");
-      backdrop.style.removeProperty("--wb-vv-height");
-      return;
-    }
-
-    if (isKbOpen) {
-      backdrop.classList.add("is-kb-open");
-      backdrop.style.setProperty("--wb-vv-height", Math.max(240, Math.round(vvH)) + "px");
-      // Backdrop stays anchored to baseFullHeight so translate3d performs the entire smooth glide.
-      const baseCenterY = baseFullHeight / 2;
-      const targetCenterY = vvTop + (vvH / 2);
-      const liftY = Math.round(targetCenterY - baseCenterY);
-      backdrop.style.setProperty("--wb-lift-y", liftY + "px");
-    } else {
-      backdrop.classList.remove("is-kb-open");
-      backdrop.style.setProperty("--wb-vv-height", Math.round(vvH) + "px");
-      backdrop.style.setProperty("--wb-lift-y", "0px");
-    }
-  }
-
-  function schedule() {
-    if (rafId) return;
-    rafId = window.requestAnimationFrame(syncKeyboardLift);
-  }
-
-  function scheduleSettled() {
-    schedule();
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(schedule, 45);
-  }
-
-  window.syncGoWbKeyboardLift = schedule;
-
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener("resize", scheduleSettled, { passive: true });
-    window.visualViewport.addEventListener("scroll", scheduleSettled, { passive: true });
-  }
-  window.addEventListener("resize", scheduleSettled, { passive: true });
-  window.addEventListener("orientationchange", () => setTimeout(scheduleSettled, 90), { passive: true });
-
-  if (textarea) {
-    textarea.addEventListener("focus", () => {
-      schedule();
-      setTimeout(schedule, 100);
-      setTimeout(schedule, 280);
-      setTimeout(schedule, 450);
-    });
-    textarea.addEventListener("blur", () => {
-      setTimeout(scheduleSettled, 60);
-      setTimeout(schedule, 260);
-    });
-  }
-
-  if (typeof MutationObserver === "function") {
-    new MutationObserver(schedule).observe(backdrop, { attributes: true, attributeFilter: ["class"] });
-  }
-})();
-
-// === Pull to Refresh (bak95 slingshot -> ball launch) ===
-(function () {
-  const wrap = document.getElementById("goPtrBarWrap");
-  const ticker = document.getElementById("goFeedTicker");
-  if (wrap) wrap.classList.add("is-slingshot-managed");
-
-  function syncTopOffset() {
-    if (!ticker) return 2;
-    const cs = window.getComputedStyle(ticker);
-    if (cs.display === "none" || cs.visibility === "hidden") return 2;
-    const bottom = Math.max(0, Math.round(ticker.getBoundingClientRect().bottom));
-    document.documentElement.style.setProperty("--go-ticker-h", bottom + "px");
-    return bottom + 1;
-  }
-
-  function isAnyModalOpen() {
-    const sel = '[aria-modal="true"], #whiteboardModalBackdrop, .sync-modal-backdrop, .modal-backdrop, .modal-overlay';
-    const els = document.querySelectorAll(sel);
-    for (let i = 0; i < els.length; i++) {
-      const el = els[i];
-      if (el.classList.contains("hidden") || el.hasAttribute("hidden")) continue;
-      const cs = window.getComputedStyle(el);
-      if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) return true;
-      }
-    }
-    return false;
-  }
-
-  function isBlockedTarget(target) {
-    if (isAnyModalOpen()) return true;
-    if (!target || !target.closest) return false;
-    return Boolean(target.closest('input, textarea, select, [contenteditable="true"], .go-wb-modal, input[type="range"]'));
-  }
-
-  if (!window.StudioCore || typeof window.StudioCore.createSlingshotPtr !== "function") return;
-  const ptr = window.StudioCore.createSlingshotPtr({
-    threshold: 140,
-    slop: 8,
-    maxSag: 42,
-    gradientId: "goPtrSlingshotGrad",
-    getTopOffset: syncTopOffset,
-    isBlocked: isBlockedTarget,
-    reloadDelayMs: 420,
-    onRefresh: () => {
-      try {
-        const guardKey = (window.StudioCore && window.StudioCore.UPDATE_GUARD_KEY) || "studio_reloaded_for_version_v1";
-        sessionStorage.removeItem(guardKey);
-      } catch {}
-      if (typeof window.__goPtrReload === "function") {
-        window.__goPtrReload();
-      } else if (typeof location !== "undefined" && typeof location.reload === "function") {
-        location.reload();
-      }
-    }
-  });
-
-  window.__goPtrDebug = ptr;
-
   /* =====================================================================
    * AllTasksModal — Mobile Calendar-matched full CRUD across both devices (bak100)
    * Keeps the home quick-capture tray calm (only state.userTasks).
@@ -4899,6 +4735,172 @@ Content-Type: application/json
     window.__syncGoSwitchBar = syncSwitchBar;
     syncSwitchBar(activeTab, "left");
   })();
+
+
+
+  ScheduleSheet.init();
+  DriveSync.initUI();
+})();
+
+// === Keyboard Lift ===
+(function () {
+  const backdrop = document.getElementById("whiteboardModalBackdrop");
+  const shell = backdrop && backdrop.querySelector(".go-wb-modal-shell");
+  const textarea = document.getElementById("wbTextarea");
+  if (!backdrop || !shell) return;
+
+  let baseFullHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+  let lastOrientation = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
+  let rafId = 0;
+  let debounceTimer = 0;
+
+  function applyBaseHeight() {
+    if (baseFullHeight > 0) {
+      backdrop.style.setProperty("--wb-base-h", Math.round(baseFullHeight) + "px");
+    }
+  }
+  applyBaseHeight();
+
+  function syncKeyboardLift() {
+    rafId = 0;
+    const ori = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
+    if (ori !== lastOrientation) {
+      lastOrientation = ori;
+      baseFullHeight = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+      applyBaseHeight();
+    }
+
+    const vv = window.visualViewport;
+    const vvH = vv ? vv.height : window.innerHeight;
+    const vvTop = vv ? vv.offsetTop : 0;
+
+    if (vvH > baseFullHeight) {
+      baseFullHeight = vvH;
+      applyBaseHeight();
+    }
+    const isOpen = !backdrop.classList.contains("hidden");
+    const kbHeightDelta = baseFullHeight - vvH;
+    const isKbOpen = isOpen && (kbHeightDelta > 80 || (document.activeElement === textarea && vvH < Math.min(baseFullHeight - 40, 660)));
+
+    if (!isOpen) {
+      backdrop.classList.remove("is-kb-open");
+      backdrop.style.setProperty("--wb-lift-y", "0px");
+      backdrop.style.removeProperty("--wb-vv-height");
+      return;
+    }
+
+    if (isKbOpen) {
+      backdrop.classList.add("is-kb-open");
+      backdrop.style.setProperty("--wb-vv-height", Math.max(240, Math.round(vvH)) + "px");
+      // Backdrop stays anchored to baseFullHeight so translate3d performs the entire smooth glide.
+      const baseCenterY = baseFullHeight / 2;
+      const targetCenterY = vvTop + (vvH / 2);
+      const liftY = Math.round(targetCenterY - baseCenterY);
+      backdrop.style.setProperty("--wb-lift-y", liftY + "px");
+    } else {
+      backdrop.classList.remove("is-kb-open");
+      backdrop.style.setProperty("--wb-vv-height", Math.round(vvH) + "px");
+      backdrop.style.setProperty("--wb-lift-y", "0px");
+    }
+  }
+
+  function schedule() {
+    if (rafId) return;
+    rafId = window.requestAnimationFrame(syncKeyboardLift);
+  }
+
+  function scheduleSettled() {
+    schedule();
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(schedule, 45);
+  }
+
+  window.syncGoWbKeyboardLift = schedule;
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleSettled, { passive: true });
+    window.visualViewport.addEventListener("scroll", scheduleSettled, { passive: true });
+  }
+  window.addEventListener("resize", scheduleSettled, { passive: true });
+  window.addEventListener("orientationchange", () => setTimeout(scheduleSettled, 90), { passive: true });
+
+  if (textarea) {
+    textarea.addEventListener("focus", () => {
+      schedule();
+      setTimeout(schedule, 100);
+      setTimeout(schedule, 280);
+      setTimeout(schedule, 450);
+    });
+    textarea.addEventListener("blur", () => {
+      setTimeout(scheduleSettled, 60);
+      setTimeout(schedule, 260);
+    });
+  }
+
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(schedule).observe(backdrop, { attributes: true, attributeFilter: ["class"] });
+  }
+})();
+
+// === Pull to Refresh (bak95 slingshot -> ball launch) ===
+(function () {
+  const wrap = document.getElementById("goPtrBarWrap");
+  const ticker = document.getElementById("goFeedTicker");
+  if (wrap) wrap.classList.add("is-slingshot-managed");
+
+  function syncTopOffset() {
+    if (!ticker) return 2;
+    const cs = window.getComputedStyle(ticker);
+    if (cs.display === "none" || cs.visibility === "hidden") return 2;
+    const bottom = Math.max(0, Math.round(ticker.getBoundingClientRect().bottom));
+    document.documentElement.style.setProperty("--go-ticker-h", bottom + "px");
+    return bottom + 1;
+  }
+
+  function isAnyModalOpen() {
+    const sel = '[aria-modal="true"], #whiteboardModalBackdrop, .sync-modal-backdrop, .modal-backdrop, .modal-overlay';
+    const els = document.querySelectorAll(sel);
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (el.classList.contains("hidden") || el.hasAttribute("hidden")) continue;
+      const cs = window.getComputedStyle(el);
+      if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function isBlockedTarget(target) {
+    if (isAnyModalOpen()) return true;
+    if (!target || !target.closest) return false;
+    return Boolean(target.closest('input, textarea, select, [contenteditable="true"], .go-wb-modal, input[type="range"]'));
+  }
+
+  if (!window.StudioCore || typeof window.StudioCore.createSlingshotPtr !== "function") return;
+  const ptr = window.StudioCore.createSlingshotPtr({
+    threshold: 140,
+    slop: 8,
+    maxSag: 42,
+    gradientId: "goPtrSlingshotGrad",
+    getTopOffset: syncTopOffset,
+    isBlocked: isBlockedTarget,
+    reloadDelayMs: 420,
+    onRefresh: () => {
+      try {
+        const guardKey = (window.StudioCore && window.StudioCore.UPDATE_GUARD_KEY) || "studio_reloaded_for_version_v1";
+        sessionStorage.removeItem(guardKey);
+      } catch {}
+      if (typeof window.__goPtrReload === "function") {
+        window.__goPtrReload();
+      } else if (typeof location !== "undefined" && typeof location.reload === "function") {
+        location.reload();
+      }
+    }
+  });
+
+  window.__goPtrDebug = ptr;
 
 
 })();
