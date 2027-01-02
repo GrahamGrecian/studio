@@ -1,16 +1,16 @@
 {
   "version": "2027-01-02T00:04:00Z",
-  "build": "bak107",
+  "build": "bak108",
   "apps": {
     "desktop": {
-      "build": "bak107",
-      "updatedAt": "2027-01-02T05:17:00Z"
+      "build": "bak108",
+      "updatedAt": "2027-01-02T05:18:00Z"
     },
     "go": {
-      "build": "bak107",
-      "updatedAt": "2027-01-02T05:17:00Z"
+      "build": "bak108",
+      "updatedAt": "2027-01-02T05:18:00Z"
     }
   },
   "notes": "bak102: Fixed DriveSync.recordDelete -> DriveSync.recordDeleted typo in All Tasks delete on both Mobile and Desktop; verified sticky export/merge pipeline",
-  "updatedAt": "2027-01-02T05:17:00Z"
+  "updatedAt": "2027-01-02T05:18:00Z"
 }
