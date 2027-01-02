@@ -4893,131 +4893,168 @@ body {
   overscroll-behavior-y: contain;
 }
 
-/* ── bak101: Robot circle + unified sliding switch (STUDIO | My Tasks <-> [Bot] [Quick Tasks | All Tasks]) ── */
-.go-switch-row {
-  display: flex;
-  align-items: center;
-  gap: 0px;
-  width: 100%;
-  transition: gap 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+/* ── bak103: Single continuous unified pill switch (zero legacy .list-tabs collisions) ── */
+.studio-robot-img {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  flex-shrink: 0;
+  transition: filter 0.18s ease, opacity 0.18s ease;
 }
-.go-switch-row[data-active-tab="me"] {
-  gap: 8px;
+html[data-theme="night"] .studio-robot-img,
+body.theme-night .studio-robot-img {
+  filter: brightness(0) invert(0.92);
 }
 
-.go-studio-circle {
+.go-switch-row {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin: 0;
+}
+
+#listTabsSwitch.go-switch-track {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 4px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: var(--shadow-well, inset 0 2px 6px rgba(34, 54, 92, 0.08));
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: auto;
+}
+html[data-theme="night"] #listTabsSwitch.go-switch-track,
+body.theme-night #listTabsSwitch.go-switch-track {
+  background-color: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.82), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Compact inline robot trigger INSIDE the track (visible only in State 2: My Tasks / Quick Tasks) */
+#listTabsSwitch .go-studio-inline {
+  position: relative;
+  z-index: 3;
   flex: 0 0 0px;
   width: 0px;
   min-width: 0px;
-  height: 44px;
-  min-height: 44px;
   padding: 0;
   margin: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  background: rgba(255, 255, 255, 0.90);
-  color: #334155;
+  border: none;
+  border-right: 1px solid transparent;
+  background: transparent;
+  border-radius: 999px 0 0 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   opacity: 0;
-  transform: scale(0.72);
   pointer-events: none;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  -webkit-tap-highlight-color: transparent;
   transition:
     flex 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     min-width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.18s ease,
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.18s ease,
+    border-color 0.2s ease,
     background-color 0.18s ease;
 }
-.go-switch-row[data-active-tab="me"] .go-studio-circle {
-  flex: 0 0 44px;
-  width: 44px;
-  min-width: 44px;
+#listTabsSwitch[data-active-tab="me"] .go-studio-inline {
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  margin-right: 4px;
+  border-right-color: rgba(15, 23, 42, 0.10);
   opacity: 1;
-  transform: scale(1);
   pointer-events: auto;
 }
-.go-switch-row[data-active-tab="me"] .go-studio-circle:active {
-  transform: scale(0.92);
+#listTabsSwitch[data-active-tab="me"] .go-studio-inline:active {
+  background: rgba(59, 123, 242, 0.12);
 }
-html[data-theme="night"] .go-studio-circle,
-body.theme-night .go-studio-circle {
-  background: #000000;
-  color: #e2e8f0;
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: none;
+html[data-theme="night"] #listTabsSwitch[data-active-tab="me"] .go-studio-inline,
+body.theme-night #listTabsSwitch[data-active-tab="me"] .go-studio-inline {
+  border-right-color: rgba(255, 255, 255, 0.12);
+}
+html[data-theme="night"] #listTabsSwitch[data-active-tab="me"] .go-studio-inline .studio-robot-img,
+body.theme-night #listTabsSwitch[data-active-tab="me"] .go-studio-inline .studio-robot-img {
+  filter: brightness(0) invert(0.72) sepia(0.28) hue-rotate(188deg) saturate(2.2);
 }
 
-#listTabsSwitch.go-switch-track {
+/* Main two-half switch area — thumb lives strictly inside so 0% = left half, 100% = right half */
+#listTabsSwitch .go-switch-main {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
-  display: grid !important;
+  display: grid;
   grid-template-columns: 1fr 1fr;
-  height: 44px;
-  min-height: 44px;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.06);
-  border: 1px solid rgba(15, 23, 42, 0.10);
-  overflow: hidden;
-  transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-html[data-theme="night"] #listTabsSwitch.go-switch-track,
-body.theme-night #listTabsSwitch.go-switch-track {
-  background: #000000;
-  border-color: rgba(255, 255, 255, 0.12);
+  align-items: stretch;
+  height: 100%;
+  pointer-events: auto;
 }
 
-#listTabsSwitch.go-switch-track .go-switch-thumb {
-  display: block !important;
+#listTabsSwitch .go-switch-thumb {
+  display: block;
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
   border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid rgba(37, 99, 235, 0.20);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.09);
+  background: #FFFFFF;
+  background-image: radial-gradient(rgba(72, 108, 168, 0.07) 1px, transparent 1px);
+  background-size: 14px 14px;
+  border: 1px solid rgba(59, 123, 242, 0.24);
+  box-shadow: 0 3px 12px rgba(34, 54, 92, 0.11), 0 1px 3px rgba(34, 54, 92, 0.06);
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
   transform: translateX(0%);
+  box-sizing: border-box;
   transition:
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.26s cubic-bezier(0.32, 0.72, 0, 1),
     border-color 0.2s ease,
     box-shadow 0.2s ease,
     background-color 0.2s ease;
 }
-#listTabsSwitch.go-switch-track[data-slider-pos="right"] .go-switch-thumb {
+#listTabsSwitch[data-slider-pos="right"] .go-switch-thumb {
   transform: translateX(100%);
 }
-#listTabsSwitch.go-switch-track[data-active-tab="me"] .go-switch-thumb {
-  border-color: rgba(245, 158, 11, 0.38);
+#listTabsSwitch[data-active-tab="me"] .go-switch-thumb {
+  border-color: rgba(245, 158, 11, 0.44);
 }
-html[data-theme="night"] #listTabsSwitch.go-switch-track .go-switch-thumb,
-body.theme-night #listTabsSwitch.go-switch-track .go-switch-thumb {
-  background: #141720;
-  border-color: rgba(250, 204, 21, 0.42);
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.12);
+html[data-theme="night"] #listTabsSwitch .go-switch-thumb,
+body.theme-night #listTabsSwitch .go-switch-thumb {
+  background-color: #141720;
+  background-image: radial-gradient(rgba(165, 198, 255, 0.07) 1px, transparent 1px);
+  background-size: 14px 14px;
+  border-color: rgba(91, 155, 255, 0.60);
+  box-shadow: 0 0 14px rgba(76, 139, 245, 0.28), inset 0 0 10px rgba(91, 155, 255, 0.10);
+}
+html[data-theme="night"] #listTabsSwitch[data-active-tab="me"] .go-switch-thumb,
+body.theme-night #listTabsSwitch[data-active-tab="me"] .go-switch-thumb {
+  border-color: rgba(246, 201, 69, 0.60);
+  box-shadow: 0 0 14px rgba(246, 201, 69, 0.26), inset 0 0 10px rgba(246, 201, 69, 0.10);
 }
 
-#listTabsSwitch.go-switch-track .go-switch-slot {
+#listTabsSwitch .go-switch-slot {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   height: 100%;
   min-width: 0;
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  border: none;
+  background: transparent;
+  box-shadow: none;
   border-radius: 999px;
   padding: 0 10px;
+  margin: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5027,33 +5064,112 @@ body.theme-night #listTabsSwitch.go-switch-track .go-switch-thumb {
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
-  color: #64748b;
+  color: #5A677E;
   cursor: pointer;
-  transition: color 0.18s ease;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.18s ease, text-shadow 0.18s ease, transform 0.12s ease;
 }
-#listTabsSwitch.go-switch-track .go-switch-slot.active {
-  color: #0f172a;
+#listTabsSwitch .go-switch-slot:active {
+  transform: scale(0.97);
 }
-html[data-theme="night"] #listTabsSwitch.go-switch-track .go-switch-slot,
-body.theme-night #listTabsSwitch.go-switch-track .go-switch-slot {
-  color: #94a3b8;
+#listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active {
+  color: #2F6FE4;
+  text-shadow: 0 0 12px rgba(59, 123, 242, 0.24);
 }
-html[data-theme="night"] #listTabsSwitch.go-switch-track .go-switch-slot.active,
-body.theme-night #listTabsSwitch.go-switch-track .go-switch-slot.active {
-  color: #fde047;
+#listTabsSwitch[data-active-tab="me"] .go-switch-slot.active {
+  color: #B97D00;
+  text-shadow: 0 0 12px rgba(246, 201, 69, 0.34);
 }
-#listTabsSwitch.go-switch-track .go-switch-label {
+html[data-theme="night"] #listTabsSwitch .go-switch-slot,
+body.theme-night #listTabsSwitch .go-switch-slot {
+  color: #7E8899;
+  text-shadow: none;
+}
+html[data-theme="night"] #listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active,
+body.theme-night #listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active {
+  color: #5B9BFF;
+  text-shadow: 0 0 12px rgba(91, 155, 255, 0.50);
+}
+html[data-theme="night"] #listTabsSwitch[data-active-tab="me"] .go-switch-slot.active,
+body.theme-night #listTabsSwitch[data-active-tab="me"] .go-switch-slot.active {
+  color: #FFE066;
+  text-shadow: 0 0 12px rgba(246, 201, 69, 0.46);
+}
+
+/* Leading robot icon inside STUDIO tab (hidden in State 2 since it moves to .go-studio-inline) */
+#listTabsSwitch .go-switch-inline-robot {
+  width: 16px;
+  height: 16px;
+}
+#listTabsSwitch[data-active-tab="me"] .go-switch-inline-robot {
+  display: none;
+}
+html[data-theme="night"] #listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active .go-switch-inline-robot,
+body.theme-night #listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active .go-switch-inline-robot {
+  filter: brightness(0) invert(0.64) sepia(0.6) hue-rotate(192deg) saturate(3.6);
+}
+html:not([data-theme="night"]) #listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active .go-switch-inline-robot {
+  filter: brightness(0) saturate(100%) invert(35%) sepia(87%) saturate(2024%) hue-rotate(207deg) brightness(95%) contrast(92%);
+}
+
+#listTabsSwitch .go-switch-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  pointer-events: none;
 }
-#listTabsSwitch.go-switch-track .count-pill {
+#listTabsSwitch .count-pill {
   flex-shrink: 0;
+  pointer-events: none;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 1.2;
 }
+#listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active .count-pill {
+  background-color: rgba(59, 123, 242, 0.14) !important;
+  color: #2F6FE4 !important;
+}
+#listTabsSwitch[data-active-tab="me"] .go-switch-slot.active .count-pill {
+  background-color: rgba(246, 201, 69, 0.24) !important;
+  color: #B97D00 !important;
+}
+html[data-theme="night"] #listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active .count-pill,
+body.theme-night #listTabsSwitch[data-active-tab="assistant"] .go-switch-slot.active .count-pill {
+  background-color: rgba(91, 155, 255, 0.18) !important;
+  color: #7CB0FF !important;
+  box-shadow: 0 0 10px rgba(91, 155, 255, 0.36);
+}
+html[data-theme="night"] #listTabsSwitch[data-active-tab="me"] .go-switch-slot.active .count-pill,
+body.theme-night #listTabsSwitch[data-active-tab="me"] .go-switch-slot.active .count-pill {
+  background-color: rgba(246, 201, 69, 0.18) !important;
+  color: #FFE066 !important;
+  box-shadow: 0 0 10px rgba(246, 201, 69, 0.34);
+}
+
+/* Capture-bar owner toggle icon uses same shared studio-robot.svg */
+#ownerToggleBtn .studio-robot-img {
+  width: 19px;
+  height: 19px;
+}
+html[data-theme="night"] #ownerToggleBtn[data-target="assistant"] .studio-robot-img,
+body.theme-night #ownerToggleBtn[data-target="assistant"] .studio-robot-img {
+  filter: brightness(0) invert(0.64) sepia(0.6) hue-rotate(192deg) saturate(3.6);
+}
+html:not([data-theme="night"]) #ownerToggleBtn[data-target="assistant"] .studio-robot-img {
+  filter: brightness(0) saturate(100%) invert(35%) sepia(87%) saturate(2024%) hue-rotate(207deg) brightness(95%) contrast(92%);
+}
+
 @media (max-width: 390px) {
-  #listTabsSwitch.go-switch-track .go-switch-slot {
+  #listTabsSwitch .go-switch-slot {
     font-size: 12px;
     padding: 0 6px;
     gap: 5px;
+  }
+  #listTabsSwitch[data-active-tab="me"] .go-studio-inline {
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
   }
 }
