@@ -1,10 +1,10 @@
 {
-  "version": "118",
-  "build": "bak118",
+  "version": "119",
+  "build": "bak119",
   "apps": {
-    "desktop": "bak118",
-    "go": "bak118"
+    "desktop": "bak119",
+    "go": "bak119"
   },
-  "notes": "bak118: Task count badges forced to Afacad with tabular-nums, and STUDIO pending count restored next to the robot icon in State 2 (no vertical divider).",
-  "updatedAt": "2027-01-02T06:43:00Z"
+  "notes": "Fixed voice note saving (audio/duration/waveform preserved across save/timeframe/sync and SpeechRecognition early-end), fixed setTimeframe summary call on Mobile, restored full-width expanding recording bar in Sticky editor, set ticker category/source badges back to Afacad (headlines remain IBM Plex Serif), and updated sync status icon colors to blue (#2D7DD2 good), yellow (#FFB100 updating), and palette grey (disconnected).",
+  "updatedAt": "2027-01-02T06:46:00Z"
 }
